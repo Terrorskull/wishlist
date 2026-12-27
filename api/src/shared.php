@@ -91,6 +91,15 @@ function buy_gift(string $token, string $giftId): never
     $lock->execute([$id]);
     $gift = $lock->fetch() ?: fail(404, 'Not found');
 
+    // The list may have been archived or its link changed during the wait. A locking read
+    // sees the latest row and leaves the snapshot for the counts below unset.
+    $again = db()->prepare('SELECT id, title, archived_at FROM lists WHERE id = ? AND token = ? LOCK IN SHARE MODE');
+    $again->execute([$list['id'], $token]);
+    $list = $again->fetch() ?: fail(404, 'Not found');
+    if ($list['archived_at'] !== null) {
+        fail(409, 'This list is closed');
+    }
+
     $select = db()->prepare(
         'SELECT
              EXISTS (SELECT 1 FROM list_gifts WHERE list_id = ? AND gift_id = ?) AS on_list,

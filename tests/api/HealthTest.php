@@ -26,6 +26,32 @@ final class HealthTest extends ApiTestCase
         self::assertIsString($response['body']['error']);
     }
 
+    public static function jsonResponses(): array
+    {
+        return [
+            'success' => ['GET', '/health'],
+            'unknown route' => ['GET', '/nope'],
+            'admin session' => ['GET', '/admin/session'],
+            'failed login' => ['POST', '/admin/login'],
+            'login required' => ['GET', '/admin/lists'],
+        ];
+    }
+
+    #[DataProvider('jsonResponses')]
+    public function testJsonResponsesAreNotStored(string $method, string $path): void
+    {
+        self::assertSame('no-store', $this->request($method, $path)['headers']['cache-control'] ?? null);
+    }
+
+    public function testResponsesWithASessionAreNotStored(): void
+    {
+        $this->login();
+
+        foreach (['/admin/session', '/admin/lists'] as $path) {
+            self::assertSame('no-store', $this->request('GET', $path)['headers']['cache-control'] ?? null, $path);
+        }
+    }
+
     public static function privateFiles(): array
     {
         return [['/src/bootstrap.php'], ['/config.php'], ['/config.example.php']];

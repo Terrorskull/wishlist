@@ -146,18 +146,110 @@ final class BuyingTest extends ApiTestCase
         }
     }
 
+    /** The list can change while a buyer waits for the gift, so it is read again after the lock. */
+    public static function changesWhileWaiting(): array
+    {
+        return [
+            'archived' => ['UPDATE lists SET archived_at = UTC_TIMESTAMP() WHERE id = ?', 409],
+            'link replaced' => ["UPDATE lists SET token = REPEAT('a', 32) WHERE id = ?", 404],
+            'link turned off' => ['UPDATE lists SET token = NULL WHERE id = ?', 404],
+        ];
+    }
+
+    #[DataProvider('changesWhileWaiting')]
+    public function testListChangedWhileWaitingForTheGiftIsRefused(string $change, int $expected): void
+    {
+        $gift = $this->addGift(3);
+        $list = $this->addList([$gift]);
+
+        [$status] = $this->buyWhileGiftIsLocked($list, $gift, $change);
+
+        self::assertSame($expected, $status);
+        self::assertSame(0, $this->total($gift));
+    }
+
+    public function testListRenamedWhileWaitingShowsTheNewTitle(): void
+    {
+        $gift = $this->addGift(3);
+        $list = $this->addList([$gift]);
+
+        [$status, $body] = $this->buyWhileGiftIsLocked($list, $gift, "UPDATE lists SET title = 'Birthday' WHERE id = ?");
+
+        self::assertSame(200, $status);
+        self::assertSame('Birthday', $body['title']);
+    }
+
+    /**
+     * Holds the gift's row lock, sends a "bought 1" request, and changes the list once that
+     * request is waiting for the lock.
+     *
+     * @return array{int, mixed} the request's status and body
+     */
+    private function buyWhileGiftIsLocked(array $list, int $gift, string $change): array
+    {
+        $multi = curl_multi_init();
+        $curl = $this->buyRequest($list, $gift);
+
+        $this->db()->beginTransaction();
+        try {
+            $this->db()->query("SELECT id FROM gifts WHERE id = $gift FOR UPDATE")->fetchAll();
+            curl_multi_add_handle($multi, $curl);
+            $deadline = microtime(true) + 5;
+            do {
+                curl_multi_exec($multi, $running);
+                usleep(10_000);
+                self::assertTrue($running && microtime(true) < $deadline, 'The request never waited for the lock');
+            } while (!$this->isBuyerWaiting());
+
+            $this->db()->prepare($change)->execute([$list['id']]);
+            $this->db()->commit();
+        } finally {
+            if ($this->db()->inTransaction()) {
+                $this->db()->rollBack();
+            }
+        }
+
+        do {
+            curl_multi_exec($multi, $running);
+            if ($running) {
+                curl_multi_select($multi);
+            }
+        } while ($running);
+
+        return [curl_getinfo($curl, CURLINFO_RESPONSE_CODE), json_decode(curl_multi_getcontent($curl), true)];
+    }
+
+    /** MySQL shows this user's own connections, with the statement each one is running. */
+    private function isBuyerWaiting(): bool
+    {
+        foreach ($this->db()->query('SHOW FULL PROCESSLIST')->fetchAll() as $thread) {
+            if (str_starts_with((string) $thread['Info'], 'SELECT quantity, removed_at FROM gifts')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function buyRequest(array $list, int $gift): CurlHandle
+    {
+        $curl = curl_init(self::BASE . "/list/{$list['token']}/gifts/$gift");
+        curl_setopt_array($curl, [
+            CURLOPT_POSTFIELDS => '{"mine":1,"was":0}',
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 10,
+        ]);
+
+        return $curl;
+    }
+
     /** Sends one "bought 1" request per list, all in flight together. Returns their statuses. */
     private function buyAtOnce(array $lists, int $gift): array
     {
         $multi = curl_multi_init();
         $handles = array_map(function (array $list) use ($multi, $gift): CurlHandle {
-            $curl = curl_init(self::BASE . "/list/{$list['token']}/gifts/$gift");
-            curl_setopt_array($curl, [
-                CURLOPT_POSTFIELDS => '{"mine":1,"was":0}',
-                CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT => 10,
-            ]);
+            $curl = $this->buyRequest($list, $gift);
             curl_multi_add_handle($multi, $curl);
 
             return $curl;
