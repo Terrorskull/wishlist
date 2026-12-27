@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 // Input validation. Each function returns the clean value, or ends the request with 422.
 
+/** The address of the saved pictures, before the file name. */
+const UPLOAD_URL = '/api/uploads/';
+
 /** Trimmed text of 1 to $max characters. */
 function require_text(array $input, string $key, int $max): string
 {
@@ -41,6 +44,15 @@ function optional_url(array $input, string $key, array $schemes): ?string
     }
 
     return $url;
+}
+
+/** An https address, or a picture saved by upload.php, or null. */
+function optional_image_url(array $input, string $key): ?string
+{
+    $url = optional_text($input, $key, 2000);
+    $saved = '#^' . preg_quote(UPLOAD_URL, '#') . '[0-9a-f]{32}\.jpg$#D';
+
+    return $url !== null && preg_match($saved, $url) ? $url : optional_url($input, $key, ['https']);
 }
 
 /** A JSON integer from $min to $max. Text and fractions are refused. */

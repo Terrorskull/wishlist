@@ -60,7 +60,7 @@ function gift_columns(array $input): array
         'quantity' => require_int($input, 'quantity', 1, 99),
         'url' => optional_url($input, 'url', ['http', 'https']),
         'price_cents' => optional_int($input, 'priceCents', 0, 10_000_000),
-        'image_url' => optional_url($input, 'imageUrl', ['https']),
+        'image_url' => optional_image_url($input, 'imageUrl'),
         'notes' => optional_text($input, 'notes', 2000),
     ];
 }

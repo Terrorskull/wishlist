@@ -17,4 +17,8 @@ return [
     // a private directory outside the web root, so other apps on the host cannot write
     // sessions there. It is created (mode 0700) if missing.
     'session_path' => '',
+    // Folder for pasted pictures; empty or absent means api/uploads. It is created if
+    // missing. The site links to them as /api/uploads/..., so another folder must be
+    // served at that address. Keep it when uploading a new version of the site.
+    'uploads_dir' => '',
 ];
