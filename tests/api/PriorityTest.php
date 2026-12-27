@@ -95,17 +95,43 @@ final class PriorityTest extends ApiTestCase
         self::assertSame([4, 3, 3, 1], array_column($this->sharedGifts($list), 'priority'));
     }
 
+    public function testChangingItOnASavedListMovesToTheEndOfTheNewGroup(): void
+    {
+        $this->login();
+        $high = $this->addGift(priority: 4);
+        $raised = $this->addGift();
+        $lowered = $this->addGift(priority: 4);
+        $medium = $this->addGift();
+        // Saved highest priority first, as the admin page sends it.
+        $list = $this->addList([$high, $lowered, $raised, $medium]);
+
+        $this->request('POST', "/admin/gifts/$raised", ['name' => 'Mug', 'quantity' => 1, 'priority' => 4]);
+        self::assertSame([$high, $lowered, $raised, $medium], array_column($this->sharedGifts($list), 'id'));
+
+        $this->request('POST', "/admin/gifts/$lowered", ['name' => 'Mug', 'quantity' => 1, 'priority' => 3]);
+        self::assertSame([$high, $raised, $lowered, $medium], array_column($this->sharedGifts($list), 'id'));
+    }
+
     public function testBuyingDoesNotReorder(): void
     {
         $high = $this->addGift(1, priority: 5);
         $medium = $this->addGift(2);
         $low = $this->addGift(1, priority: 1);
         $list = $this->addList([$low, $medium, $high]);
+        $this->login();
+        $adminOrder = fn (): array => [
+            array_column($this->request('GET', '/admin/gifts')['body'], 'id'),
+            array_column($this->request('GET', "/admin/lists/{$list['id']}")['body']['gifts'], 'id'),
+        ];
+        $before = $adminOrder();
 
         $this->setMine($list, $high, 1);
         $this->setMine($list, $medium, 1);
 
         self::assertSame([$high, $medium, $low], array_column($this->sharedGifts($list), 'id'));
+        // All three are owner wishes, so the admin's order must not give the purchases away.
+        self::assertSame([[$high, $medium, $low], [$high, $medium, $low]], $before);
+        self::assertSame($before, $adminOrder());
     }
 
     public function testRemovedGiftsComeAfterActiveOnes(): void

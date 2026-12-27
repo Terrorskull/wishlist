@@ -168,6 +168,7 @@ export default function ListDetail() {
 
       <section aria-label="On this list">
         <h2 className="section">On this list</h2>
+        <p className="meta section-note">Sorted by priority. Up and Down order gifts with the same priority.</p>
         {chosen.length === 0 && <p className="notice">No gifts on this list yet.</p>}
         {chosen.map((gift, index) => (
           <article key={gift.id} className="row" aria-label={gift.name}>

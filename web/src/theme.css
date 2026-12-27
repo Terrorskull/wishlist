@@ -404,6 +404,10 @@ textarea:focus-visible,
   font-size: 1.3rem;
 }
 
+.section-note {
+  padding: 0 var(--gutter) var(--space-s);
+}
+
 .row h3 {
   font: 700 1.15rem Rajdhani, system-ui, sans-serif;
   color: #fff;

@@ -42,6 +42,8 @@ Whose wish a gift is cannot be changed after it is created, as moving it from th
 
 A gift's priority is Highest, High, Medium (the default), Low or Lowest, as on an Amazon wish list. It belongs to the gift, so it is the same on every list, and a duplicate keeps it.
 
+Changing a gift's priority later does not change a list's saved order, so on a list saved before the change a raised gift moves to the bottom of its new group and a lowered one to the top.
+
 Wherever gifts are listed, higher priority comes first. Buying never changes the order. Recipients see each gift's priority, except on a gift that is no longer offered, which stays after the others.
 
 ### Pictures
