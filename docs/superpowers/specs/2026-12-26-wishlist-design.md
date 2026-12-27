@@ -37,7 +37,7 @@ A gift has a name, whose wish it is (the owner or another person), a quantity wa
 
 ### Lists
 
-A list has a title (for example "Christmas, for Grandma"), a recipient, a chosen set of gifts and a private link. A list can be archived, and its link can be replaced or turned off.
+A list has a title (for example "Christmas 2027, for Grandma"), a recipient, a chosen set of gifts and a private link. A list can be archived, and its link can be replaced or turned off. The title is the only way holidays are organized: there is no separate grouping by occasion.
 
 ### Buying
 
