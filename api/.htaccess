@@ -1,0 +1,10 @@
+Options -Indexes
+RewriteEngine On
+
+# Source and config files are never served.
+RewriteRule ^src(/|$) - [F,NC]
+RewriteRule ^config\. - [F,NC]
+
+# Everything else goes to the front controller.
+RewriteRule ^index\.php$ - [L]
+RewriteRule ^ index.php [L]

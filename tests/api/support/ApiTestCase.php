@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Api\Support;
+
+use CurlHandle;
+use PDO;
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+
+/** Sends real HTTP requests to Apache in this container, against the test database. */
+abstract class ApiTestCase extends TestCase
+{
+    private const BASE = 'http://localhost/api';
+
+    private CurlHandle $curl;
+    private ?PDO $pdo = null;
+
+    protected function setUp(): void
+    {
+        // Tests empty every table, so never run them against the development database.
+        if (getenv('DB_HOST') !== 'db-test') {
+            throw new RuntimeException('Run the tests in the web-test container.');
+        }
+
+        $this->curl = curl_init();
+
+        foreach (['purchases', 'list_gifts', 'lists', 'gifts', 'people', 'login_attempts'] as $table) {
+            $this->db()->exec("DELETE FROM $table");
+        }
+        $this->db()->exec("INSERT INTO people (name, is_owner) VALUES ('Me', 1)");
+    }
+
+    protected function db(): PDO
+    {
+        if ($this->pdo === null) {
+            $config = require __DIR__ . '/../../../api/config.php';
+            $this->pdo = new PDO(
+                "mysql:host={$config['db_host']};dbname={$config['db_name']};charset=utf8mb4",
+                $config['db_user'],
+                $config['db_pass'],
+                [
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                    PDO::ATTR_EMULATE_PREPARES => false,
+                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                ],
+            );
+        }
+
+        return $this->pdo;
+    }
+
+    /**
+     * A POST without $json sends an empty object, as the front end does.
+     *
+     * @return array{status: int, body: mixed, headers: array<string, string>}
+     */
+    protected function request(string $method, string $path, ?array $json = null): array
+    {
+        if ($json === null && $method !== 'POST') {
+            return $this->send($method, $path);
+        }
+
+        return $this->send(
+            $method,
+            $path,
+            json_encode($json ?: (object) [], JSON_THROW_ON_ERROR),
+            'application/json',
+        );
+    }
+
+    /**
+     * Sends a raw body with any content type. Cookies persist for the whole test.
+     * Header names are lower case; repeated headers are joined with newlines.
+     *
+     * @return array{status: int, body: mixed, headers: array<string, string>}
+     */
+    protected function send(string $method, string $path, ?string $body = null, ?string $contentType = null): array
+    {
+        $headers = [];
+        curl_reset($this->curl);
+        curl_setopt_array($this->curl, [
+            CURLOPT_URL => self::BASE . $path,
+            CURLOPT_CUSTOMREQUEST => $method,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_COOKIEFILE => '',
+            CURLOPT_TIMEOUT => 10,
+            CURLOPT_HTTPHEADER => $contentType === null ? [] : ["Content-Type: $contentType"],
+            CURLOPT_HEADERFUNCTION => function (CurlHandle $curl, string $line) use (&$headers): int {
+                $parts = explode(':', $line, 2);
+                if (count($parts) === 2) {
+                    $name = strtolower(trim($parts[0]));
+                    $value = trim($parts[1]);
+                    $headers[$name] = isset($headers[$name]) ? "$headers[$name]\n$value" : $value;
+                }
+
+                return strlen($line);
+            },
+        ]);
+        if ($body !== null) {
+            curl_setopt($this->curl, CURLOPT_POSTFIELDS, $body);
+        }
+
+        $response = curl_exec($this->curl);
+        if ($response === false) {
+            throw new RuntimeException(curl_error($this->curl));
+        }
+
+        $decoded = json_decode($response, true);
+
+        return [
+            'status' => curl_getinfo($this->curl, CURLINFO_RESPONSE_CODE),
+            'body' => json_last_error() === JSON_ERROR_NONE ? $decoded : $response,
+            'headers' => $headers,
+        ];
+    }
+}
