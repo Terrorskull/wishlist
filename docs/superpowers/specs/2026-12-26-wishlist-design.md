@@ -82,7 +82,14 @@ The first was chosen because it keeps React and runs on the plan already in plac
 
 - Bluehost shared hosting: PHP and MySQL, no Go or Node at runtime.
 - React (Vite, TypeScript) built to static files, with a plain PHP JSON API using PDO.
-- Local development uses Docker for PHP and MySQL.
+- Local development uses containers (see below).
+
+## Local development
+
+- `docker compose up` starts PHP with Apache, plus the database.
+- PHP and database versions are pinned to match Bluehost, including whether the database is MySQL or MariaDB.
+- Vite runs directly on Windows, not in a container, and forwards `/api` requests to PHP.
+- Containers are for local development only. Production gets the built React files and the PHP code.
 
 ## Left to the implementation plan
 
