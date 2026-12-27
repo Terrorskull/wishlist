@@ -2,20 +2,12 @@
 
 declare(strict_types=1);
 
-// Finds the picture for a store link. The server fetches an address typed by a user, so every
+// Fetches store pages and finds their pictures. The server fetches an address typed by a user, so every
 // address is checked before it is requested (server-side request forgery).
 
 const PICTURE_TIMEOUT_MS = 8000;
 const PICTURE_MAX_BYTES = 2 * 1024 * 1024;
 const PICTURE_MAX_REDIRECTS = 3;
-
-function picture_from_link(): never
-{
-    require_admin();
-    $url = optional_url(body(), 'url', ['http', 'https']) ?? fail(422, 'url is required');
-    $page = fetch_page($url);
-    respond(['imageUrl' => $page === null ? null : find_picture($page)]);
-}
 
 /** The page's og:image, or else its twitter:image, if it is an https address that a gift can hold. */
 function find_picture(string $html): ?string

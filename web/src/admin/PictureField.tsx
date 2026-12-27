@@ -2,8 +2,7 @@ import { type ClipboardEvent, useCallback, useContext, useEffect, useId, useRef,
 import { ApiError, api } from '../api'
 import { SessionContext } from './session'
 
-const NO_PICTURE = 'Could not get a picture. Copy the image address from the store page and paste it here.'
-const PASTE_LABEL = 'If the link does not show the picture, copy the image and paste it here.'
+const PASTE_LABEL = 'If there is no picture yet, copy the image and paste it here.'
 const BROKEN = 'That picture does not load. Copy the image and paste it below.'
 const TOO_LARGE = 'That picture is too large. The limit is 5 MB.'
 const UPLOAD_FAILED = 'Could not upload the picture. Please try again.'
@@ -93,12 +92,6 @@ export default function PictureField({ storeLink, value, onChange, busy, onBusy 
     onBusy(false)
   }
 
-  const getPicture = () =>
-    fetchPicture(
-      () => api('/admin/picture', { url: storeLink.trim() }),
-      () => NO_PICTURE,
-    )
-
   function paste(event: ClipboardEvent) {
     // Nothing is ever typed or inserted into the paste area itself.
     event.preventDefault()
@@ -118,9 +111,6 @@ export default function PictureField({ storeLink, value, onChange, busy, onBusy 
 
   return (
     <>
-      <button type="button" className="undo" disabled={busy || !storeLink.trim()} onClick={() => void getPicture()}>
-        Get picture
-      </button>
       <label>
         Picture address
         {/* Not type="url": an uploaded picture's address starts with /api/. */}
