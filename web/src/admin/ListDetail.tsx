@@ -99,19 +99,15 @@ export default function ListDetail() {
       <div className="row">
         <p className="meta">For {list.personName}</p>
         {list.archived && <p className="mine">Archived</p>}
-        {list.token === null ? (
-          <>
-            <p className="meta">Link is off</p>
-            <div className="actions">
-              <button type="button" disabled={busy} onClick={() => changeLink('replace')}>
-                Create link
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <CopyLink key={list.token} token={list.token} title={list.title} disabled={busy || failed} />
-            <div className="actions">
+        {list.token === null && <p className="meta">Link is off</p>}
+        <div className="actions toolbar">
+          {list.token === null ? (
+            <button type="button" disabled={busy} onClick={() => changeLink('replace')}>
+              Create link
+            </button>
+          ) : (
+            <>
+              <CopyLink key={list.token} token={list.token} title={list.title} disabled={busy || failed} />
               <button
                 type="button"
                 className="undo"
@@ -123,10 +119,8 @@ export default function ListDetail() {
               <button type="button" className="undo" disabled={busy} onClick={() => changeLink('off', CONFIRM_OFF)}>
                 Turn off link
               </button>
-            </div>
-          </>
-        )}
-        <div className="actions">
+            </>
+          )}
           <button
             type="button"
             className="undo"
