@@ -1,0 +1,169 @@
+import { useCallback, useContext, useState } from 'react'
+import { api } from '../api'
+import GiftForm from './GiftForm'
+import LoadStatus from './LoadStatus'
+import { fromCents } from './money'
+import { SessionContext, saveError } from './session'
+import { useLoad } from './useLoad'
+
+export type Person = { id: number; name: string; isOwner: boolean }
+
+export type Gift = {
+  id: number
+  personId: number
+  personName: string
+  isOwnerWish: boolean
+  name: string
+  quantity: number
+  url: string | null
+  priceCents: number | null
+  imageUrl: string | null
+  notes: string | null
+  removed: boolean
+  /** Not sent for the owner's own wishes. */
+  bought?: number
+  boughtByList?: { listId: number; title: string; quantity: number }[]
+}
+
+/** The same for every gift, so it can give nothing away. */
+const CONFIRM_REMOVE = 'Remove this gift? It will no longer appear on lists.'
+
+export default function Gifts() {
+  const { loggedOut } = useContext(SessionContext)
+  const [showRemoved, setShowRemoved] = useState(false)
+  const fetcher = useCallback(
+    () =>
+      Promise.all([
+        api<Gift[]>(showRemoved ? '/admin/gifts?removed=1' : '/admin/gifts'),
+        api<Person[]>('/admin/people'),
+      ]),
+    [showRemoved],
+  )
+  const { data, failed, loading, load } = useLoad(fetcher)
+  /** The gift being edited, 'new' when adding, null when showing the list. */
+  const [editing, setEditing] = useState<Gift | 'new' | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function act(path: string) {
+    setBusy(true)
+    setError('')
+    try {
+      await api(path, {})
+    } catch (failure) {
+      if (!loggedOut(failure)) setError(saveError(failure))
+    }
+    await load()
+    setBusy(false)
+  }
+
+  function remove(gift: Gift) {
+    if (window.confirm(CONFIRM_REMOVE)) void act(`/admin/gifts/${gift.id}/remove`)
+  }
+
+  const status = <LoadStatus hasData={data !== null} failed={failed} loading={loading} retry={() => void load()} />
+
+  if (!data) return status
+  const [gifts, people] = data
+
+  if (editing) {
+    return (
+      <GiftForm
+        gift={editing === 'new' ? null : editing}
+        people={people}
+        onCancel={() => setEditing(null)}
+        onSaved={() => {
+          setEditing(null)
+          void load()
+        }}
+      />
+    )
+  }
+
+  return (
+    <>
+      <h1 className="title">Gifts</h1>
+      <div className="tools">
+        <button
+          type="button"
+          onClick={() => {
+            setError('')
+            setEditing('new')
+          }}
+        >
+          Add a gift
+        </button>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={showRemoved}
+            disabled={busy}
+            onChange={(event) => setShowRemoved(event.target.checked)}
+          />
+          Show removed
+        </label>
+      </div>
+      {status}
+      {gifts.length === 0 && <p className="notice">No gifts yet.</p>}
+      {gifts.map((gift) => (
+        <article key={gift.id} className="row" aria-label={gift.name}>
+          <h2>{gift.name}</h2>
+          <p className="meta">Wished by {gift.personName}</p>
+          <p className="meta">
+            Wants {gift.quantity}
+            {gift.priceCents !== null && `, $${fromCents(gift.priceCents)}`}
+          </p>
+          {gift.removed && <p className="mine">Removed</p>}
+          {gift.bought !== undefined && (
+            <>
+              <p className="meta">
+                {gift.bought} of {gift.quantity} bought
+              </p>
+              {gift.boughtByList?.map((entry) => (
+                <p key={entry.listId} className="meta">
+                  {entry.title}: {entry.quantity}
+                </p>
+              ))}
+            </>
+          )}
+          <div className="actions">
+            <button
+              type="button"
+              className="undo"
+              aria-label={`Edit ${gift.name}`}
+              disabled={busy}
+              onClick={() => {
+                setError('')
+                setEditing(gift)
+              }}
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              className="undo"
+              aria-label={`Duplicate ${gift.name}`}
+              disabled={busy}
+              onClick={() => void act(`/admin/gifts/${gift.id}/duplicate`)}
+            >
+              Duplicate
+            </button>
+            {!gift.removed && (
+              <button
+                type="button"
+                className="undo"
+                aria-label={`Remove ${gift.name}`}
+                disabled={busy}
+                onClick={() => remove(gift)}
+              >
+                Remove
+              </button>
+            )}
+          </div>
+        </article>
+      ))}
+      {/* Sticks to the bottom of the screen, as the button pressed may be far down the list. */}
+      <div className="toast">{error && <p role="alert">{error}</p>}</div>
+    </>
+  )
+}

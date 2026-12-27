@@ -1,0 +1,635 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Routes } from 'react-router'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { adminRoutes } from './AdminLayout'
+import { fromCents, toCents } from './money'
+
+type Call = { method: string; path: string; body: any }
+type Reply = Response | Promise<Response>
+
+const fetchMock = vi.fn<typeof fetch>()
+let calls: Call[] = []
+let replies: Record<string, Reply[]> = {}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+/** Queues replies for "METHOD /path". The last one queued repeats. */
+const on = (route: string, ...queued: Reply[]) => (replies[route] = queued)
+
+const posts = (path: string) => calls.filter((c) => c.method === 'POST' && c.path === path)
+
+const people = [
+  { id: 1, name: 'Sam', isOwner: true },
+  { id: 2, name: 'Grandma', isOwner: false },
+]
+
+const ownerGift = (over: object = {}) => ({
+  id: 10,
+  personId: 1,
+  personName: 'Sam',
+  isOwnerWish: true,
+  name: 'Headphones',
+  quantity: 1,
+  url: 'https://example.com/headphones',
+  priceCents: 1999,
+  imageUrl: null,
+  notes: null,
+  removed: false,
+  ...over,
+})
+
+const otherGift = (over: object = {}) => ({
+  id: 11,
+  personId: 2,
+  personName: 'Grandma',
+  isOwnerWish: false,
+  name: 'Wool socks',
+  quantity: 3,
+  url: null,
+  priceCents: null,
+  imageUrl: null,
+  notes: null,
+  removed: false,
+  bought: 2,
+  boughtByList: [{ listId: 5, title: 'For Dad', quantity: 2 }],
+  ...over,
+})
+
+beforeEach(() => {
+  calls = []
+  replies = {}
+  fetchMock.mockReset()
+  fetchMock.mockImplementation(async (input, init) => {
+    const call = {
+      method: init?.method ?? 'GET',
+      path: String(input).replace(/^\/api/, ''),
+      body: init?.body ? JSON.parse(init.body as string) : undefined,
+    }
+    calls.push(call)
+    const queued = replies[`${call.method} ${call.path}`]
+    if (!queued) throw new TypeError(`no reply for ${call.method} ${call.path}`)
+    const reply = queued.length > 1 ? queued.shift()! : queued[0]
+    return (await reply).clone()
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  on('GET /admin/session', json({ admin: true }))
+  on('GET /admin/people', json(people))
+  on('GET /admin/gifts', json([ownerGift(), otherGift()]))
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const show = (at = '/admin') =>
+  render(
+    <MemoryRouter initialEntries={[at]}>
+      <Routes>{adminRoutes}</Routes>
+    </MemoryRouter>,
+  )
+
+const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
+const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name)
+const type = (name: string, value: string) => fireEvent.change(field(name), { target: { value } })
+const card = (name: string) => within(screen.getByRole('article', { name }))
+
+async function showGifts() {
+  const view = show('/admin/gifts')
+  await screen.findByRole('article', { name: 'Headphones' })
+  return view
+}
+
+async function openAdd() {
+  await showGifts()
+  fireEvent.click(button('Add a gift'))
+}
+
+async function openEdit(name: string) {
+  await showGifts()
+  fireEvent.click(card(name).getByRole('button', { name: `Edit ${name}` }))
+}
+
+test('toCents reads dollar amounts and refuses anything else', () => {
+  expect(toCents('19.99')).toBe(1999)
+  expect(toCents(' $1,299 ')).toBe(129900)
+  expect(toCents('0.5')).toBe(50)
+  expect(toCents('.07')).toBe(7)
+  expect(toCents('0')).toBe(0)
+  for (const bad of ['', '  ', 'abc', '-1', '1.234', '1,99', '$', '.']) expect(toCents(bad)).toBeNull()
+})
+
+test('fromCents writes what toCents reads', () => {
+  expect(fromCents(1999)).toBe('19.99')
+  expect(fromCents(1400)).toBe('14.00')
+  expect(fromCents(5)).toBe('0.05')
+  expect(fromCents(null)).toBe('')
+})
+
+test('without a session shows the login form, and logging in shows the gifts', async () => {
+  on('GET /admin/session', json({ admin: false }))
+  on('POST /admin/login', json({ error: 'Wrong password' }, 401), json({ admin: true }))
+  show()
+
+  await screen.findByLabelText('Password')
+  expect(screen.getByText('Wishlist')).toBeTruthy()
+
+  type('Password', 'nope')
+  fireEvent.click(button('Log in'))
+  expect((await screen.findByRole('alert')).textContent).toBe('Wrong password')
+  expect(field('Password').value).toBe('nope')
+
+  type('Password', 'right')
+  fireEvent.click(button('Log in'))
+  await screen.findByRole('article', { name: 'Headphones' })
+  expect(posts('/admin/login')[1].body).toEqual({ password: 'right' })
+})
+
+test('a locked login shows the server message', async () => {
+  on('GET /admin/session', json({ admin: false }))
+  on('POST /admin/login', json({ error: 'Too many failed logins. Try again in 15 minutes.' }, 429))
+  show()
+  await screen.findByLabelText('Password')
+  type('Password', 'x')
+  fireEvent.click(button('Log in'))
+  expect((await screen.findByRole('alert')).textContent).toMatch(/Try again in 15 minutes/)
+})
+
+test('a 401 shows the login form, and logging in loads the screen', async () => {
+  on('GET /admin/gifts', json({ error: 'Login required' }, 401), json([ownerGift()]))
+  on('POST /admin/login', json({ admin: true }))
+  show('/admin/gifts')
+
+  await screen.findByLabelText('Password')
+  type('Password', 'right')
+  fireEvent.click(button('Log in'))
+  expect(await screen.findByRole('article', { name: 'Headphones' })).toBeTruthy()
+})
+
+test('a session that ends while saving keeps the typed values', async () => {
+  on('POST /admin/gifts', json({ error: 'Login required' }, 401))
+  on('POST /admin/login', json({ admin: true }))
+  await openAdd()
+  type('Name', 'Kite')
+  fireEvent.click(button('Save'))
+
+  await screen.findByLabelText('Password')
+  type('Password', 'right')
+  fireEvent.click(button('Log in'))
+
+  await waitFor(() => expect(screen.queryByLabelText('Password')).toBeNull())
+  expect(field('Name').value).toBe('Kite')
+})
+
+test('logging out goes back to the login form', async () => {
+  on('POST /admin/logout', json({ admin: false }))
+  await showGifts()
+  fireEvent.click(button('Log out'))
+  await screen.findByLabelText('Password')
+  expect(screen.queryByText('Headphones')).toBeNull()
+  expect(posts('/admin/logout')[0].body).toEqual({})
+})
+
+test('a failed session check can be retried', async () => {
+  on('GET /admin/session', new Response('<html>', { status: 500 }), json({ admin: true }))
+  show('/admin/gifts')
+  fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+  expect(await screen.findByRole('article', { name: 'Headphones' })).toBeTruthy()
+})
+
+test('"bought" appears only when the response has bought', async () => {
+  await showGifts()
+  expect(card('Wool socks').getByText('2 of 3 bought')).toBeTruthy()
+  expect(card('Wool socks').getByText('For Dad: 2')).toBeTruthy()
+  expect(screen.getByRole('article', { name: 'Headphones' }).textContent).not.toMatch(/bought/i)
+})
+
+test('adding sends the price in cents and null for empty fields', async () => {
+  on('POST /admin/gifts', json(ownerGift({ id: 12 }), 201))
+  await openAdd()
+
+  fireEvent.change(field('Whose wish'), { target: { value: '2' } })
+  type('Name', 'Kite')
+  type('How many', '2')
+  type('Price', '19.99')
+  fireEvent.click(button('Save'))
+
+  await screen.findByRole('button', { name: 'Add a gift' })
+  expect(posts('/admin/gifts')[0].body).toEqual({
+    personId: 2,
+    name: 'Kite',
+    quantity: 2,
+    url: '',
+    priceCents: 1999,
+    imageUrl: '',
+    notes: '',
+  })
+})
+
+test('an empty price is sent as null', async () => {
+  on('POST /admin/gifts', json(ownerGift({ id: 12 }), 201))
+  await openAdd()
+  type('Name', 'Kite')
+  fireEvent.click(button('Save'))
+  await screen.findByRole('button', { name: 'Add a gift' })
+  expect(posts('/admin/gifts')[0].body).toMatchObject({ personId: 1, quantity: 1, priceCents: null })
+})
+
+test('a price that cannot be read is not sent', async () => {
+  await openAdd()
+  type('Name', 'Kite')
+  type('Price', 'about 20')
+  fireEvent.click(button('Save'))
+  expect((await screen.findByRole('alert')).textContent).toBe('Enter the price like 19.99')
+  expect(posts('/admin/gifts')).toHaveLength(0)
+})
+
+test('a server 422 message is shown and typed values are kept', async () => {
+  on('POST /admin/gifts', json({ error: 'url must be an http or https address' }, 422))
+  await openAdd()
+  type('Name', 'Kite')
+  type('Store link', 'kites')
+  type('Notes', 'red one')
+  fireEvent.click(button('Save'))
+
+  expect((await screen.findByRole('alert')).textContent).toBe('url must be an http or https address')
+  expect(field('Name').value).toBe('Kite')
+  expect(field('Store link').value).toBe('kites')
+  expect(field('Notes').value).toBe('red one')
+  expect(button('Save').disabled).toBe(false)
+})
+
+test('a save with no answer warns that it may have saved', async () => {
+  await openAdd()
+  type('Name', 'Kite')
+  fireEvent.click(button('Save'))
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'That may not have saved. Check the list before trying again.',
+  )
+})
+
+test('save cannot be tapped twice', async () => {
+  let reply!: (response: Response) => void
+  on('POST /admin/gifts', new Promise<Response>((resolve) => (reply = resolve)))
+  await openAdd()
+  type('Name', 'Kite')
+  fireEvent.click(button('Save'))
+  expect(button('Save').disabled).toBe(true)
+  fireEvent.click(button('Save'))
+  expect(posts('/admin/gifts')).toHaveLength(1)
+  reply(json(ownerGift(), 201))
+  await screen.findByRole('button', { name: 'Add a gift' })
+})
+
+test('editing shows whose wish as fixed text and sends no personId', async () => {
+  on('POST /admin/gifts/10', json(ownerGift()))
+  await openEdit('Headphones')
+
+  expect(screen.queryByRole('combobox')).toBeNull()
+  expect(screen.getByText('Whose wish: Sam')).toBeTruthy()
+  expect(field('Name').value).toBe('Headphones')
+  expect(field('Price').value).toBe('19.99')
+  fireEvent.click(button('Save'))
+
+  await screen.findByRole('button', { name: 'Add a gift' })
+  const { body } = posts('/admin/gifts/10')[0]
+  expect(body).not.toHaveProperty('personId')
+  expect(body).toMatchObject({ name: 'Headphones', priceCents: 1999 })
+})
+
+test('editing your own wish gives no purchase hint', async () => {
+  const { container } = await showGifts()
+  fireEvent.click(button('Edit Headphones'))
+  expect(container.textContent).not.toMatch(/bought|purchase/i)
+})
+
+test('cancel closes the form without saving', async () => {
+  await openAdd()
+  fireEvent.click(button('Cancel'))
+  expect(button('Add a gift')).toBeTruthy()
+  expect(posts('/admin/gifts')).toHaveLength(0)
+})
+
+test('"Remove" confirms with the same wording for every gift', async () => {
+  const confirm = vi.fn(() => false)
+  vi.stubGlobal('confirm', confirm)
+  await showGifts()
+
+  fireEvent.click(button('Remove Headphones'))
+  fireEvent.click(button('Remove Wool socks'))
+
+  expect(confirm.mock.calls).toEqual([
+    ['Remove this gift? It will no longer appear on lists.'],
+    ['Remove this gift? It will no longer appear on lists.'],
+  ])
+  expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0)
+})
+
+test('confirming removes the gift and reloads', async () => {
+  vi.stubGlobal('confirm', () => true)
+  on('GET /admin/gifts', json([ownerGift(), otherGift()]), json([otherGift()]))
+  on('POST /admin/gifts/10/remove', json(ownerGift({ removed: true })))
+  await showGifts()
+
+  fireEvent.click(button('Remove Headphones'))
+
+  await waitFor(() => expect(screen.queryByRole('article', { name: 'Headphones' })).toBeNull())
+  expect(posts('/admin/gifts/10/remove')[0].body).toEqual({})
+})
+
+test('duplicate posts and shows the copy', async () => {
+  on('GET /admin/gifts', json([ownerGift()]), json([ownerGift(), ownerGift({ id: 12, name: 'Copy' })]))
+  on('POST /admin/gifts/10/duplicate', json(ownerGift({ id: 12 }), 201))
+  await showGifts()
+  fireEvent.click(button('Duplicate Headphones'))
+  expect(await screen.findByRole('article', { name: 'Copy' })).toBeTruthy()
+  expect(posts('/admin/gifts/10/duplicate')[0].body).toEqual({})
+})
+
+test('a failed action says so', async () => {
+  await showGifts()
+  fireEvent.click(button('Duplicate Headphones'))
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'That may not have saved. Check the list before trying again.',
+  )
+})
+
+test('"show removed" includes removed gifts, which cannot be removed again', async () => {
+  on('GET /admin/gifts?removed=1', json([ownerGift(), otherGift({ removed: true })]))
+  on('GET /admin/gifts', json([ownerGift()]))
+  await showGifts()
+  expect(screen.queryByText('Wool socks')).toBeNull()
+
+  fireEvent.click(field('Show removed'))
+
+  await screen.findByRole('article', { name: 'Wool socks' })
+  expect(card('Wool socks').getByText('Removed')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Remove Wool socks' })).toBeNull()
+  expect(button('Duplicate Wool socks')).toBeTruthy()
+})
+
+const NO_PICTURE = 'Could not get a picture. Copy the image address from the store page and paste it here.'
+
+test('"Get picture" fills the image address and previews it', async () => {
+  on('POST /admin/picture', json({ imageUrl: 'https://img.example.com/k.jpg' }))
+  await openAdd()
+  type('Store link', 'https://example.com/kite')
+  fireEvent.click(button('Get picture'))
+
+  const preview = await screen.findByRole('img', { name: 'Picture preview' })
+  expect(preview.getAttribute('src')).toBe('https://img.example.com/k.jpg')
+  expect(preview.getAttribute('referrerpolicy')).toBe('no-referrer')
+  expect(field('Picture address').value).toBe('https://img.example.com/k.jpg')
+  expect(posts('/admin/picture')[0].body).toEqual({ url: 'https://example.com/kite' })
+  expect(screen.queryByText(NO_PICTURE)).toBeNull()
+})
+
+test.each([
+  ['null', () => json({ imageUrl: null })],
+  ['a server error page', () => new Response('<html>', { status: 500 })],
+  ['a non-JSON reply', () => new Response('<html>', { status: 200 })],
+])('"Get picture" on %s says it could not, keeping the address', async (_, reply) => {
+  on('POST /admin/picture', reply())
+  await openAdd()
+  type('Store link', 'https://example.com/kite')
+  type('Picture address', 'https://img.example.com/old.jpg')
+  fireEvent.click(button('Get picture'))
+
+  expect(await screen.findByText(NO_PICTURE)).toBeTruthy()
+  expect(field('Picture address').value).toBe('https://img.example.com/old.jpg')
+})
+
+test('a preview that does not load says so', async () => {
+  await openAdd()
+  type('Picture address', 'https://img.example.com/blocked.jpg')
+  fireEvent.error(screen.getByRole('img', { name: 'Picture preview' }))
+  expect(screen.getByText('That picture does not load. Copy the image and paste it below.')).toBeTruthy()
+})
+
+const PASTE = 'If the link does not show the picture, copy the image and paste it here.'
+
+const clipboard = (file: File | null) => ({
+  clipboardData: {
+    items: file
+      ? [{ kind: 'file', type: file.type, getAsFile: () => file }]
+      : [{ kind: 'string', type: 'text/plain', getAsFile: () => null }],
+  },
+})
+
+const image = () => new File(['hello'], 'x.png', { type: 'image/png' })
+
+test('a pasted image is uploaded and fills the image address', async () => {
+  on('POST /admin/picture/upload', json({ imageUrl: '/api/uploads/abc.jpg' }))
+  await openAdd()
+  const area = screen.getByRole('textbox', { name: PASTE })
+  expect(area.getAttribute('contenteditable')).toBe('true')
+
+  fireEvent.paste(area, clipboard(image()))
+
+  await waitFor(() => expect(field('Picture address').value).toBe('/api/uploads/abc.jpg'))
+  expect(posts('/admin/picture/upload')[0].body).toEqual({ data: 'aGVsbG8=' })
+  expect(screen.getByRole('img', { name: 'Picture preview' }).getAttribute('src')).toBe('/api/uploads/abc.jpg')
+})
+
+test('a paste without an image does nothing to the address', async () => {
+  await openAdd()
+  type('Picture address', 'https://img.example.com/old.jpg')
+  fireEvent.paste(screen.getByRole('textbox', { name: PASTE }), clipboard(null))
+
+  expect(field('Picture address').value).toBe('https://img.example.com/old.jpg')
+  expect(posts('/admin/picture/upload')).toHaveLength(0)
+})
+
+test('a refused upload shows the server message and keeps the address', async () => {
+  on('POST /admin/picture/upload', json({ error: 'data must be a picture' }, 422))
+  await openAdd()
+  type('Picture address', 'https://img.example.com/old.jpg')
+  fireEvent.paste(screen.getByRole('textbox', { name: PASTE }), clipboard(image()))
+
+  expect(await screen.findByText('data must be a picture')).toBeTruthy()
+  expect(field('Picture address').value).toBe('https://img.example.com/old.jpg')
+})
+
+test('an image over 5 MB is not uploaded', async () => {
+  await openAdd()
+  const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' })
+  fireEvent.paste(screen.getByRole('textbox', { name: PASTE }), clipboard(big))
+  expect(await screen.findByText('That picture is too large. The limit is 5 MB.')).toBeTruthy()
+  expect(posts('/admin/picture/upload')).toHaveLength(0)
+})
+
+test('save waits for an upload to finish', async () => {
+  on('POST /admin/picture/upload', new Promise<Response>(() => {}))
+  await openAdd()
+  fireEvent.paste(screen.getByRole('textbox', { name: PASTE }), clipboard(image()))
+  expect(button('Save').disabled).toBe(true)
+})
+
+test('people can be added and renamed', async () => {
+  on(
+    'GET /admin/people',
+    json(people),
+    json([...people, { id: 3, name: 'Dad', isOwner: false }]),
+    json([...people, { id: 3, name: 'Father', isOwner: false }]),
+  )
+  on('POST /admin/people', json({ id: 3, name: 'Dad', isOwner: false }, 201))
+  on('POST /admin/people/3', json({ id: 3, name: 'Father', isOwner: false }))
+  show('/admin/people')
+  await screen.findByText('Grandma')
+
+  type('New person', 'Dad')
+  expect(field('New person').maxLength).toBe(100)
+  fireEvent.click(button('Add person'))
+  await screen.findByText('Dad')
+  expect(field('New person').value).toBe('')
+  expect(posts('/admin/people')[0].body).toEqual({ name: 'Dad' })
+
+  fireEvent.click(button('Rename Dad'))
+  type('Name for Dad', 'Father')
+  fireEvent.click(button('Save'))
+  await screen.findByText('Father')
+  expect(posts('/admin/people/3')[0].body).toEqual({ name: 'Father' })
+})
+
+test('a refused person keeps the typed name', async () => {
+  on('POST /admin/people', json({ error: 'name is required' }, 422))
+  show('/admin/people')
+  await screen.findByText('Grandma')
+  type('New person', '   ')
+  fireEvent.click(button('Add person'))
+  expect((await screen.findByRole('alert')).textContent).toBe('name is required')
+  expect(field('New person').value).toBe('   ')
+})
+
+function deferred() {
+  let resolve!: (response: Response) => void
+  const promise = new Promise<Response>((r) => (resolve = r))
+  return { promise, resolve }
+}
+
+/** Lets a reply that has arrived be handled, including reading its body. */
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)))
+
+const paste = () => fireEvent.paste(screen.getByRole('textbox', { name: PASTE }), clipboard(image()))
+
+async function startPicture(kind: 'lookup' | 'upload') {
+  const reply = deferred()
+  const path = kind === 'lookup' ? '/admin/picture' : '/admin/picture/upload'
+  on(`POST ${path}`, reply.promise)
+  await openAdd()
+  type('Store link', 'https://example.com/kite')
+  if (kind === 'lookup') fireEvent.click(button('Get picture'))
+  else paste()
+  await waitFor(() => expect(posts(path)).toHaveLength(1))
+  return reply
+}
+
+const late = {
+  success: () => json({ imageUrl: 'https://img.example.com/late.jpg' }),
+  failure: () => json({ error: 'late failure' }, 422),
+}
+
+test.each([
+  ['lookup', 'success'],
+  ['lookup', 'failure'],
+  ['upload', 'success'],
+  ['upload', 'failure'],
+] as const)('a slow %s %s does not overwrite a newly typed address', async (kind, outcome) => {
+  const reply = await startPicture(kind)
+  type('Picture address', 'https://img.example.com/typed.jpg')
+  expect(button('Save').disabled).toBe(false)
+
+  reply.resolve(late[outcome]())
+  await settle()
+
+  expect(field('Picture address').value).toBe('https://img.example.com/typed.jpg')
+  expect(screen.queryByText(NO_PICTURE)).toBeNull()
+  expect(screen.queryByText('late failure')).toBeNull()
+})
+
+test.each(['lookup', 'upload'] as const)('a slow %s is dropped when the store link changes', async (kind) => {
+  const reply = await startPicture(kind)
+  type('Store link', 'https://example.com/other')
+  expect(button('Save').disabled).toBe(false)
+  expect(button('Get picture').disabled).toBe(false)
+
+  reply.resolve(late.success())
+  await settle()
+
+  expect(field('Picture address').value).toBe('')
+})
+
+test('an older reply neither wins nor ends the wait for a newer request', async () => {
+  const older = await startPicture('lookup')
+  type('Store link', 'https://example.com/other')
+  const newer = deferred()
+  on('POST /admin/picture', newer.promise)
+  fireEvent.click(button('Get picture'))
+
+  older.resolve(late.success())
+  await settle()
+  expect(field('Picture address').value).toBe('')
+  expect(button('Save').disabled).toBe(true)
+
+  newer.resolve(json({ imageUrl: 'https://img.example.com/new.jpg' }))
+  await waitFor(() => expect(field('Picture address').value).toBe('https://img.example.com/new.jpg'))
+  expect(button('Save').disabled).toBe(false)
+})
+
+test.each([
+  ['lookup', 'success'],
+  ['lookup', 'failure'],
+  ['upload', 'success'],
+  ['upload', 'failure'],
+] as const)('Save and Get picture wait for a %s, and work again after %s', async (kind, outcome) => {
+  const reply = await startPicture(kind)
+  expect(button('Save').disabled).toBe(true)
+  expect(button('Get picture').disabled).toBe(true)
+
+  reply.resolve(late[outcome]())
+
+  await waitFor(() => expect(button('Save').disabled).toBe(false))
+  expect(button('Get picture').disabled).toBe(false)
+})
+
+test('editing the address clears the picture error', async () => {
+  on('POST /admin/picture', json({ imageUrl: null }))
+  await openAdd()
+  type('Store link', 'https://example.com/kite')
+  fireEvent.click(button('Get picture'))
+  await screen.findByText(NO_PICTURE)
+  type('Picture address', 'h')
+  expect(screen.queryByText(NO_PICTURE)).toBeNull()
+})
+
+/** The message must be in the bar that sticks to the bottom of the screen, after the content. */
+function expectToast(alert: HTMLElement, before: Element) {
+  expect(alert.closest('.toast')).toBeTruthy()
+  expect(before.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+}
+
+test.each(['Duplicate', 'Remove'])('a failed %s is reported where it can be seen', async (action) => {
+  vi.stubGlobal('confirm', () => true)
+  await showGifts()
+  fireEvent.click(button(`${action} Headphones`))
+  expectToast(await screen.findByRole('alert'), screen.getByRole('article', { name: 'Wool socks' }))
+})
+
+test('a failed add of a person is reported where it can be seen', async () => {
+  show('/admin/people')
+  await screen.findByText('Grandma')
+  type('New person', 'Dad')
+  fireEvent.click(button('Add person'))
+  expectToast(await screen.findByRole('alert'), button('Add person'))
+})
+
+test('"Show removed" cannot be changed while an action is in flight', async () => {
+  const reply = deferred()
+  on('POST /admin/gifts/10/duplicate', reply.promise)
+  await showGifts()
+  fireEvent.click(button('Duplicate Headphones'))
+  expect(field('Show removed').disabled).toBe(true)
+  reply.resolve(json(ownerGift({ id: 12 }), 201))
+  await waitFor(() => expect(field('Show removed').disabled).toBe(false))
+})
