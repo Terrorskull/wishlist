@@ -51,6 +51,13 @@ abstract class ApiTestCase extends TestCase
         return $this->pdo;
     }
 
+    /** Logs in as the admin; the cookie stays for the rest of the test. */
+    protected function login(): void
+    {
+        $response = $this->request('POST', '/admin/login', ['password' => 'testpassword']);
+        self::assertSame(200, $response['status']);
+    }
+
     /**
      * A POST without $json sends an empty object, as the front end does.
      *

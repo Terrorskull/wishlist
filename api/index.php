@@ -3,12 +3,28 @@
 declare(strict_types=1);
 
 require __DIR__ . '/src/bootstrap.php';
+require __DIR__ . '/src/auth.php';
 
 install_error_handlers();
 
 route('GET', '/health', function (): void {
     $owners = db()->query('SELECT COUNT(*) FROM people WHERE is_owner = 1')->fetchColumn();
     respond(['ok' => true, 'owners' => (int) $owners]);
+});
+
+route('POST', '/admin/login', function (): void {
+    $password = body()['password'] ?? null;
+    log_in(is_string($password) ? $password : '');
+    respond(['admin' => true]);
+});
+
+route('POST', '/admin/logout', function (): void {
+    log_out();
+    respond(['admin' => false]);
+});
+
+route('GET', '/admin/session', function (): void {
+    respond(['admin' => is_admin()]);
 });
 
 // The path below this folder, without the query string.

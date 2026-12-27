@@ -9,7 +9,8 @@ return [
     'db_name' => getenv('DB_NAME') ?: 'wishlist',
     'db_user' => getenv('DB_USER') ?: 'wishlist',
     'db_pass' => getenv('DB_PASS') ?: 'wishlist',
-    // An empty hash means nobody can log in.
-    'admin_password_hash' => $password ? password_hash($password, PASSWORD_DEFAULT) : '',
+    // An empty hash means nobody can log in. This line runs on every request, so the
+    // cost is kept low for local use. In production, paste a literal hash instead.
+    'admin_password_hash' => $password ? password_hash($password, PASSWORD_BCRYPT, ['cost' => 4]) : '',
     'cookie_secure' => false,
 ];

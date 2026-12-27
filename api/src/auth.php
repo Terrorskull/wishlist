@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+// Admin login. Uses config(), db() and fail() from bootstrap.php.
+
+const SESSION_NAME = 'wishlist';
+const MAX_LOGIN_FAILURES = 5;
+
+function start_session(): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        return;
+    }
+
+    session_name(SESSION_NAME);
+    session_start([
+        'use_strict_mode' => true,
+        'cookie_path' => '/',
+        'cookie_secure' => config()['cookie_secure'],
+        'cookie_httponly' => true,
+        'cookie_samesite' => 'Strict',
+    ]);
+}
+
+function is_admin(): bool
+{
+    // Visitors without the cookie get no session, so none is stored for them.
+    if (!isset($_COOKIE[SESSION_NAME])) {
+        return false;
+    }
+    start_session();
+
+    return ($_SESSION['admin'] ?? false) === true;
+}
+
+function require_admin(): void
+{
+    if (!is_admin()) {
+        fail(401, 'Login required');
+    }
+}
+
+function verify_admin_password(string $password, string $hash): bool
+{
+    return $hash !== '' && password_verify($password, $hash);
+}
+
+/** Logs the admin in, or ends the request with 401 or 429. */
+function log_in(string $password): void
+{
+    $ip = $_SERVER['REMOTE_ADDR'];
+
+    // Count this attempt as a failure before checking it, so that parallel
+    // requests cannot all slip in under the limit.
+    db()->prepare('INSERT INTO login_attempts (ip, attempted_at) VALUES (?, NOW())')->execute([$ip]);
+    $attempt = db()->lastInsertId();
+    $forget = db()->prepare('DELETE FROM login_attempts WHERE id = ?');
+
+    $recent = db()->prepare(
+        'SELECT COUNT(*) FROM login_attempts WHERE ip = ? AND attempted_at > NOW() - INTERVAL 15 MINUTE',
+    );
+    $recent->execute([$ip]);
+    if ($recent->fetchColumn() > MAX_LOGIN_FAILURES) {
+        // Refused attempts are not kept, or retrying would extend the lock.
+        $forget->execute([$attempt]);
+        fail(429, 'Too many failed logins. Try again in 15 minutes.');
+    }
+
+    if (!verify_admin_password($password, config()['admin_password_hash'])) {
+        fail(401, 'Wrong password');
+    }
+
+    $forget->execute([$attempt]);
+    start_session();
+    session_regenerate_id(true);
+    $_SESSION['admin'] = true;
+}
+
+function log_out(): void
+{
+    if (!isset($_COOKIE[SESSION_NAME])) {
+        return;
+    }
+    start_session();
+    $_SESSION = [];
+    session_destroy();
+
+    $cookie = session_get_cookie_params();
+    unset($cookie['lifetime']);
+    setcookie(SESSION_NAME, '', ['expires' => 1] + $cookie);
+}
