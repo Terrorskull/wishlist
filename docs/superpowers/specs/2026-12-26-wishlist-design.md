@@ -43,6 +43,8 @@ A list has a title (for example "Christmas 2027, for Grandma"), a recipient, a c
 
 A recipient marks how many of a gift they bought, up to the number left. They can undo their own purchases. Others see only the number left, never who bought.
 
+"Their own" means made through the same list. People sharing one link (such as a couple) can see and undo each other's purchases, and buyers are not asked for their names. Give them separate lists if that matters.
+
 ### Sync
 
 Counts belong to the gift, not the list, so every list showing that gift reflects a purchase on its next load. Two simultaneous purchases cannot exceed the quantity wanted.
