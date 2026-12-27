@@ -112,7 +112,7 @@ async function showList() {
 }
 
 const noShareAnchors = (container: HTMLElement) =>
-  expect([...container.querySelectorAll('a')].filter((a) => a.getAttribute('href')?.includes('/l/'))).toEqual([])
+  expect([...container.querySelectorAll('a:not(.open)')].filter((a) => a.getAttribute('href')?.includes('/l/'))).toEqual([])
 
 test('the menu leads to the lists, and a list leads to its page', async () => {
   show('/admin/gifts')
@@ -121,7 +121,7 @@ test('the menu leads to the lists, and a list leads to its page', async () => {
   expect(await screen.findByRole('region', { name: 'On this list' })).toBeTruthy()
 })
 
-test.each(['/admin/lists', '/admin/lists/5'])('"Copy link" on %s copies the address without linking to it', async (at) => {
+test.each(['/admin/lists', '/admin/lists/5'])('"Copy link" on %s copies the address', async (at) => {
   const writeText = stubClipboard()
   const { container } = show(at)
   fireEvent.click(await screen.findByRole('button', { name: 'Copy link for For Dad' }))
@@ -131,7 +131,7 @@ test.each(['/admin/lists', '/admin/lists/5'])('"Copy link" on %s copies the addr
   noShareAnchors(container)
 })
 
-test('a copy that fails shows the address as text, not as a link', async () => {
+test('a copy that fails shows the address as text', async () => {
   stubClipboard(vi.fn(async () => Promise.reject(new Error('denied'))))
   const { container } = await showList()
   fireEvent.click(button('Copy link for For Dad'))
@@ -461,4 +461,19 @@ test('gifts on a list and gifts to add carry their priority for coloring', async
   expect(screen.getByRole('article', { name: 'Headphones' }).dataset.priority).toBe('3')
   const addable = screen.getByRole('heading', { name: 'Kite' }).closest<HTMLElement>('.gift')
   expect(addable?.dataset.priority).toBe('4')
+})
+
+test.each(['/admin/lists', '/admin/lists/5'])('"Open" on %s shows the list in a new tab', async (at) => {
+  show(at)
+  const link = await screen.findByRole('link', { name: 'Open For Dad' })
+  expect(link.getAttribute('href')).toBe('/l/' + list().token)
+  expect(link.getAttribute('target')).toBe('_blank')
+  expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+})
+
+test('a list with its link off offers no way to open it', async () => {
+  on('GET /admin/lists', json([list({ token: null })]))
+  show('/admin/lists')
+  await screen.findByText('Link is off')
+  expect(screen.queryByRole('link', { name: 'Open For Dad' })).toBeNull()
 })

@@ -622,12 +622,13 @@ textarea:focus-visible,
   margin-bottom: var(--space-xs);
 }
 
-/* A list is one line: its name and who it is for, with its link button beside them. */
+/* A list is one line: its name and who it is for, with its link buttons beside them.
+   Where there is no room, as on a phone, the buttons go underneath. */
 .list-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  column-gap: var(--space-m);
+  gap: var(--space-xs) var(--space-s);
   margin: 0 var(--gutter) var(--space-s);
   padding: var(--space-s) var(--space-m);
   background: var(--card);
@@ -635,18 +636,44 @@ textarea:focus-visible,
   border-radius: 12px;
 }
 
+.list-row > div:first-child {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
 .list-row h2 {
   margin: 0;
 }
 
-/* The button joins the row, and its message gets a line of its own below. */
+/* The buttons join the row, and a message gets a line of its own below. */
 .list-row .copy {
   display: contents;
 }
 
 .list-row .copy p {
-  grid-column: 1 / -1;
-  margin-top: var(--space-xs);
+  flex-basis: 100%;
+}
+
+/* Drawn like the button beside it. */
+.open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--space-m);
+  border: 1px solid #6d5c7a;
+  border-radius: 8px;
+  color: var(--heading);
+  font: 700 1rem Rajdhani, system-ui, sans-serif;
+  text-decoration: none;
+}
+
+.open:hover {
+  background: var(--raised);
+}
+
+.open:not([href]) {
+  opacity: 0.5;
 }
 
 /* The form's own space is already above the first list. */
