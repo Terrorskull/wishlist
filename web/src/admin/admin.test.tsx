@@ -80,6 +80,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
 
@@ -632,4 +633,74 @@ test('"Show removed" cannot be changed while an action is in flight', async () =
   expect(field('Show removed').disabled).toBe(true)
   reply.resolve(json(ownerGift({ id: 12 }), 201))
   await waitFor(() => expect(field('Show removed').disabled).toBe(false))
+})
+
+/** jsdom has no canvas, so these stand in for the parts used to redraw a picture. */
+function stubCanvas(size: { width: number; height: number }, output: Blob | null = new Blob(['small'])) {
+  const bitmap = { ...size, close: vi.fn() }
+  const createBitmap = vi.fn(async () => bitmap)
+  vi.stubGlobal('createImageBitmap', createBitmap)
+  const drawn: unknown[][] = []
+  const context = {
+    fillStyle: '',
+    fillRect: (...args: number[]) => drawn.push(['fillRect', context.fillStyle, ...args]),
+    drawImage: (...args: unknown[]) => drawn.push(['drawImage', ...args]),
+  }
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never)
+  const exported: unknown[] = []
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
+    this: HTMLCanvasElement,
+    done,
+    type,
+    quality,
+  ) {
+    exported.push([this.width, this.height, type, quality])
+    done(output)
+  })
+  return { bitmap, createBitmap, drawn, exported }
+}
+
+async function pasteAndWait(file: File = image()) {
+  on('POST /admin/picture/upload', json({ imageUrl: '/api/uploads/abc.jpg' }))
+  await openAdd()
+  fireEvent.paste(screen.getByRole('textbox', { name: PASTE }), clipboard(file))
+  await waitFor(() => expect(field('Picture address').value).toBe('/api/uploads/abc.jpg'))
+}
+
+test('a pasted picture is turned upright, shrunk to 800 px and sent as a JPEG on white', async () => {
+  const canvas = stubCanvas({ width: 3000, height: 4000 })
+  const file = image()
+  await pasteAndWait(file)
+
+  expect(canvas.createBitmap).toHaveBeenCalledWith(file, { imageOrientation: 'from-image' })
+  expect(canvas.drawn).toEqual([
+    ['fillRect', '#fff', 0, 0, 600, 800],
+    ['drawImage', canvas.bitmap, 0, 0, 600, 800],
+  ])
+  expect(canvas.exported).toEqual([[600, 800, 'image/jpeg', 0.85]])
+  expect(posts('/admin/picture/upload')[0].body).toEqual({ data: btoa('small') })
+  expect(canvas.bitmap.close).toHaveBeenCalled()
+})
+
+test('a small picture is not enlarged', async () => {
+  const canvas = stubCanvas({ width: 320, height: 200 })
+  await pasteAndWait()
+  expect(canvas.exported).toEqual([[320, 200, 'image/jpeg', 0.85]])
+})
+
+test.each([
+  ['it cannot be read', () => vi.stubGlobal('createImageBitmap', () => Promise.reject(new Error('bad')))],
+  ['there is no canvas', () => vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)],
+  ['nothing is exported', () => stubCanvas({ width: 10, height: 10 }, null)],
+])('a picture is sent as it is when %s', async (_, spoil) => {
+  stubCanvas({ width: 10, height: 10 })
+  spoil()
+  await pasteAndWait()
+  expect(posts('/admin/picture/upload')[0].body).toEqual({ data: 'aGVsbG8=' })
+})
+
+test('a large photo that shrinks enough is sent', async () => {
+  stubCanvas({ width: 4000, height: 3000 })
+  await pasteAndWait(new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' }))
+  expect(posts('/admin/picture/upload')[0].body).toEqual({ data: btoa('small') })
 })

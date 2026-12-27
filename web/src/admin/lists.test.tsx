@@ -1,0 +1,423 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Routes } from 'react-router'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { adminRoutes } from './AdminLayout'
+
+type Call = { method: string; path: string; body: any }
+type Reply = Response | Promise<Response>
+
+const fetchMock = vi.fn<typeof fetch>()
+let calls: Call[] = []
+let replies: Record<string, Reply[]> = {}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+/** Queues replies for "METHOD /path". The last one queued repeats. */
+const on = (route: string, ...queued: Reply[]) => (replies[route] = queued)
+
+const posts = (path: string) => calls.filter((c) => c.method === 'POST' && c.path === path)
+const allPosts = () => calls.filter((c) => c.method === 'POST')
+
+const people = [
+  { id: 1, name: 'Sam', isOwner: true },
+  { id: 2, name: 'Grandma', isOwner: false },
+]
+
+const base = { quantity: 1, url: null, priceCents: null, imageUrl: null, notes: null, removed: false }
+
+/** The owner's wish: the server sends no purchase fields. */
+const headphones = { ...base, id: 10, personId: 1, personName: 'Sam', isOwnerWish: true, name: 'Headphones' }
+const socks = {
+  ...base,
+  id: 11,
+  personId: 2,
+  personName: 'Grandma',
+  isOwnerWish: false,
+  name: 'Wool socks',
+  quantity: 3,
+  bought: 2,
+  boughtByList: [{ listId: 5, title: 'For Dad', quantity: 2 }],
+}
+const kite = { ...socks, id: 12, name: 'Kite', quantity: 1, bought: 0, boughtByList: [] }
+
+const list = (over: object = {}) => ({
+  id: 5,
+  title: 'For Dad',
+  personId: 2,
+  personName: 'Grandma',
+  token: 'abc123',
+  archived: false,
+  ...over,
+})
+
+const detail = (over: object = {}) => ({ ...list(), gifts: [headphones, socks], ...over })
+
+beforeEach(() => {
+  calls = []
+  replies = {}
+  fetchMock.mockReset()
+  fetchMock.mockImplementation(async (input, init) => {
+    const call = {
+      method: init?.method ?? 'GET',
+      path: String(input).replace(/^\/api/, ''),
+      body: init?.body ? JSON.parse(init.body as string) : undefined,
+    }
+    calls.push(call)
+    const queued = replies[`${call.method} ${call.path}`]
+    if (!queued) throw new TypeError(`no reply for ${call.method} ${call.path}`)
+    const reply = queued.length > 1 ? queued.shift()! : queued[0]
+    return (await reply).clone()
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  on('GET /admin/session', json({ admin: true }))
+  on('GET /admin/people', json(people))
+  on('GET /admin/gifts', json([headphones, socks, kite]))
+  on('GET /admin/lists', json([list()]))
+  on('GET /admin/lists/5', json(detail()))
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const show = (at: string) =>
+  render(
+    <MemoryRouter initialEntries={[at]}>
+      <Routes>{adminRoutes}</Routes>
+    </MemoryRouter>,
+  )
+
+const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
+const queryButton = (name: string) => screen.queryByRole('button', { name })
+const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name)
+const type = (name: string, value: string) => fireEvent.change(field(name), { target: { value } })
+const card = (name: string) => within(screen.getByRole('article', { name }))
+const region = (name: string) => screen.getByRole('region', { name })
+const chosen = () =>
+  within(region('On this list'))
+    .queryAllByRole('article')
+    .map((a) => a.getAttribute('aria-label'))
+
+function stubClipboard(writeText = vi.fn(async () => {})) {
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  return writeText
+}
+
+async function showList() {
+  const view = show('/admin/lists/5')
+  await screen.findByRole('heading', { name: 'For Dad' })
+  return view
+}
+
+const noShareAnchors = (container: HTMLElement) =>
+  expect([...container.querySelectorAll('a')].filter((a) => a.getAttribute('href')?.includes('/l/'))).toEqual([])
+
+test('the menu leads to the lists, and a list leads to its page', async () => {
+  show('/admin/gifts')
+  fireEvent.click(await screen.findByRole('link', { name: 'Lists' }))
+  fireEvent.click(await screen.findByRole('link', { name: 'For Dad' }))
+  expect(await screen.findByRole('region', { name: 'On this list' })).toBeTruthy()
+})
+
+test.each(['/admin/lists', '/admin/lists/5'])('"Copy link" on %s copies the address without linking to it', async (at) => {
+  const writeText = stubClipboard()
+  const { container } = show(at)
+  fireEvent.click(await screen.findByRole('button', { name: 'Copy link for For Dad' }))
+
+  expect(await screen.findByText('Link copied.')).toBeTruthy()
+  expect(writeText).toHaveBeenCalledWith(`${location.origin}/l/abc123`)
+  noShareAnchors(container)
+})
+
+test('a copy that fails shows the address as text, not as a link', async () => {
+  stubClipboard(vi.fn(async () => Promise.reject(new Error('denied'))))
+  const { container } = await showList()
+  fireEvent.click(button('Copy link for For Dad'))
+
+  expect((await screen.findByRole('alert')).textContent).toContain(`${location.origin}/l/abc123`)
+  noShareAnchors(container)
+})
+
+test('archived lists are grouped separately', async () => {
+  on('GET /admin/lists', json([list({ id: 4, title: 'Last year', archived: true }), list()]))
+  show('/admin/lists')
+  await screen.findByRole('article', { name: 'For Dad' })
+
+  const archived = within(region('Archived'))
+  expect(archived.getByRole('article', { name: 'Last year' })).toBeTruthy()
+  expect(archived.queryByRole('article', { name: 'For Dad' })).toBeNull()
+  expect(card('For Dad').getByText('For Grandma')).toBeTruthy()
+})
+
+test('a list with its link off says so and offers no copy', async () => {
+  on('GET /admin/lists', json([list({ token: null })]))
+  show('/admin/lists')
+  await screen.findByRole('article', { name: 'For Dad' })
+  expect(card('For Dad').getByText('Link is off')).toBeTruthy()
+  expect(queryButton('Copy link for For Dad')).toBeNull()
+})
+
+test('a new list is sent with its title and person, and shows up', async () => {
+  on('GET /admin/lists', json([]), json([list({ title: 'Birthday' })]))
+  on('POST /admin/lists', json(list({ title: 'Birthday' }), 201))
+  show('/admin/lists')
+  await screen.findByText('No lists yet.')
+  expect(field('Title').maxLength).toBe(200)
+
+  type('Title', 'Birthday')
+  fireEvent.click(button('Add list'))
+
+  await screen.findByRole('article', { name: 'Birthday' })
+  expect(posts('/admin/lists')[0].body).toEqual({ title: 'Birthday', personId: 2 })
+  expect(field('Title').value).toBe('')
+})
+
+test('a refused list keeps what was typed and says why where it can be seen', async () => {
+  on('POST /admin/lists', json({ error: 'title is required' }, 422))
+  show('/admin/lists')
+  await screen.findByRole('article', { name: 'For Dad' })
+  type('Title', '  ')
+  fireEvent.click(button('Add list'))
+
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe('title is required')
+  expect(alert.closest('.toast')).toBeTruthy()
+  expect(field('Title').value).toBe('  ')
+})
+
+test('the title and person can be changed', async () => {
+  on('GET /admin/lists/5', json(detail()), json(detail({ title: 'New', personId: 1, personName: 'Sam' })))
+  on('POST /admin/lists/5', json(list({ title: 'New', personId: 1 })))
+  await showList()
+  expect(field('Title').value).toBe('For Dad')
+  expect(field('Title').maxLength).toBe(200)
+
+  type('Title', 'New')
+  fireEvent.change(field('Who it is for'), { target: { value: '1' } })
+  fireEvent.click(button('Save details'))
+
+  await screen.findByRole('heading', { name: 'New' })
+  expect(posts('/admin/lists/5')[0].body).toEqual({ title: 'New', personId: 1 })
+})
+
+test('choosing gifts posts ids in the shown order', async () => {
+  on('GET /admin/lists/5', json(detail()), json(detail({ gifts: [kite, headphones] })))
+  on('POST /admin/lists/5/gifts', json(detail({ gifts: [kite, headphones] })))
+  await showList()
+  expect(chosen()).toEqual(['Headphones', 'Wool socks'])
+  expect(queryButton('Save gifts')).toBeNull()
+  expect(button('Move Headphones up').disabled).toBe(true)
+  expect(button('Move Wool socks down').disabled).toBe(true)
+
+  fireEvent.click(button('Add Kite'))
+  expect(queryButton('Add Kite')).toBeNull()
+  fireEvent.click(button('Move Kite up'))
+  fireEvent.click(button('Move Kite up'))
+  fireEvent.click(button('Take Wool socks off'))
+  expect(chosen()).toEqual(['Kite', 'Headphones'])
+  expect(button('Add Wool socks')).toBeTruthy()
+  expect(allPosts()).toHaveLength(0)
+
+  fireEvent.click(button('Save gifts'))
+
+  await waitFor(() => expect(queryButton('Save gifts')).toBeNull())
+  expect(posts('/admin/lists/5/gifts')[0].body).toEqual({ giftIds: [12, 10] })
+  expect(chosen()).toEqual(['Kite', 'Headphones'])
+})
+
+test('moving down reorders, and moving back leaves nothing to save', async () => {
+  await showList()
+  fireEvent.click(button('Move Headphones down'))
+  expect(chosen()).toEqual(['Wool socks', 'Headphones'])
+  fireEvent.click(button('Move Headphones up'))
+  expect(queryButton('Save gifts')).toBeNull()
+})
+
+test('a refused gift choice drops the gift that is gone and keeps the rest of the choice', async () => {
+  on('GET /admin/gifts', json([headphones, socks, kite]), json([headphones, kite]))
+  on('GET /admin/lists/5', json(detail()), json(detail({ gifts: [headphones] })))
+  on('POST /admin/lists/5/gifts', json({ error: 'Unknown or removed gift' }, 422))
+  await showList()
+  fireEvent.click(button('Add Kite'))
+  fireEvent.click(button('Save gifts'))
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Unknown or removed gift')
+  await waitFor(() => expect(chosen()).toEqual(['Headphones', 'Kite']))
+  expect(button('Save gifts').disabled).toBe(false)
+})
+
+test('the gift choice survives logging in again', async () => {
+  on('POST /admin/lists/5/gifts', json({ error: 'Login required' }, 401))
+  on('POST /admin/login', json({ admin: true }))
+  await showList()
+  fireEvent.click(button('Add Kite'))
+  fireEvent.click(button('Save gifts'))
+
+  await screen.findByLabelText('Password')
+  type('Password', 'right')
+  fireEvent.click(button('Log in'))
+
+  await waitFor(() => expect(screen.queryByLabelText('Password')).toBeNull())
+  expect(chosen()).toEqual(['Headphones', 'Wool socks', 'Kite'])
+})
+
+test('gifts of your own show no counts, others do', async () => {
+  await showList()
+  expect(card('Wool socks').getByText('2 of 3 bought')).toBeTruthy()
+  expect(card('Wool socks').getByText('For Dad: 2')).toBeTruthy()
+  expect(screen.getByRole('article', { name: 'Headphones' }).textContent).not.toMatch(/bought|purchase/i)
+})
+
+test.each([
+  ['Replace link', 'Replace the link? The old link will stop working.', 'replace'],
+  ['Turn off link', 'Turn off the link? It will stop working.', 'off'],
+])('"%s" asks first', async (name, question, action) => {
+  const confirm = vi.fn(() => false)
+  vi.stubGlobal('confirm', confirm)
+  on('POST /admin/lists/5/link', json(list()))
+  await showList()
+
+  fireEvent.click(button(name))
+  expect(confirm).toHaveBeenCalledWith(question)
+  expect(allPosts()).toHaveLength(0)
+
+  confirm.mockReturnValue(true)
+  fireEvent.click(button(name))
+  await waitFor(() => expect(posts('/admin/lists/5/link')).toHaveLength(1))
+  expect(posts('/admin/lists/5/link')[0].body).toEqual({ action })
+})
+
+test('a turned-off list offers "Create link"', async () => {
+  on('GET /admin/lists/5', json(detail({ token: null })), json(detail()))
+  on('POST /admin/lists/5/link', json(list()))
+  await showList()
+  expect(queryButton('Copy link for For Dad')).toBeNull()
+  expect(queryButton('Replace link')).toBeNull()
+  expect(queryButton('Turn off link')).toBeNull()
+
+  fireEvent.click(button('Create link'))
+
+  await screen.findByRole('button', { name: 'Copy link for For Dad' })
+  expect(posts('/admin/lists/5/link')[0].body).toEqual({ action: 'replace' })
+})
+
+test.each([
+  [false, 'Archive list'],
+  [true, 'Bring back from archive'],
+])('a list with archived %s can be switched', async (archived, name) => {
+  on('GET /admin/lists/5', json(detail({ archived })), json(detail({ archived: !archived })))
+  on('POST /admin/lists/5/archive', json(list({ archived: !archived })))
+  await showList()
+  fireEvent.click(button(name))
+  await screen.findByRole('button', { name: archived ? 'Archive list' : 'Bring back from archive' })
+  expect(posts('/admin/lists/5/archive')[0].body).toEqual({ archived: !archived })
+})
+
+test('a failed action is reported in the bar at the bottom', async () => {
+  await showList()
+  fireEvent.click(button('Archive list'))
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe('That may not have saved. Check the list before trying again.')
+  expect(alert.closest('.toast')).toBeTruthy()
+})
+
+test('a list that cannot be loaded can be retried, with a way back', async () => {
+  on('GET /admin/lists/5', json({ error: 'Not found' }, 404), json(detail()))
+  show('/admin/lists/5')
+  fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+  expect(await screen.findByRole('heading', { name: 'For Dad' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'All lists' }).getAttribute('href')).toBe('/admin/lists')
+})
+
+function deferred() {
+  let resolve!: (response: Response) => void
+  const promise = new Promise<Response>((r) => (resolve = r))
+  return { promise, resolve }
+}
+
+test('unsaved gift and title changes survive another action', async () => {
+  on('GET /admin/lists/5', json(detail()), json(detail({ archived: true })))
+  on('POST /admin/lists/5/archive', json(list({ archived: true })))
+  await showList()
+  fireEvent.click(button('Add Kite'))
+  type('Title', 'Typed')
+
+  fireEvent.click(button('Archive list'))
+  await screen.findByRole('button', { name: 'Bring back from archive' })
+  await waitFor(() => expect(button('Bring back from archive').disabled).toBe(false))
+
+  expect(chosen()).toEqual(['Headphones', 'Wool socks', 'Kite'])
+  expect(field('Title').value).toBe('Typed')
+})
+
+test('nothing else can be changed while a save is on its way', async () => {
+  const reply = deferred()
+  on('POST /admin/lists/5/gifts', reply.promise)
+  await showList()
+  fireEvent.click(button('Add Kite'))
+  fireEvent.click(button('Take Headphones off'))
+  const names = [
+    'Save gifts',
+    'Add Headphones',
+    'Move Wool socks down',
+    'Move Kite up',
+    'Take Kite off',
+    'Archive list',
+    'Replace link',
+    'Turn off link',
+    'Save details',
+    'Copy link for For Dad',
+  ]
+  for (const name of names) expect([name, button(name).disabled]).toEqual([name, false])
+
+  fireEvent.click(button('Save gifts'))
+
+  for (const name of names) expect([name, button(name).disabled]).toEqual([name, true])
+  reply.resolve(json(detail()))
+  await waitFor(() => expect(button('Archive list').disabled).toBe(false))
+})
+
+test.each([
+  ['Title', 'Typed', 'For Dad'],
+  ['Who it is for', '1', '2'],
+])('a changed "%s" is marked as not saved', async (name, changed, original) => {
+  await showList()
+  const hint = () => screen.queryByText('Details are not saved.')
+  expect(hint()).toBeNull()
+  fireEvent.change(field(name), { target: { value: changed } })
+  expect(hint()).toBeTruthy()
+  fireEvent.change(field(name), { target: { value: original } })
+  expect(hint()).toBeNull()
+})
+
+test.each([
+  ['/admin/lists/5', '/admin/lists/5', 'Turn off link', '/admin/lists/5/link'],
+  ['/admin/lists', '/admin/lists', 'Add list', '/admin/lists'],
+])('on %s a link cannot be copied while busy or after a failed reload', async (at, loads, action, posted) => {
+  vi.stubGlobal('confirm', () => true)
+  const writeText = stubClipboard()
+  const good = json(at === loads && at.endsWith('5') ? detail() : [list()])
+  on(`GET ${loads}`, good, json({ error: 'down' }, 500), good)
+  const reply = deferred()
+  on(`POST ${posted}`, reply.promise)
+  show(at)
+  const copy = () => button('Copy link for For Dad')
+  fireEvent.click(await screen.findByRole('button', { name: 'Copy link for For Dad' }))
+  await screen.findByText('Link copied.')
+
+  fireEvent.click(button(action))
+  expect(copy().disabled).toBe(true)
+  expect(screen.queryByText('Link copied.')).toBeNull()
+
+  reply.resolve(json(list()))
+  await screen.findByRole('button', { name: 'Try again' })
+  await waitFor(() => expect(button(action).disabled).toBe(false))
+  expect(copy().disabled).toBe(true)
+  fireEvent.click(copy())
+  expect(writeText).toHaveBeenCalledTimes(1)
+
+  fireEvent.click(button('Try again'))
+  await waitFor(() => expect(copy().disabled).toBe(false))
+})

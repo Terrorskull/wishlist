@@ -1,0 +1,248 @@
+import { type FormEvent, useCallback, useContext, useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { api } from '../api'
+import BoughtCounts from './BoughtCounts'
+import CopyLink from './CopyLink'
+import type { Gift, Person } from './Gifts'
+import type { List } from './Lists'
+import LoadStatus from './LoadStatus'
+import { SessionContext, saveError } from './session'
+import { useLoad } from './useLoad'
+
+type Detail = List & { gifts: Gift[] }
+
+const CONFIRM_REPLACE = 'Replace the link? The old link will stop working.'
+const CONFIRM_OFF = 'Turn off the link? It will stop working.'
+
+export default function ListDetail() {
+  const { id } = useParams()
+  const { loggedOut } = useContext(SessionContext)
+  const fetcher = useCallback(
+    () =>
+      Promise.all([
+        api<Detail>(`/admin/lists/${id}`),
+        api<Gift[]>('/admin/gifts'),
+        api<Person[]>('/admin/people'),
+      ]),
+    [id],
+  )
+  const { data, failed, loading, load } = useLoad(fetcher)
+  /** What was changed here and not yet saved. Null means: as the server has it. */
+  const [details, setDetails] = useState<{ title: string; personId: number } | null>(null)
+  const [giftIds, setGiftIds] = useState<number[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  /** True when the save worked and the page shows the result. */
+  async function act(path: string, body: object) {
+    setBusy(true)
+    setError('')
+    let saved = false
+    try {
+      await api(`/admin/lists/${id}${path}`, body)
+      saved = true
+    } catch (failure) {
+      if (!loggedOut(failure)) setError(saveError(failure))
+    }
+    const shown = await load()
+    setBusy(false)
+    return saved && shown
+  }
+
+  const top = (
+    <>
+      <p className="back">
+        <Link className="store" to="/admin/lists">
+          All lists
+        </Link>
+      </p>
+      <LoadStatus hasData={data !== null} failed={failed} loading={loading} retry={() => void load()} />
+    </>
+  )
+  if (!data) return top
+  const [list, allGifts, people] = data
+
+  const { title, personId } = details ?? list
+  const detailsUnsaved = title !== list.title || personId !== list.personId
+
+  async function saveDetails(event: FormEvent) {
+    event.preventDefault()
+    if (await act('', { title, personId })) setDetails(null)
+  }
+
+  // Removed gifts are in neither reply, so they drop out of an unsaved choice too.
+  const known = new Map([...allGifts, ...list.gifts].map((gift) => [gift.id, gift]))
+  const saved = list.gifts.map((gift) => gift.id)
+  const chosen = (giftIds ?? saved).flatMap((giftId) => known.get(giftId) ?? [])
+  const ids = chosen.map((gift) => gift.id)
+  const unsaved = ids.join() !== saved.join()
+  const others = allGifts.filter((gift) => !ids.includes(gift.id))
+
+  function move(index: number, by: -1 | 1) {
+    const next = [...ids]
+    ;[next[index], next[index + by]] = [next[index + by], next[index]]
+    setGiftIds(next)
+  }
+
+  async function saveGifts() {
+    if (await act('/gifts', { giftIds: ids })) setGiftIds(null)
+  }
+
+  function changeLink(action: 'replace' | 'off', question?: string) {
+    if (!question || window.confirm(question)) void act('/link', { action })
+  }
+
+  return (
+    <>
+      {top}
+      <h1 className="title">{list.title}</h1>
+      <div className="row">
+        <p className="meta">For {list.personName}</p>
+        {list.archived && <p className="mine">Archived</p>}
+        {list.token === null ? (
+          <>
+            <p className="meta">Link is off</p>
+            <div className="actions">
+              <button type="button" disabled={busy} onClick={() => changeLink('replace')}>
+                Create link
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <CopyLink key={list.token} token={list.token} title={list.title} disabled={busy || failed} />
+            <div className="actions">
+              <button
+                type="button"
+                className="undo"
+                disabled={busy}
+                onClick={() => changeLink('replace', CONFIRM_REPLACE)}
+              >
+                Replace link
+              </button>
+              <button type="button" className="undo" disabled={busy} onClick={() => changeLink('off', CONFIRM_OFF)}>
+                Turn off link
+              </button>
+            </div>
+          </>
+        )}
+        <div className="actions">
+          <button
+            type="button"
+            className="undo"
+            disabled={busy}
+            onClick={() => void act('/archive', { archived: !list.archived })}
+          >
+            {list.archived ? 'Bring back from archive' : 'Archive list'}
+          </button>
+        </div>
+      </div>
+
+      <form className="form" onSubmit={(event) => void saveDetails(event)}>
+        <label>
+          Title
+          <input
+            maxLength={200}
+            value={title}
+            disabled={busy}
+            onChange={(event) => setDetails({ title: event.target.value, personId })}
+          />
+        </label>
+        <label>
+          Who it is for
+          <select
+            value={personId}
+            disabled={busy}
+            onChange={(event) => setDetails({ title, personId: Number(event.target.value) })}
+          >
+            {people.map((person) => (
+              <option key={person.id} value={person.id}>
+                {person.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {detailsUnsaved && <p className="mine">Details are not saved.</p>}
+        <button type="submit" disabled={busy}>
+          Save details
+        </button>
+      </form>
+
+      <section aria-label="On this list">
+        <h2 className="section">On this list</h2>
+        {chosen.length === 0 && <p className="notice">No gifts on this list yet.</p>}
+        {chosen.map((gift, index) => (
+          <article key={gift.id} className="row" aria-label={gift.name}>
+            <h3>{gift.name}</h3>
+            <p className="meta">Wished by {gift.personName}</p>
+            <BoughtCounts gift={gift} />
+            <div className="actions">
+              <button
+                type="button"
+                className="undo"
+                aria-label={`Move ${gift.name} up`}
+                disabled={busy || index === 0}
+                onClick={() => move(index, -1)}
+              >
+                Up
+              </button>
+              <button
+                type="button"
+                className="undo"
+                aria-label={`Move ${gift.name} down`}
+                disabled={busy || index === chosen.length - 1}
+                onClick={() => move(index, 1)}
+              >
+                Down
+              </button>
+              <button
+                type="button"
+                className="undo"
+                aria-label={`Take ${gift.name} off`}
+                disabled={busy}
+                onClick={() => setGiftIds(ids.filter((giftId) => giftId !== gift.id))}
+              >
+                Take off
+              </button>
+            </div>
+          </article>
+        ))}
+      </section>
+
+      <section aria-label="Add gifts">
+        <h2 className="section">Add gifts</h2>
+        {others.length === 0 && <p className="notice">No other gifts to add.</p>}
+        {others.map((gift) => (
+          <div key={gift.id} className="row person">
+            <div>
+              <h3>{gift.name}</h3>
+              <p className="meta">Wished by {gift.personName}</p>
+            </div>
+            <button
+              type="button"
+              className="undo"
+              aria-label={`Add ${gift.name}`}
+              disabled={busy}
+              onClick={() => setGiftIds([...ids, gift.id])}
+            >
+              Add
+            </button>
+          </div>
+        ))}
+      </section>
+
+      {/* Sticks to the bottom of the screen, so saving is in reach wherever the list was changed. */}
+      <div className="toast">
+        {error && <p role="alert">{error}</p>}
+        {unsaved && (
+          <div className="notice savebar">
+            <span>Gift changes are not saved.</span>
+            <button type="button" disabled={busy} onClick={() => void saveGifts()}>
+              Save gifts
+            </button>
+          </div>
+        )}
+      </div>
+    </>
+  )
+}
