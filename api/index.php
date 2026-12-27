@@ -12,6 +12,7 @@ require __DIR__ . '/src/picture.php';
 require __DIR__ . '/src/details.php';
 require __DIR__ . '/src/upload.php';
 require __DIR__ . '/src/shared.php';
+require __DIR__ . '/src/public.php';
 
 install_error_handlers();
 
@@ -55,6 +56,9 @@ route('POST', '/admin/lists/{id}/link', change_list_link(...));
 
 route('POST', '/admin/details', details_from_link(...));
 route('POST', '/admin/picture/upload', picture_upload(...));
+
+route('GET', '/public/lists', public_lists(...));
+route('GET', '/public/lists/{id}', public_list(...));
 
 route('GET', '/list/{token}', show_shared_list(...));
 route('POST', '/list/{token}/gifts/{giftId}', buy_gift(...));

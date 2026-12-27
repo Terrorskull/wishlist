@@ -588,6 +588,36 @@ button.thumb {
   opacity: 0.4;
 }
 
+/* The front page. */
+.public-list {
+  display: block;
+  margin: 0 var(--space-s) var(--space-s);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.public-list:hover {
+  border-color: var(--accent);
+}
+
+.public-list h2 {
+  color: var(--heading);
+}
+
+.check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+.form .check input {
+  width: auto;
+}
+
 /* Admin */
 .nav {
   display: flex;

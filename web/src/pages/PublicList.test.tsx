@@ -1,0 +1,55 @@
+import { cleanup, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, expect, test, vi } from 'vitest'
+import Home from './Home'
+import PublicList from './PublicList'
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const summary = { id: 3, title: 'All year', theme: 'birthday', wishers: ['Tim', 'Sam'] }
+const gift = {
+  id: 1, name: 'Kite', wishedBy: 'Tim', url: 'https://shop.example/kite', priceCents: 1250,
+  imageUrl: null, notes: 'Red', priority: 3, wanted: 2,
+}
+
+function show(path: string, reply: object, status = 200) {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(reply), { status })))
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/lists/:id" element={<PublicList />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+test('the front page links to each public list and says whose wishes it holds', async () => {
+  show('/', [summary])
+  const link = await screen.findByRole('link', { name: /All year/ })
+  expect(link.getAttribute('href')).toBe('/lists/3')
+  expect(link.textContent).toContain('Wishes of Tim and Sam')
+})
+
+test('the front page says when there is nothing to show', async () => {
+  show('/', [])
+  expect(await screen.findByText('No public lists right now.')).toBeTruthy()
+})
+
+test('a public list shows its gifts with nothing to buy or undo', async () => {
+  show('/lists/3', { ...summary, gifts: [gift] })
+  await screen.findByRole('article', { name: 'Kite' })
+  expect(screen.getByText('2 wanted')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Bought|Undo/ })).toBeNull()
+  expect(screen.queryByText(/left|bought [0-9]/)).toBeNull()
+  expect(screen.getByRole('link', { name: 'View at shop.example' })).toBeTruthy()
+  expect(document.documentElement.dataset.theme).toBe('birthday')
+})
+
+test('a list that is not public is not available', async () => {
+  show('/lists/9', { error: 'Not found' }, 404)
+  expect(await screen.findByText('This link is not available')).toBeTruthy()
+})

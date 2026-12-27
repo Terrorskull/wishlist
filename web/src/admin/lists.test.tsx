@@ -47,6 +47,7 @@ const list = (over: object = {}) => ({
   personId: 2,
   personName: 'Grandma',
   theme: 'lights',
+  public: false,
   token: 'abc123',
   archived: false,
   ...over,
@@ -200,7 +201,7 @@ test('the title and person can be changed', async () => {
   fireEvent.click(button('Save details'))
 
   await screen.findByRole('heading', { name: 'New' })
-  expect(posts('/admin/lists/5')[0].body).toEqual({ title: 'New', personId: 1, theme: 'lights' })
+  expect(posts('/admin/lists/5')[0].body).toEqual({ title: 'New', personId: 1, theme: 'lights', public: false })
 })
 
 test('choosing gifts posts ids in the shown order', async () => {
@@ -493,5 +494,17 @@ test('a theme is chosen on the list page and saved with its details', async () =
   fireEvent.click(button('Save details'))
 
   await waitFor(() => expect(screen.queryByText('Details are not saved.')).toBeNull())
-  expect(posts('/admin/lists/5')[0].body).toEqual({ title: 'For Dad', personId: 2, theme: 'birthday' })
+  expect(posts('/admin/lists/5')[0].body).toEqual({ title: 'For Dad', personId: 2, theme: 'birthday', public: false })
+})
+
+test('a list is put on the front page from its own page', async () => {
+  on('GET /admin/lists/5', json(detail()), json(detail({ public: true })))
+  on('POST /admin/lists/5', json(list({ public: true })))
+  show('/admin/lists/5')
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Show on front page' }))
+  expect(screen.getByText('Details are not saved.')).toBeTruthy()
+  fireEvent.click(button('Save details'))
+
+  await waitFor(() => expect(screen.queryByText('Details are not saved.')).toBeNull())
+  expect(posts('/admin/lists/5')[0].body).toMatchObject({ public: true })
 })
