@@ -63,6 +63,7 @@ export default function ListDetail() {
   const [list, allGifts, people] = data
 
   const { title, personId } = details ?? list
+  const detailsUnsaved = title !== list.title || personId !== list.personId
 
   async function saveDetails(event: FormEvent) {
     event.preventDefault()
@@ -109,7 +110,7 @@ export default function ListDetail() {
           </>
         ) : (
           <>
-            <CopyLink key={list.token} token={list.token} title={list.title} />
+            <CopyLink key={list.token} token={list.token} title={list.title} disabled={busy || failed} />
             <div className="actions">
               <button
                 type="button"
@@ -161,6 +162,7 @@ export default function ListDetail() {
             ))}
           </select>
         </label>
+        {detailsUnsaved && <p className="mine">Details are not saved.</p>}
         <button type="submit" disabled={busy}>
           Save details
         </button>

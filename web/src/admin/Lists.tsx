@@ -20,7 +20,7 @@ export type List = {
 
 const fetchLists = () => Promise.all([api<List[]>('/admin/lists'), api<Person[]>('/admin/people')])
 
-function ListRow({ list }: { list: List }) {
+function ListRow({ list, stale }: { list: List; stale: boolean }) {
   return (
     <article className="row" aria-label={list.title}>
       <h2>
@@ -32,7 +32,7 @@ function ListRow({ list }: { list: List }) {
       {list.token === null ? (
         <p className="meta">Link is off</p>
       ) : (
-        <CopyLink key={list.token} token={list.token} title={list.title} />
+        <CopyLink key={list.token} token={list.token} title={list.title} disabled={stale} />
       )}
     </article>
   )
@@ -93,13 +93,13 @@ export default function Lists() {
           </form>
           {lists.length === 0 && <p className="notice">No lists yet.</p>}
           {active.map((list) => (
-            <ListRow key={list.id} list={list} />
+            <ListRow key={list.id} list={list} stale={busy || failed} />
           ))}
           {archived.length > 0 && (
             <section aria-label="Archived">
               <h2 className="section">Archived</h2>
               {archived.map((list) => (
-                <ListRow key={list.id} list={list} />
+                <ListRow key={list.id} list={list} stale={busy || failed} />
               ))}
             </section>
           )}

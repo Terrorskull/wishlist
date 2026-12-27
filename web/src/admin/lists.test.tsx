@@ -330,3 +330,94 @@ test('a list that cannot be loaded can be retried, with a way back', async () =>
   expect(await screen.findByRole('heading', { name: 'For Dad' })).toBeTruthy()
   expect(screen.getByRole('link', { name: 'All lists' }).getAttribute('href')).toBe('/admin/lists')
 })
+
+function deferred() {
+  let resolve!: (response: Response) => void
+  const promise = new Promise<Response>((r) => (resolve = r))
+  return { promise, resolve }
+}
+
+test('unsaved gift and title changes survive another action', async () => {
+  on('GET /admin/lists/5', json(detail()), json(detail({ archived: true })))
+  on('POST /admin/lists/5/archive', json(list({ archived: true })))
+  await showList()
+  fireEvent.click(button('Add Kite'))
+  type('Title', 'Typed')
+
+  fireEvent.click(button('Archive list'))
+  await screen.findByRole('button', { name: 'Bring back from archive' })
+  await waitFor(() => expect(button('Bring back from archive').disabled).toBe(false))
+
+  expect(chosen()).toEqual(['Headphones', 'Wool socks', 'Kite'])
+  expect(field('Title').value).toBe('Typed')
+})
+
+test('nothing else can be changed while a save is on its way', async () => {
+  const reply = deferred()
+  on('POST /admin/lists/5/gifts', reply.promise)
+  await showList()
+  fireEvent.click(button('Add Kite'))
+  fireEvent.click(button('Take Headphones off'))
+  const names = [
+    'Save gifts',
+    'Add Headphones',
+    'Move Wool socks down',
+    'Move Kite up',
+    'Take Kite off',
+    'Archive list',
+    'Replace link',
+    'Turn off link',
+    'Save details',
+    'Copy link for For Dad',
+  ]
+  for (const name of names) expect([name, button(name).disabled]).toEqual([name, false])
+
+  fireEvent.click(button('Save gifts'))
+
+  for (const name of names) expect([name, button(name).disabled]).toEqual([name, true])
+  reply.resolve(json(detail()))
+  await waitFor(() => expect(button('Archive list').disabled).toBe(false))
+})
+
+test.each([
+  ['Title', 'Typed', 'For Dad'],
+  ['Who it is for', '1', '2'],
+])('a changed "%s" is marked as not saved', async (name, changed, original) => {
+  await showList()
+  const hint = () => screen.queryByText('Details are not saved.')
+  expect(hint()).toBeNull()
+  fireEvent.change(field(name), { target: { value: changed } })
+  expect(hint()).toBeTruthy()
+  fireEvent.change(field(name), { target: { value: original } })
+  expect(hint()).toBeNull()
+})
+
+test.each([
+  ['/admin/lists/5', '/admin/lists/5', 'Turn off link', '/admin/lists/5/link'],
+  ['/admin/lists', '/admin/lists', 'Add list', '/admin/lists'],
+])('on %s a link cannot be copied while busy or after a failed reload', async (at, loads, action, posted) => {
+  vi.stubGlobal('confirm', () => true)
+  const writeText = stubClipboard()
+  const good = json(at === loads && at.endsWith('5') ? detail() : [list()])
+  on(`GET ${loads}`, good, json({ error: 'down' }, 500), good)
+  const reply = deferred()
+  on(`POST ${posted}`, reply.promise)
+  show(at)
+  const copy = () => button('Copy link for For Dad')
+  fireEvent.click(await screen.findByRole('button', { name: 'Copy link for For Dad' }))
+  await screen.findByText('Link copied.')
+
+  fireEvent.click(button(action))
+  expect(copy().disabled).toBe(true)
+  expect(screen.queryByText('Link copied.')).toBeNull()
+
+  reply.resolve(json(list()))
+  await screen.findByRole('button', { name: 'Try again' })
+  await waitFor(() => expect(button(action).disabled).toBe(false))
+  expect(copy().disabled).toBe(true)
+  fireEvent.click(copy())
+  expect(writeText).toHaveBeenCalledTimes(1)
+
+  fireEvent.click(button('Try again'))
+  await waitFor(() => expect(copy().disabled).toBe(false))
+})
