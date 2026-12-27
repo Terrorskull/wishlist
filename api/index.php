@@ -7,6 +7,7 @@ require __DIR__ . '/src/auth.php';
 require __DIR__ . '/src/validate.php';
 require __DIR__ . '/src/people.php';
 require __DIR__ . '/src/gifts.php';
+require __DIR__ . '/src/picture.php';
 
 install_error_handlers();
 
@@ -39,6 +40,8 @@ route('POST', '/admin/gifts', create_gift(...));
 route('POST', '/admin/gifts/{id}', update_gift(...));
 route('POST', '/admin/gifts/{id}/remove', remove_gift(...));
 route('POST', '/admin/gifts/{id}/duplicate', duplicate_gift(...));
+
+route('POST', '/admin/picture', picture_from_link(...));
 
 // The path below this folder, without the query string.
 $path = explode('?', $_SERVER['REQUEST_URI'], 2)[0];
