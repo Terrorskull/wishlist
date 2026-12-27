@@ -68,6 +68,20 @@ For gifts that are another person's wishes, the admin area shows how many have b
 - The admin area is protected by one password, stored hashed.
 - Private list pages are hidden from search engines and do not pass the link on to store sites.
 
+## Look and feel
+
+Based on the theme of terrorskull.com. Design for phones first, for both list pages and the admin area.
+
+| Use | Value |
+|---|---|
+| Page background | `#090909` |
+| Cards | `#1a1a1a`, raised areas `#222`, borders `#2d2d2d` |
+| Accent (buttons, rules, glow) | `#c00`, hover `#a80000` |
+| Red text and links | `#ff2020`, because `#c00` is hard to read on the dark background |
+| Text | `#dedede`, muted `#888`, headings white |
+| Headings and buttons | Rajdhani |
+| Body text | Inter |
+
 ## Known limit
 
 Hiding applies to the admin screens only. Opening a recipient's link, or looking in the database, would reveal purchases.
