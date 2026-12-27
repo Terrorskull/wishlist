@@ -171,10 +171,10 @@ export default function ListDetail() {
         <p className="meta section-note">Sorted by priority. Up and Down order gifts with the same priority.</p>
         {chosen.length === 0 && <p className="notice">No gifts on this list yet.</p>}
         {chosen.map((gift, index) => (
-          <article key={gift.id} className="row" aria-label={gift.name}>
+          <article key={gift.id} className="row gift" data-priority={gift.priority} aria-label={gift.name}>
             <h3>{gift.name}</h3>
             <p className="meta">Wished by {gift.personName}</p>
-            <p className="meta">{priorityLabel(gift.priority)}</p>
+            <p className="priority">{priorityLabel(gift.priority)}</p>
             <BoughtCounts gift={gift} />
             <div className="actions">
               <button
@@ -213,11 +213,11 @@ export default function ListDetail() {
         <h2 className="section">Add gifts</h2>
         {others.length === 0 && <p className="notice">No other gifts to add.</p>}
         {others.map((gift) => (
-          <div key={gift.id} className="row person">
+          <div key={gift.id} className="row person gift" data-priority={gift.priority}>
             <div>
               <h3>{gift.name}</h3>
               <p className="meta">Wished by {gift.personName}</p>
-              <p className="meta">{priorityLabel(gift.priority)}</p>
+              <p className="priority">{priorityLabel(gift.priority)}</p>
             </div>
             <button
               type="button"

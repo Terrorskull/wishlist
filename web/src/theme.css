@@ -8,6 +8,12 @@
   --red-text: #ff2020;
   --text: #dedede;
   --muted: #888;
+  /* Priority, 5 to 1. */
+  --priority-5: #ff4d4d;
+  --priority-4: #ff9f1c;
+  --priority-3: #ffd23f;
+  --priority-2: #4dabf7;
+  --priority-1: #9aa0a6;
   /* Spacing. */
   --space-xs: 6px;
   --space-s: 12px;
@@ -243,7 +249,7 @@ button.thumb {
   flex-direction: column;
   flex-shrink: 0;
   gap: var(--space-xs);
-  width: 92px;
+  width: 104px;
   text-align: center;
 }
 
@@ -306,12 +312,85 @@ button.thumb {
   font-weight: 600;
 }
 
+/* A gift is a card, edged and labelled in its priority color. The written label
+   stays, so the color is never the only signal. */
+.gift {
+  --priority: #4a4a4a;
+  margin: 0 var(--space-s) var(--space-s);
+  padding: var(--space-s);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--priority);
+  border-radius: 8px;
+}
+
+@media (min-width: 700px) {
+  .gift {
+    margin-inline: var(--gutter);
+    padding: var(--space-m);
+  }
+}
+
+.gift[data-priority='5'] {
+  --priority: var(--priority-5);
+}
+
+.gift[data-priority='4'] {
+  --priority: var(--priority-4);
+}
+
+.gift[data-priority='3'] {
+  --priority: var(--priority-3);
+}
+
+.gift[data-priority='2'] {
+  --priority: var(--priority-2);
+}
+
+.gift[data-priority='1'] {
+  --priority: var(--priority-1);
+}
+
+.priority {
+  width: fit-content;
+  padding: 2px var(--space-xs);
+  border: 1px solid var(--priority);
+  border-radius: 10px;
+  color: var(--priority);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.side .priority {
+  width: auto;
+  padding-inline: 2px;
+}
+
+.row .priority {
+  margin-block: 2px;
+}
+
+/* The usual button border is too faint on a card. */
+.gift button.undo {
+  border-color: #444;
+}
+
+/* Dimmed by parts rather than as a whole, so the words stay readable. */
 .item.done {
-  opacity: 0.55;
+  background: #111;
+  border-left-color: color-mix(in srgb, var(--priority) 45%, #111);
 }
 
 .item.done h2 {
+  color: var(--muted);
   text-decoration: line-through;
+}
+
+.item.done .pic,
+.item.done .pips {
+  opacity: 0.4;
 }
 
 /* Admin */

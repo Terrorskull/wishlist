@@ -742,3 +742,10 @@ test('editing starts from the priority the gift has', async () => {
   await screen.findByRole('button', { name: 'Add a gift' })
   expect(posts('/admin/gifts/10')[0].body).toMatchObject({ priority: 2 })
 })
+
+test('each gift in the list carries its priority for coloring', async () => {
+  on('GET /admin/gifts', json([ownerGift({ priority: 5 }), otherGift({ priority: 1 })]))
+  await showGifts()
+  expect(screen.getByRole('article', { name: 'Headphones' }).dataset.priority).toBe('5')
+  expect(screen.getByRole('article', { name: 'Wool socks' }).dataset.priority).toBe('1')
+})

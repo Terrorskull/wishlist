@@ -464,3 +464,13 @@ test('a picture that fails when enlarged closes the modal', async () => {
   expect(screen.queryByRole('button', { name: /larger picture/ })).toBeNull()
   expect(document.documentElement.style.overflow).toBe('')
 })
+
+test('each card carries its priority for coloring, except a removed gift', async () => {
+  await showList([gift({ priority: 5 }), removedGift()])
+
+  expect(screen.getByRole('article', { name: 'Wool socks' }).dataset.priority).toBe('5')
+  expect(screen.getByText('Highest priority').className).toBe('priority')
+  const removed = screen.getByRole('article', { name: 'Board game' })
+  expect(removed.classList.contains('gift')).toBe(true)
+  expect(removed.dataset.priority).toBeUndefined()
+})

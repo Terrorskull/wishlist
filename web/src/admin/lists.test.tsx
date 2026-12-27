@@ -453,3 +453,12 @@ test('an added gift joins its priority group, and is saved there', async () => {
   await waitFor(() => expect(posts('/admin/lists/5/gifts')).toHaveLength(1))
   expect(posts('/admin/lists/5/gifts')[0].body).toEqual({ giftIds: [12, 10, 11] })
 })
+
+test('gifts on a list and gifts to add carry their priority for coloring', async () => {
+  on('GET /admin/gifts', json([headphones, socks, { ...kite, priority: 4 }]))
+  await showList()
+
+  expect(screen.getByRole('article', { name: 'Headphones' }).dataset.priority).toBe('3')
+  const addable = screen.getByRole('heading', { name: 'Kite' }).closest<HTMLElement>('.gift')
+  expect(addable?.dataset.priority).toBe('4')
+})

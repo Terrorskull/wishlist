@@ -92,7 +92,7 @@ For gifts that are another person's wishes, the admin area shows how many have b
 
 The site lives on its own subdomain, `wishlist.terrorskull.com`, separate from the main site. It uses the colors and fonts of terrorskull.com with a plain "Wishlist" header, without the Terrorskull logo or name. Design for phones first, for both list pages and the admin area.
 
-The list page uses compact checklist rows (picture, name, price, store link, button) with a bar for each one wanted, filled as they are bought. See layout B, with the bars from layout A, in `docs/mockups/layouts.html`. Details can be adjusted later. Each row has the priority above its buttons and the price below them, in a column on the right. Tapping a picture opens the whole of it over a dark backdrop, closed with its Close button, Escape, or a tap outside the picture.
+The list page uses compact checklist rows (picture, name, price, store link, button) with a bar for each one wanted, filled as they are bought. See layout B, with the bars from layout A, in `docs/mockups/layouts.html`. Details can be adjusted later. Each row has the priority above its buttons and the price below them, in a column on the right. Each gift is a card with a gap between cards, on the list page and in the admin area, with a left edge and a bordered priority label in its priority color (Highest `#ff4d4d`, High `#ff9f1c`, Medium `#ffd23f`, Low `#4dabf7`, Lowest `#9aa0a6`). A removed gift on the list page shows no priority and has a neutral edge, and an all bought card is darker, with its name, picture and bars dimmed. Tapping a picture opens the whole of it over a dark backdrop, closed with its Close button, Escape, or a tap outside the picture.
 
 | Use | Value |
 |---|---|

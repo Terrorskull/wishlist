@@ -110,10 +110,10 @@ export default function Gifts() {
       {status}
       {gifts.length === 0 && <p className="notice">No gifts yet.</p>}
       {gifts.map((gift) => (
-        <article key={gift.id} className="row" aria-label={gift.name}>
+        <article key={gift.id} className="row gift" data-priority={gift.priority} aria-label={gift.name}>
           <h2>{gift.name}</h2>
           <p className="meta">Wished by {gift.personName}</p>
-          <p className="meta">{priorityLabel(gift.priority)}</p>
+          <p className="priority">{priorityLabel(gift.priority)}</p>
           <p className="meta">
             Wants {gift.quantity}
             {gift.priceCents !== null && `, $${fromCents(gift.priceCents)}`}

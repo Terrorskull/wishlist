@@ -44,7 +44,11 @@ export default function GiftCard({ gift, showWishedBy, closed, disabled, onChang
   const canUndo = !closed && gift.mine > 0
 
   return (
-    <article className={allBought && gift.mine === 0 ? 'item done' : 'item'} aria-labelledby={nameId}>
+    <article
+      className={allBought && gift.mine === 0 ? 'item gift done' : 'item gift'}
+      data-priority={gift.removed ? undefined : gift.priority}
+      aria-labelledby={nameId}
+    >
       <Picture src={gift.imageUrl} name={gift.name} />
 
       <div className="body">
@@ -81,7 +85,7 @@ export default function GiftCard({ gift, showWishedBy, closed, disabled, onChang
 
       {(!gift.removed || gift.priceCents !== null || canUndo) && (
         <div className="side">
-          {!gift.removed && <p className="meta">{priorityLabel(gift.priority)}</p>}
+          {!gift.removed && <p className="priority">{priorityLabel(gift.priority)}</p>}
           {canBuy && (
             <button
               type="button"
