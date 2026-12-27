@@ -25,6 +25,9 @@ RewriteCond %{HTTP_HOST} !^localhost(:[0-9]+)?$ [NC]
 RewriteCond %{REQUEST_URI} !^/\.well-known(/|$)
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 
+# A private list link gets the same page, titled after the list for link previews.
+RewriteRule ^l/[^/]+/?$ api/preview.php [L]
+
 # Addresses that are not files belong to the app, apart from the API and certificate
 # checks. (A rewritten address goes through these rules again, redirect included.)
 RewriteCond %{REQUEST_URI} !^/(api|\.well-known)(/|$)

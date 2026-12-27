@@ -15,6 +15,9 @@ RewriteRule ^config\. - [F,NC]
 RewriteRule ^uploads/[0-9a-f]{32}\.jpg$ - [L]
 RewriteRule ^uploads(/|$) - [F,NC]
 
+# The page for a private list link, sent here by the root .htaccess.
+RewriteRule ^preview\.php$ - [L]
+
 # Everything else goes to the front controller.
 RewriteRule ^index\.php$ - [L]
 RewriteRule ^ index.php [L]

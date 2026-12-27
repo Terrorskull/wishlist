@@ -58,6 +58,10 @@ A list has a title (for example "Christmas 2027, for Grandma"), a recipient, a c
 
 The chosen gifts can be reordered among those of the same priority, and the recipient sees them highest priority first, then in that order. Recipients see whose wish each gift is, unless every gift on their page (including a removed one they bought) is for the same person. The admin area offers a "Copy link" button, not a clickable link, to avoid opening a list by accident. An archived list is read-only for its recipient: no buying or undoing. Taking a gift off one list behaves like removing it, for that list only.
 
+### Link previews
+
+A shared private link shows a card in chat apps: the list's title, "Open to see the gift ideas" and a site picture. Anyone who sees the message sees the title, and the chat service may keep a copy. The card never names a gift or says anything about purchases. A dead link and every other page get the same generic card, titled "Wishlist". Renaming a list may not change cards already sent.
+
 ### Buying
 
 A recipient marks how many of a gift they bought, up to the number left. They can undo their own purchases. Others see only the number left, never who bought.
