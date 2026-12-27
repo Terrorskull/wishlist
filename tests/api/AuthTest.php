@@ -154,6 +154,16 @@ final class AuthTest extends ApiTestCase
         self::assertSame(5, (int) $this->db()->query('SELECT COUNT(*) FROM login_attempts')->fetchColumn());
     }
 
+    public function testAttemptsOlderThanADayAreDeleted(): void
+    {
+        $this->failedAttempts(3, 25 * 60);
+        $this->failedAttempts(2, 23 * 60);
+
+        $this->login();
+
+        self::assertSame(2, (int) $this->db()->query('SELECT COUNT(*) FROM login_attempts')->fetchColumn());
+    }
+
     public function testFailuresOlderThanFifteenMinutesDoNotCount(): void
     {
         $this->failedAttempts(5, 16);

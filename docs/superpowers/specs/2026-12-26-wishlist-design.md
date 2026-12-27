@@ -89,7 +89,8 @@ For gifts that are another person's wishes, the admin area shows how many have b
 ### Security
 
 - The admin area is protected by one password, stored hashed.
-- Login locks for 15 minutes after 5 failures from one address.
+- Login locks for 15 minutes after 5 failures from one address. Records of failures are deleted after a day.
+- Pages load only what the site itself serves (fonts included), apart from store pictures, cannot be shown inside another page, and are reached only over HTTPS.
 - Private list pages are hidden from search engines and do not pass the link on to store sites.
 
 ## Look and feel

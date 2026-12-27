@@ -44,6 +44,29 @@ final class ProductionTest extends TestCase
         $this->assertPrivacyHeaders($response['headers']);
     }
 
+    #[DataProvider('pages')]
+    public function testPagesAreLockedDown(string $path): void
+    {
+        $headers = $this->get($path)['headers'];
+
+        self::assertSame('max-age=31536000', $headers['strict-transport-security'] ?? null);
+        self::assertStringContainsString("default-src 'self'", $headers['content-security-policy'] ?? '');
+        self::assertStringContainsString("frame-ancestors 'none'", $headers['content-security-policy'] ?? '');
+        self::assertSame('DENY', $headers['x-frame-options'] ?? null);
+    }
+
+    public function testNothingIsLoadedFromAFontService(): void
+    {
+        $built = file_get_contents('/var/www/html/index.html');
+        foreach (glob('/var/www/html/assets/*.{css,js}', GLOB_BRACE) as $file) {
+            $built .= file_get_contents($file);
+        }
+
+        self::assertStringNotContainsString('fonts.googleapis.com', $built);
+        self::assertStringNotContainsString('fonts.gstatic.com', $built);
+        self::assertStringNotContainsString('data:font', $built);
+    }
+
     public function testBuiltFilesAreServedAsThemselves(): void
     {
         $scripts = glob('/var/www/html/assets/*.js');

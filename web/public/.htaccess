@@ -9,6 +9,14 @@ Header always set Referrer-Policy "no-referrer"
 Header always set X-Robots-Tag "noindex, nofollow"
 Header always set X-Content-Type-Options "nosniff"
 
+# Browsers use only HTTPS for this subdomain from the first visit on, for a year.
+Header always set Strict-Transport-Security "max-age=31536000"
+
+# Pages may load only what the site itself serves, apart from store pictures, and no
+# other page may show them in a frame.
+Header always set Content-Security-Policy "default-src 'self'; img-src 'self' https: data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+Header always set X-Frame-Options "DENY"
+
 # The app page names the current asset files, so browsers must check it for a newer copy
 # every time. This also covers addresses that the rules below answer with it.
 <Files "index.html">

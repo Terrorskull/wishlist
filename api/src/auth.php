@@ -81,6 +81,9 @@ function log_in(string $password): void
 {
     $ip = $_SERVER['REMOTE_ADDR'];
 
+    // Old attempts no longer count for anything, so they are not kept.
+    db()->exec('DELETE FROM login_attempts WHERE attempted_at < UTC_TIMESTAMP() - INTERVAL 1 DAY');
+
     // Count this attempt as a failure before checking it, so that parallel
     // requests cannot all slip in under the limit.
     db()->prepare('INSERT INTO login_attempts (ip, attempted_at) VALUES (?, UTC_TIMESTAMP())')->execute([$ip]);
