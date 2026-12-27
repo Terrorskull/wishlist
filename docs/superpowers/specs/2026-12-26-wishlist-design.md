@@ -56,8 +56,8 @@ For gifts that are another person's wishes, the admin area shows how many have b
 ### Editing and removing
 
 - A fully bought gift stays on its lists, marked "all bought". Nothing is removed automatically.
-- The owner can prune gifts manually whenever they choose.
-- Removing a gift archives it. Someone who already bought it still sees it, marked "no longer wanted".
+- The owner can prune gifts manually whenever they choose, using a single "remove" action.
+- Removing a gift archives it. It disappears for people who did not buy it. Someone who did still sees it, noted only as "you bought this".
 - Lowering a quantity below the number bought shows 0 left.
 - To reuse a gift another year, duplicate it so the copy starts with a fresh count.
 
