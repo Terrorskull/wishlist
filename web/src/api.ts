@@ -14,9 +14,9 @@ const TIMEOUT_MS = 15_000
  * Calls the API under /api: GET without a body, POST with one (pass {} when there
  * is nothing to send). Any failure throws ApiError; status 0 means no answer.
  */
-export async function api<T>(path: string, body?: object): Promise<T> {
+export async function api<T>(path: string, body?: object, timeoutMs = TIMEOUT_MS): Promise<T> {
   const init: RequestInit = {
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
     ...(body && {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

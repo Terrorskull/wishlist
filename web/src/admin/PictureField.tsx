@@ -1,0 +1,112 @@
+import { type ClipboardEvent, useContext, useId, useState } from 'react'
+import { ApiError, api } from '../api'
+import { SessionContext } from './session'
+
+const NO_PICTURE = 'Could not get a picture. Copy the image address from the store page and paste it here.'
+const PASTE_LABEL = 'If the link does not show the picture, copy the image and paste it here.'
+const BROKEN = 'That picture does not load. Copy the image and paste it below.'
+const TOO_LARGE = 'That picture is too large. The limit is 5 MB.'
+const UPLOAD_FAILED = 'Could not upload the picture. Please try again.'
+const MAX_BYTES = 5 * 1024 * 1024
+/** A phone on a slow connection needs longer than usual to send a picture. */
+const UPLOAD_TIMEOUT_MS = 60_000
+
+const toBase64 = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve((reader.result as string).replace(/^[^,]*,/, ''))
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(file)
+  })
+
+type Props = {
+  storeLink: string
+  value: string
+  onChange: (imageUrl: string) => void
+  busy: boolean
+  onBusy: (busy: boolean) => void
+}
+
+export default function PictureField({ storeLink, value, onChange, busy, onBusy }: Props) {
+  const { loggedOut } = useContext(SessionContext)
+  const pasteId = useId()
+  const [error, setError] = useState('')
+  const [broken, setBroken] = useState<string | null>(null)
+
+  async function fetchPicture(request: () => Promise<{ imageUrl?: unknown }>, explain: (failure: unknown) => string) {
+    onBusy(true)
+    setError('')
+    try {
+      const { imageUrl } = await request()
+      if (typeof imageUrl !== 'string' || !imageUrl) throw new Error('no picture')
+      setBroken(null)
+      onChange(imageUrl)
+    } catch (failure) {
+      if (!loggedOut(failure)) setError(explain(failure))
+    }
+    onBusy(false)
+  }
+
+  const getPicture = () =>
+    fetchPicture(
+      () => api('/admin/picture', { url: storeLink.trim() }),
+      () => NO_PICTURE,
+    )
+
+  function paste(event: ClipboardEvent) {
+    // Nothing is ever typed or inserted into the paste area itself.
+    event.preventDefault()
+    const item = Array.from(event.clipboardData.items).find((i) => i.kind === 'file' && i.type.startsWith('image/'))
+    const file = item?.getAsFile()
+    if (!file || busy) return
+    if (file.size > MAX_BYTES) {
+      setError(TOO_LARGE)
+      return
+    }
+    void fetchPicture(
+      async () => api('/admin/picture/upload', { data: await toBase64(file) }, UPLOAD_TIMEOUT_MS),
+      (failure) => (failure instanceof ApiError && failure.status === 422 ? failure.message : UPLOAD_FAILED),
+    )
+  }
+
+  return (
+    <>
+      <button type="button" className="undo" disabled={busy || !storeLink.trim()} onClick={() => void getPicture()}>
+        Get picture
+      </button>
+      <label>
+        Picture address
+        {/* Not type="url": an uploaded picture's address starts with /api/. */}
+        <input inputMode="url" value={value} onChange={(event) => onChange(event.target.value)} />
+      </label>
+      <p id={pasteId}>{PASTE_LABEL}</p>
+      {/* Editable so that phones offer Paste on a long press. */}
+      <div
+        className="paste"
+        role="textbox"
+        aria-labelledby={pasteId}
+        contentEditable
+        suppressContentEditableWarning
+        inputMode="none"
+        onPaste={paste}
+        onBeforeInput={(event) => event.preventDefault()}
+        onDrop={(event) => event.preventDefault()}
+        onInput={(event) => (event.currentTarget.textContent = '')}
+      />
+      {busy && <p role="status">Getting the picture...</p>}
+      {error && <p role="alert">{error}</p>}
+      {value &&
+        (value === broken ? (
+          <p role="alert">{BROKEN}</p>
+        ) : (
+          <img
+            className="preview"
+            src={value}
+            alt="Picture preview"
+            referrerPolicy="no-referrer"
+            onError={() => setBroken(value)}
+          />
+        ))}
+    </>
+  )
+}
