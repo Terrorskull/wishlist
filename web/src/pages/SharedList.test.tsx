@@ -1,0 +1,265 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import SharedList from './SharedList'
+
+const fetchMock = vi.fn<typeof fetch>()
+
+beforeEach(() => {
+  fetchMock.mockReset()
+  vi.stubGlobal('fetch', fetchMock)
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const gift = (over: object = {}) => ({
+  id: 7,
+  name: 'Wool socks',
+  wishedBy: 'Grandma',
+  url: 'https://example.com/socks',
+  priceCents: 1400,
+  imageUrl: null,
+  notes: null,
+  removed: false,
+  wanted: 3,
+  left: 2,
+  mine: 0,
+  ...over,
+})
+
+const removedGift = (over: object = {}) => ({
+  id: 9,
+  name: 'Board game',
+  wishedBy: 'Grandma',
+  url: null,
+  priceCents: null,
+  imageUrl: null,
+  notes: null,
+  removed: true,
+  mine: 1,
+  ...over,
+})
+
+const list = (gifts: object[] = [gift()], over: object = {}) => ({
+  title: 'Christmas 2027, for Grandma',
+  archived: false,
+  gifts,
+  ...over,
+})
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+const show = () =>
+  render(
+    <MemoryRouter initialEntries={['/l/abc123']}>
+      <Routes>
+        <Route path="/l/:token" element={<SharedList />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+
+/** Renders the page with these gifts and waits for it to load. */
+async function showList(gifts?: object[], over?: object) {
+  fetchMock.mockResolvedValueOnce(json(list(gifts, over)))
+  const view = show()
+  await screen.findByRole('heading', { level: 1, name: 'Christmas 2027, for Grandma' })
+  return view
+}
+
+const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
+
+test('loads the list and shows gift details and counts', async () => {
+  await showList([gift({ notes: 'Size 10, please' })])
+
+  expect(fetchMock).toHaveBeenCalledWith('/api/list/abc123', undefined)
+  expect(screen.getByText('Wishlist')).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Wool socks' })).toBeTruthy()
+  expect(screen.getByText('Wished by Grandma')).toBeTruthy()
+  expect(screen.getByText('$14')).toBeTruthy()
+  expect(screen.getByText('Size 10, please')).toBeTruthy()
+  expect(screen.getByText('3 wanted, 2 left')).toBeTruthy()
+  expect(button('Bought')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+})
+
+test('shows cents only when there are some', async () => {
+  await showList([gift({ priceCents: 1999 })])
+  expect(screen.getByText('$19.99')).toBeTruthy()
+})
+
+test('store links open in a new tab and images send no referrer', async () => {
+  const { container } = await showList([gift({ imageUrl: 'https://img.example.com/a.jpg' })])
+
+  const link = screen.getByRole('link', { name: 'View at store' })
+  expect(link.getAttribute('href')).toBe('https://example.com/socks')
+  expect(link.getAttribute('target')).toBe('_blank')
+  expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+
+  const image = container.querySelector('img')!
+  expect(image.getAttribute('src')).toBe('https://img.example.com/a.jpg')
+  expect(image.getAttribute('referrerpolicy')).toBe('no-referrer')
+
+  fireEvent.error(image)
+  expect(container.querySelector('img')).toBeNull()
+})
+
+test('a gift without a link or picture shows neither', async () => {
+  const { container } = await showList([gift({ url: null, priceCents: null })])
+  expect(screen.queryByRole('link')).toBeNull()
+  expect(container.querySelector('img')).toBeNull()
+})
+
+test('draws one bar per wanted item and fills the taken ones', async () => {
+  const { container } = await showList()
+  expect(container.querySelectorAll('.pip')).toHaveLength(3)
+  expect(container.querySelectorAll('.pip.on')).toHaveLength(1)
+})
+
+test('above 10 wanted shows the text only', async () => {
+  const { container } = await showList([gift({ wanted: 11, left: 4 })])
+  expect(screen.getByText('11 wanted, 4 left')).toBeTruthy()
+  expect(container.querySelectorAll('.pip')).toHaveLength(0)
+})
+
+test('shows "all bought" with no buy button when none are left', async () => {
+  await showList([gift({ left: 0 })])
+  expect(screen.getByText('all bought')).toBeTruthy()
+  expect(screen.queryByRole('button')).toBeNull()
+})
+
+test('shows what you bought and offers undo', async () => {
+  await showList([gift({ mine: 1 })])
+  expect(screen.getByText('You bought 1')).toBeTruthy()
+  expect(button('Undo')).toBeTruthy()
+})
+
+test('a removed gift shows "you bought this" and only undo', async () => {
+  const { container } = await showList([removedGift()])
+  expect(screen.getByText('you bought this')).toBeTruthy()
+  expect(screen.getByText('Wished by Grandma')).toBeTruthy()
+  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Undo'])
+  expect(container.querySelectorAll('.pip')).toHaveLength(0)
+})
+
+test('an archived list says it is closed and has no buttons', async () => {
+  await showList([gift({ mine: 1 }), removedGift()], { archived: true })
+  expect(screen.getByText('This list is closed')).toBeTruthy()
+  expect(screen.queryByRole('button')).toBeNull()
+})
+
+test('buying posts the new and old counts and shows the result', async () => {
+  await showList([gift({ mine: 1 })])
+  fetchMock.mockResolvedValueOnce(json(list([gift({ mine: 2, left: 1 })])))
+
+  fireEvent.click(button('Bought'))
+
+  await screen.findByText('You bought 2')
+  const [url, init] = fetchMock.mock.calls[1]
+  expect(url).toBe('/api/list/abc123/gifts/7')
+  expect(init?.method).toBe('POST')
+  expect(new Headers(init?.headers).get('Content-Type')).toBe('application/json')
+  expect(JSON.parse(init?.body as string)).toEqual({ mine: 2, was: 1 })
+})
+
+test('undo posts one fewer', async () => {
+  await showList([removedGift()])
+  fetchMock.mockResolvedValueOnce(json(list([])))
+
+  fireEvent.click(button('Undo'))
+
+  await waitFor(() => expect(screen.queryByText('Board game')).toBeNull())
+  expect(JSON.parse(fetchMock.mock.calls[1][1]?.body as string)).toEqual({ mine: 0, was: 1 })
+})
+
+test('buttons are disabled while a change is pending', async () => {
+  await showList([gift({ mine: 1 }), gift({ id: 8, name: 'Mug' })])
+  let reply!: (response: Response) => void
+  fetchMock.mockReturnValueOnce(new Promise((resolve) => (reply = resolve)))
+  const socks = within(screen.getByRole('article', { name: 'Wool socks' }))
+  const buy = socks.getByRole<HTMLButtonElement>('button', { name: 'Bought' })
+
+  fireEvent.click(buy)
+  fireEvent.click(buy)
+
+  // Every button waits, so replies cannot arrive out of order and undo each other.
+  expect(screen.getAllByRole<HTMLButtonElement>('button').every((b) => b.disabled)).toBe(true)
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+
+  reply(json(list([gift({ mine: 2, left: 1 })])))
+  await screen.findByText('You bought 2')
+  expect(button('Bought').disabled).toBe(false)
+})
+
+test('a 409 reloads the list and says someone else updated it', async () => {
+  await showList()
+  fetchMock
+    .mockResolvedValueOnce(json({ error: 'Stale' }, 409))
+    .mockResolvedValueOnce(json(list([gift({ left: 0 })])))
+
+  fireEvent.click(button('Bought'))
+
+  await screen.findByText('all bought')
+  expect(screen.getByRole('status').textContent).toBe('Someone else just updated this. Here is the latest.')
+  expect(fetchMock.mock.calls[2][0]).toBe('/api/list/abc123')
+})
+
+test('a 409 because the list was archived shows that it is closed', async () => {
+  await showList()
+  fetchMock
+    .mockResolvedValueOnce(json({ error: 'Closed' }, 409))
+    .mockResolvedValueOnce(json(list([gift()], { archived: true })))
+
+  fireEvent.click(button('Bought'))
+
+  await screen.findByText('This list is closed')
+  expect(screen.queryByText(/Someone else/)).toBeNull()
+})
+
+test('an unknown link shows the not-available message', async () => {
+  fetchMock.mockResolvedValueOnce(json({ error: 'Not found' }, 404))
+  show()
+  expect(await screen.findByText('This link is not available')).toBeTruthy()
+})
+
+test('a link turned off while buying shows the not-available message', async () => {
+  await showList()
+  fetchMock
+    .mockResolvedValueOnce(json({ error: 'Not found' }, 404))
+    .mockResolvedValueOnce(json({ error: 'Not found' }, 404))
+
+  fireEvent.click(button('Bought'))
+
+  expect(await screen.findByText('This link is not available')).toBeTruthy()
+})
+
+test('a failed load can be retried', async () => {
+  fetchMock.mockRejectedValueOnce(new TypeError('offline'))
+  show()
+  expect((await screen.findByRole('alert')).textContent).toContain('Could not load this list.')
+
+  fetchMock.mockResolvedValueOnce(json(list()))
+  fireEvent.click(button('Try again'))
+
+  expect(await screen.findByRole('heading', { name: 'Wool socks' })).toBeTruthy()
+})
+
+test('a failed change keeps the list and says it was not saved', async () => {
+  await showList()
+  fetchMock.mockResolvedValueOnce(new Response('<html>Server error</html>', { status: 500 }))
+
+  fireEvent.click(button('Bought'))
+
+  expect((await screen.findByRole('alert')).textContent).toBe('That did not save. Please try again.')
+  expect(button('Bought').disabled).toBe(false)
+})
+
+test('markup in names and notes renders as text', async () => {
+  const { container } = await showList([gift({ name: "Nana's <b>mug</b> 🎄", notes: '<i>blue</i>' })])
+  expect(screen.getByRole('heading', { name: "Nana's <b>mug</b> 🎄" })).toBeTruthy()
+  expect(screen.getByText('<i>blue</i>')).toBeTruthy()
+  expect(container.querySelector('b, i')).toBeNull()
+})
