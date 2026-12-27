@@ -50,6 +50,13 @@ services:
 
   web-test:
     <<: *web
+    # Also serves the built front end as production does, so run `npm run build` in web/ first.
+    volumes:
+      - ./api:/var/www/html/api
+      - .:/srv/app
+      - ./web/dist/index.html:/var/www/html/index.html:ro
+      - ./web/dist/.htaccess:/var/www/html/.htaccess:ro
+      - ./web/dist/assets:/var/www/html/assets:ro
     environment:
       DB_HOST: db-test
       ADMIN_PASSWORD: testpassword

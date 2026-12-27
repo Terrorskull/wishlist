@@ -36,15 +36,19 @@ The site has failed if any of these happen:
 
 A gift has a name, whose wish it is (the owner or another person), a quantity wanted, and optionally a store link, price, image link and notes.
 
+Whose wish a gift is cannot be changed after it is created, as moving it from the owner to someone else would reveal purchases. Remove it and create it again instead.
+
 ### Pictures
 
 The gift form has a "Get picture" button that tries to read the picture from the store link. It works for Steam and some shops, and is not expected to work for Amazon, Walmart or Best Buy, which block automated requests. When it fails, the form tells the owner to paste the picture's address instead. There is one store link per gift.
 
-A direct picture address is the normal route. As a fallback, for when a store blocks direct linking, the owner can copy the picture itself and paste it into the gift form. The site keeps its own copy (re-encoded and shrunk, under a hard-to-guess name). There is no file upload button. Saved copies are not deleted automatically.
+A direct picture address is the normal route. As a fallback, for when a store blocks direct linking, the owner can copy the picture itself and paste it into the gift form. The site keeps its own copy (re-encoded and shrunk, under a hard-to-guess name). The browser turns a pasted picture upright and shrinks it before sending it. There is no file upload button. Saved copies are not deleted automatically.
 
 ### Lists
 
 A list has a title (for example "Christmas 2027, for Grandma"), a recipient, a chosen set of gifts and a private link. A list can be archived, and its link can be replaced or turned off. The title is the only way holidays are organized: there is no separate grouping by occasion.
+
+The chosen gifts can be reordered, and the recipient sees them in that order. Recipients see whose wish each gift is. The admin area offers a "Copy link" button, not a clickable link, to avoid opening a list by accident. An archived list is read-only for its recipient: no buying or undoing. Taking a gift off one list behaves like removing it, for that list only.
 
 ### Buying
 
@@ -73,6 +77,7 @@ For gifts that are another person's wishes, the admin area shows how many have b
 ### Security
 
 - The admin area is protected by one password, stored hashed.
+- Login locks for 15 minutes after 5 failures from one address.
 - Private list pages are hidden from search engines and do not pass the link on to store sites.
 
 ## Look and feel

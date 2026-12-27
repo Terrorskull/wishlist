@@ -204,21 +204,34 @@ final class PictureTest extends ApiTestCase
         // store.test does not exist, so only the pinned address can answer.
         $pin = ['store.test:80:127.0.0.1'];
 
-        $page = \send_request('http://store.test:80/api/health', $pin, 5000);
+        $page = \send_request($this->plainPage(), $pin, 5000);
         self::assertSame(200, $page['status']);
-        self::assertTrue(json_decode($page['body'], true)['ok']);
+        self::assertSame('{"ok":true}', $page['body']);
 
-        $redirect = \send_request('http://store.test:80/api', $pin, 5000);
+        // Apache adds the missing slash to a folder's address with a redirect.
+        $redirect = \send_request('http://store.test:80/.well-known', $pin, 5000);
         self::assertSame(301, $redirect['status']);
-        self::assertSame('http://store.test/api/', $redirect['location']);
+        self::assertSame('http://store.test/.well-known/', $redirect['location']);
     }
 
     public function testStopsReadingAtTheSizeLimit(): void
     {
-        $page = \send_request('http://store.test:80/api/health', ['store.test:80:127.0.0.1'], 5000, 5);
+        $page = \send_request($this->plainPage(), ['store.test:80:127.0.0.1'], 5000, 5);
 
         self::assertSame(200, $page['status']);
         self::assertSame('{"ok"', $page['body']);
+    }
+
+    /** The address of a file in this container. Under .well-known, so it is not sent to HTTPS. */
+    private function plainPage(): string
+    {
+        $folder = '/var/www/html/.well-known';
+        if (!is_dir($folder)) {
+            mkdir($folder, 0755);
+        }
+        file_put_contents("$folder/plain.json", '{"ok":true}');
+
+        return 'http://store.test:80/.well-known/plain.json';
     }
 
     public function testEndpointRequiresLogin(): void

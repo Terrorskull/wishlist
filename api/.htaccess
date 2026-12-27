@@ -1,6 +1,12 @@
 Options -Indexes
 RewriteEngine On
 
+# HTTPS everywhere except local development. The root .htaccess cannot do this for
+# this folder.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP_HOST} !^localhost(:[0-9]+)?$ [NC]
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
 # Source and config files are never served.
 RewriteRule ^src(/|$) - [F,NC]
 RewriteRule ^config\. - [F,NC]
