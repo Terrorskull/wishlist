@@ -40,6 +40,8 @@ A gift has a name, whose wish it is (the owner or another person), a quantity wa
 
 The gift form has a "Get picture" button that tries to read the picture from the store link. It works for Steam and some shops, and is not expected to work for Amazon, Walmart or Best Buy, which block automated requests. When it fails, the form tells the owner to paste the picture's address instead. There is one store link per gift.
 
+A direct picture address is the normal route. As a fallback, for when a store blocks direct linking, the owner can copy the picture itself and paste it into the gift form. The site keeps its own copy (re-encoded and shrunk, under a hard-to-guess name). There is no file upload button. Saved copies are not deleted automatically.
+
 ### Lists
 
 A list has a title (for example "Christmas 2027, for Grandma"), a recipient, a chosen set of gifts and a private link. A list can be archived, and its link can be replaced or turned off. The title is the only way holidays are organized: there is no separate grouping by occasion.
