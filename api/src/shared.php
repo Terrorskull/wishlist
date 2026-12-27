@@ -1,0 +1,125 @@
+<?php
+
+declare(strict_types=1);
+
+// Recipient handlers, reached through a list's private link. No login and no session.
+// Nothing sent from here says which other list bought anything.
+
+/** The list behind a private link, or 404. */
+function find_shared_list(string $token): array
+{
+    $select = db()->prepare('SELECT id, title, archived_at FROM lists WHERE token = ?');
+    $select->execute([$token]);
+
+    return $select->fetch() ?: fail(404, 'Not found');
+}
+
+/**
+ * The list as its recipient sees it. Gifts are the ones on the list plus the ones
+ * bought through it, as saving a list drops the gifts taken off it.
+ */
+function shared_list(array $list): array
+{
+    $select = db()->prepare(
+        'SELECT g.id, g.name, p.name AS wished_by, g.url, g.price_cents, g.image_url, g.notes, g.quantity,
+             g.removed_at IS NULL AND lg.gift_id IS NOT NULL AS active,
+             COALESCE(mine.quantity, 0) AS mine,
+             (SELECT COALESCE(SUM(quantity), 0) FROM purchases WHERE gift_id = g.id) AS bought
+         FROM gifts g
+         JOIN people p ON p.id = g.person_id
+         LEFT JOIN list_gifts lg ON lg.gift_id = g.id AND lg.list_id = ?
+         LEFT JOIN purchases mine ON mine.gift_id = g.id AND mine.list_id = ?
+         WHERE lg.gift_id IS NOT NULL OR mine.quantity > 0
+         ORDER BY lg.position IS NULL, lg.position, g.id',
+    );
+    $select->execute([$list['id'], $list['id']]);
+
+    $gifts = [];
+    foreach ($select->fetchAll() as $row) {
+        // A gift that is no longer offered is only shown to whoever bought it.
+        $mine = (int) $row['mine'];
+        if (!$row['active'] && $mine === 0) {
+            continue;
+        }
+        $gift = [
+            'id' => $row['id'],
+            'name' => $row['name'],
+            'wishedBy' => $row['wished_by'],
+            'url' => $row['url'],
+            'priceCents' => $row['price_cents'],
+            'imageUrl' => $row['image_url'],
+            'notes' => $row['notes'],
+            'removed' => !$row['active'],
+        ];
+        if ($row['active']) {
+            $gift['wanted'] = $row['quantity'];
+            $gift['left'] = max(0, $row['quantity'] - (int) $row['bought']);
+        }
+        $gifts[] = $gift + ['mine' => $mine];
+    }
+
+    return ['title' => $list['title'], 'archived' => $list['archived_at'] !== null, 'gifts' => $gifts];
+}
+
+function show_shared_list(string $token): never
+{
+    respond(shared_list(find_shared_list($token)));
+}
+
+/**
+ * Sets how many of a gift this list has bought. "was" is the count the page showed,
+ * so a repeated or out of date request changes nothing.
+ */
+function buy_gift(string $token, string $giftId): never
+{
+    // Before the transaction: a plain read inside it, ahead of the lock, would fix a
+    // stale snapshot and let two buyers both take the last one.
+    $list = find_shared_list($token);
+    if ($list['archived_at'] !== null) {
+        fail(409, 'This list is closed');
+    }
+    $id = path_id($giftId);
+    $input = body();
+    $mine = require_int($input, 'mine', 0, 99);
+    $was = require_int($input, 'was', 0, 99);
+
+    // Every fail() below ends the request, which rolls the transaction back.
+    db()->beginTransaction();
+
+    // Must stay the first statement: it makes buyers of one gift take turns.
+    $lock = db()->prepare('SELECT quantity, removed_at FROM gifts WHERE id = ? FOR UPDATE');
+    $lock->execute([$id]);
+    $gift = $lock->fetch() ?: fail(404, 'Not found');
+
+    $select = db()->prepare(
+        'SELECT
+             EXISTS (SELECT 1 FROM list_gifts WHERE list_id = ? AND gift_id = ?) AS on_list,
+             (SELECT quantity FROM purchases WHERE list_id = ? AND gift_id = ?) AS mine,
+             (SELECT COALESCE(SUM(quantity), 0) FROM purchases WHERE gift_id = ?) AS bought',
+    );
+    $select->execute([$list['id'], $id, $list['id'], $id, $id]);
+    $now = $select->fetch();
+
+    if (!$now['on_list'] && $now['mine'] === null) {
+        fail(404, 'Not found');
+    }
+    $current = (int) $now['mine'];
+    if ($was !== $current) {
+        fail(409, 'This list has changed');
+    }
+    if ($mine > $current) {
+        $active = $now['on_list'] && $gift['removed_at'] === null;
+        $left = max(0, $gift['quantity'] - (int) $now['bought']);
+        if (!$active || $mine - $current > $left) {
+            fail(409, 'Not that many left');
+        }
+    }
+
+    db()->prepare(
+        'INSERT INTO purchases (list_id, gift_id, quantity) VALUES (?, ?, ?)
+         ON DUPLICATE KEY UPDATE quantity = VALUES(quantity)',
+    )->execute([$list['id'], $id, $mine]);
+    db()->commit();
+
+    respond(shared_list($list));
+}

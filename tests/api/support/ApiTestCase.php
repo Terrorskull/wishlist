@@ -12,7 +12,7 @@ use RuntimeException;
 /** Sends real HTTP requests to Apache in this container, against the test database. */
 abstract class ApiTestCase extends TestCase
 {
-    private const BASE = 'http://localhost/api';
+    protected const BASE = 'http://localhost/api';
 
     private CurlHandle $curl;
     // Shared: PHPUnit keeps every test object, so a connection each would use them all up.
@@ -83,6 +83,49 @@ abstract class ApiTestCase extends TestCase
         $this->db()->prepare('INSERT INTO people (name) VALUES (?)')->execute([$name]);
 
         return (int) $this->db()->lastInsertId();
+    }
+
+    /** Inserts a gift without logging in, wished by the owner unless said otherwise. Returns its id. */
+    protected function addGift(int $quantity = 1, string $name = 'Mug', ?int $personId = null): int
+    {
+        $this->db()->prepare('INSERT INTO gifts (person_id, name, quantity) VALUES (?, ?, ?)')
+            ->execute([$personId ?? $this->ownerId(), $name, $quantity]);
+
+        return (int) $this->db()->lastInsertId();
+    }
+
+    /**
+     * Inserts a list with these gifts, in order, and a private link.
+     *
+     * @return array{id: int, token: string}
+     */
+    protected function addList(array $giftIds, string $title = 'Christmas'): array
+    {
+        $token = bin2hex(random_bytes(16));
+        $this->db()->prepare('INSERT INTO lists (title, person_id, token) VALUES (?, ?, ?)')
+            ->execute([$title, $this->ownerId(), $token]);
+        $listId = (int) $this->db()->lastInsertId();
+        $insert = $this->db()->prepare('INSERT INTO list_gifts (list_id, gift_id, position) VALUES (?, ?, ?)');
+        foreach ($giftIds as $position => $giftId) {
+            $insert->execute([$listId, $giftId, $position]);
+        }
+
+        return ['id' => $listId, 'token' => $token];
+    }
+
+    /** Records a purchase through a recipient's link. */
+    protected function setMine(array $list, int $giftId, int $mine, int $was = 0): array
+    {
+        return $this->request('POST', "/list/{$list['token']}/gifts/$giftId", ['mine' => $mine, 'was' => $was]);
+    }
+
+    /** The gifts a recipient sees. */
+    protected function sharedGifts(array $list): array
+    {
+        $response = $this->request('GET', "/list/{$list['token']}");
+        self::assertSame(200, $response['status']);
+
+        return $response['body']['gifts'];
     }
 
     /** Puts the gift on a new list and records a purchase through it. Returns the list id. */

@@ -10,6 +10,7 @@ require __DIR__ . '/src/gifts.php';
 require __DIR__ . '/src/lists.php';
 require __DIR__ . '/src/picture.php';
 require __DIR__ . '/src/upload.php';
+require __DIR__ . '/src/shared.php';
 
 install_error_handlers();
 
@@ -53,6 +54,9 @@ route('POST', '/admin/lists/{id}/link', change_list_link(...));
 
 route('POST', '/admin/picture', picture_from_link(...));
 route('POST', '/admin/picture/upload', picture_upload(...));
+
+route('GET', '/list/{token}', show_shared_list(...));
+route('POST', '/list/{token}/gifts/{giftId}', buy_gift(...));
 
 // The path below this folder, without the query string.
 $path = explode('?', $_SERVER['REQUEST_URI'], 2)[0];
