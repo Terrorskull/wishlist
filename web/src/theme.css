@@ -8,7 +8,21 @@
   --red-text: #ff2020;
   --text: #dedede;
   --muted: #888;
+  /* Spacing. */
+  --space-xs: 6px;
+  --space-s: 12px;
+  --space-m: 20px;
+  --space-l: 32px;
+  /* Room at the sides of the screen. */
+  --gutter: 20px;
+  --page-width: 720px;
   color-scheme: dark;
+}
+
+@media (min-width: 700px) {
+  :root {
+    --gutter: 32px;
+  }
 }
 
 * {
@@ -38,21 +52,28 @@ button {
   background: var(--bg);
   border-bottom: 1px solid var(--accent);
   box-shadow: 0 0 24px #cc000030;
-  padding: 12px 16px;
+  /* The wording lines up with the page below on wide screens. */
+  padding: var(--space-s) max(var(--gutter), (100% - var(--page-width)) / 2 + var(--gutter));
   font: 700 1.15rem Rajdhani, system-ui, sans-serif;
   color: #fff;
 }
 
 .page {
-  max-width: 640px;
+  max-width: var(--page-width);
   margin: 0 auto;
-  padding-bottom: 24px;
+  padding-bottom: var(--space-l);
 }
 
 .title {
-  padding: 18px 16px 12px;
+  padding: var(--space-l) var(--gutter) var(--space-m);
   font-size: 1.6rem;
   line-height: 1.15;
+}
+
+/* The title's own space is already above what follows it. */
+.title + .row,
+.title + .form {
+  padding-top: 0;
 }
 
 button {
@@ -60,7 +81,7 @@ button {
   border: 1px solid var(--accent);
   border-radius: 6px;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 var(--space-m);
   font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
@@ -92,22 +113,22 @@ a:focus-visible {
 }
 
 .notice {
-  margin: 0 16px 12px;
-  padding: 12px;
+  margin: 0 var(--gutter) var(--space-m);
+  padding: var(--space-m);
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 6px;
 }
 
 .notice button {
-  margin-top: 8px;
+  margin-top: var(--space-s);
 }
 
 .toast {
   position: sticky;
-  bottom: 16px;
+  bottom: var(--space-m);
   z-index: 2;
-  margin: 0 16px;
+  margin: 0 var(--gutter);
 }
 
 .toast .notice {
@@ -115,7 +136,7 @@ a:focus-visible {
 }
 
 .toast p {
-  padding: 12px;
+  padding: var(--space-s);
   background: var(--raised);
   border: 1px solid var(--accent);
   border-radius: 6px;
@@ -135,9 +156,9 @@ a:focus-visible {
 
 .item {
   display: flex;
-  gap: 12px;
+  gap: var(--space-s);
   align-items: center;
-  padding: 12px 16px;
+  padding: var(--space-m) var(--gutter);
   border-bottom: 1px solid var(--border);
 }
 
@@ -167,12 +188,12 @@ a:focus-visible {
 .side {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-s);
 }
 
 .side button {
   min-width: 84px;
-  padding: 0 10px;
+  padding: 0 var(--space-s);
 }
 
 .meta {
@@ -198,13 +219,13 @@ a:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: var(--space-xs) var(--space-s);
 }
 
 .pips {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: var(--space-xs);
 }
 
 .pip {
@@ -236,8 +257,8 @@ a:focus-visible {
 .nav {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
+  gap: var(--space-s);
+  padding: var(--space-s) var(--gutter);
   border-bottom: 1px solid var(--border);
 }
 
@@ -246,7 +267,7 @@ a:focus-visible {
   align-items: center;
   min-height: 44px;
   min-width: 44px;
-  padding: 0 10px;
+  padding: 0 var(--space-xs);
   color: var(--text);
   font-weight: 600;
 }
@@ -262,14 +283,20 @@ a:focus-visible {
 .form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
+  gap: var(--space-m);
+  padding: var(--space-m) var(--gutter) var(--space-l);
 }
 
 .form label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
+}
+
+/* Sets a form apart from the list that follows it. */
+.form:has(+ .row),
+.form:has(+ section) {
+  border-bottom: 1px solid var(--border);
 }
 
 /* 16px keeps phones from zooming in on focus. */
@@ -278,8 +305,8 @@ select,
 textarea,
 .paste {
   width: 100%;
-  min-height: 44px;
-  padding: 8px 10px;
+  min-height: 48px;
+  padding: var(--space-s);
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -311,14 +338,14 @@ textarea:focus-visible,
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
-  padding: 0 16px 8px;
+  gap: var(--space-s);
+  padding: 0 var(--gutter) var(--space-s);
 }
 
 .check {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-s);
   min-height: 44px;
 }
 
@@ -329,30 +356,41 @@ textarea:focus-visible,
 }
 
 .row {
-  padding: 12px 16px;
+  padding: var(--space-m) var(--gutter);
   border-bottom: 1px solid var(--border);
 }
 
 .row h2 {
   font-size: 1.15rem;
+  margin-bottom: var(--space-xs);
 }
 
 .person {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-m);
+}
+
+/* A long gift name wraps; the button beside it does not. */
+.person button {
+  flex-shrink: 0;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--space-s);
+  margin-top: var(--space-m);
+}
+
+/* The form's own gap is already above its buttons. */
+.form .actions {
+  margin-top: 0;
 }
 
 .section {
-  padding: 18px 16px 8px;
+  padding: var(--space-l) var(--gutter) var(--space-s);
   font-size: 1.3rem;
 }
 
@@ -370,11 +408,15 @@ textarea:focus-visible,
 }
 
 .back {
-  padding: 4px 16px 0;
+  padding: var(--space-s) var(--gutter) 0;
+}
+
+.back + .title {
+  padding-top: var(--space-s);
 }
 
 .copy {
-  margin-top: 8px;
+  margin-top: var(--space-s);
 }
 
 .savebar {
@@ -382,9 +424,17 @@ textarea:focus-visible,
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-s);
 }
 
 .toast .savebar button {
   margin-top: 0;
+}
+
+/* Buttons that would otherwise stretch the whole width of a desktop form. */
+@media (min-width: 700px) {
+  .form > button {
+    align-self: flex-start;
+    min-width: 160px;
+  }
 }
