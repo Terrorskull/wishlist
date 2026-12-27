@@ -14,6 +14,8 @@ The behavior spec is `docs/superpowers/specs/2026-12-26-wishlist-design.md`. Rea
 
 Bluehost shared hosting. Only static files, PHP and MySQL are available at runtime: no Go, no Node, no long-running processes.
 
+The database is Percona Server 5.7.44. Do not use window functions, common table expressions or `CHECK` constraints (5.7 ignores them).
+
 ## Privacy rule
 
 For gifts that are the admin's own wishes, the admin area and its API responses must never reveal purchase information: no counts, no remaining quantity, and no hints through warnings or errors when editing or deleting.
