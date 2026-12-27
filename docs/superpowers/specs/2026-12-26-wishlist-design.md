@@ -94,17 +94,17 @@ For gifts that are another person's wishes, the admin area shows how many have b
 
 ## Look and feel
 
-The site lives on its own subdomain, `wishlist.terrorskull.com`, separate from the main site. It uses the colors and fonts of terrorskull.com with a plain "Wishlist" header, without the Terrorskull logo or name. Design for phones first, for both list pages and the admin area.
+The site lives on its own subdomain, `wishlist.terrorskull.com`, separate from the main site. It has its own warm evening look, the String lights theme, keeping the fonts of terrorskull.com but not its logo or name. A list page opens with a banner of string lights carrying the list title and how many gift ideas there are. The admin area uses the same colors under a plain "Wishlist" header. Design for phones first, for both list pages and the admin area.
 
-The list page uses compact checklist rows (picture, name, price, store link, button) with a bar for each one wanted, filled as they are bought. See layout B, with the bars from layout A, in `docs/mockups/layouts.html`. Details can be adjusted later. Each row has the priority above its buttons and the price below them, in a column on the right. Each gift is a card with a gap between cards, on the list page and in the admin area, with a left edge and a bordered priority label in its priority color (Highest `#ff4d4d`, High `#ff9f1c`, Medium `#51cf66`, Low `#4dabf7`, Lowest `#9aa0a6`). A removed gift on the list page shows no priority and has a neutral edge, and an all bought card is darker, with its name, picture and bars dimmed. Tapping a picture opens the whole of it over a dark backdrop, closed with its Close button, Escape, or a tap outside the picture. The store link names the store's domain, such as "View at amazon.com". Buying or undoing moves nothing: a card that can change keeps room for the buttons and the "You bought" line it does not show yet.
+The list page uses compact checklist rows (picture, name, price, store link, button) with a bar for each one wanted, filled as they are bought. See layout B, with the bars from layout A, in `docs/mockups/layouts.html`. Details can be adjusted later. Each row has the priority above its buttons and the price below them, in a column on the right. On a phone they sit in a row under the gift: priority, buttons, price. Pictures are 128px, or 96px on a phone, and a gift without one shows a drawn gift box. The design is in `docs/mockups/redesign.html` (B). Each gift is a card with a gap between cards, on the list page and in the admin area, with a left edge and a bordered priority label in its priority color (Highest `#ff8787`, High `#ffa94d`, Medium `#8ce99a`, Low `#91d5ff`, Lowest `#c9c3cf`). A removed gift on the list page shows no priority and has a neutral edge, and an all bought card is darker, with its name, picture and bars dimmed. Tapping a picture opens the whole of it over a dark backdrop, closed with its Close button, Escape, or a tap outside the picture. The store link names the store's domain, such as "View at amazon.com". Buying or undoing moves nothing: a card that can change keeps room for the buttons and the "You bought" line it does not show yet.
 
 | Use | Value |
 |---|---|
-| Page background | `#090909` |
-| Cards | `#1a1a1a`, raised areas `#222`, borders `#2d2d2d` |
-| Accent (buttons, rules, glow) | `#c00`, hover `#a80000` |
-| Red text and links | `#ff2020`, because `#c00` is hard to read on the dark background |
-| Text | `#dedede`, muted `#888`, headings white |
+| Page background | `#2a1f33` |
+| Cards | `#3a2d45`, raised areas `#463754`, borders `#4d3d5a` |
+| Accent (buttons, bars) | `#ffc247`, hover `#ffd06f`, with `#2a1f33` text on it |
+| Links and "You bought" | `#ffcf70` |
+| Text | `#f4ecf6`, muted `#c3b2cc`, headings `#fff6e6` |
 | Headings and buttons | Rajdhani |
 | Body text | Inter |
 

@@ -103,32 +103,36 @@ export default function GiftCard({ gift, showWishedBy, closed, disabled, onChang
       {(!gift.removed || gift.priceCents !== null || canUndo) && (
         <div className="side">
           {!gift.removed && <p className="priority">{priorityLabel(gift.priority)}</p>}
-          {canBuy ? (
-            <button
-              type="button"
-              disabled={disabled}
-              aria-label={`Bought ${gift.name}`}
-              onClick={() => onChange(gift.mine + 1)}
-            >
-              Bought
-            </button>
-          ) : (
-            spare
+          {(canBuy || canUndo || spare) && (
+            <div className="buttons">
+              {canBuy ? (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-label={`Bought ${gift.name}`}
+                  onClick={() => onChange(gift.mine + 1)}
+                >
+                  Bought
+                </button>
+              ) : (
+                spare
+              )}
+              {canUndo ? (
+                <button
+                  type="button"
+                  className="undo"
+                  disabled={disabled}
+                  aria-label={`Undo ${gift.name}`}
+                  onClick={() => onChange(gift.mine - 1)}
+                >
+                  Undo
+                </button>
+              ) : (
+                spare
+              )}
+            </div>
           )}
-          {canUndo ? (
-            <button
-              type="button"
-              className="undo"
-              disabled={disabled}
-              aria-label={`Undo ${gift.name}`}
-              onClick={() => onChange(gift.mine - 1)}
-            >
-              Undo
-            </button>
-          ) : (
-            spare
-          )}
-          {gift.priceCents !== null && <p className="meta">{price(gift.priceCents)}</p>}
+          {gift.priceCents !== null && <p className="meta price">{price(gift.priceCents)}</p>}
         </div>
       )}
     </article>

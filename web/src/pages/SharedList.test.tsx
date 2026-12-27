@@ -87,7 +87,6 @@ test('loads the list and shows gift details and counts', async () => {
 
   expect(fetchMock.mock.calls[0][0]).toBe('/api/list/abc123')
   expect(fetchMock.mock.calls[0][1]?.method).toBeUndefined()
-  expect(screen.getByText('Wishlist')).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'Wool socks' })).toBeTruthy()
   expect(screen.getByText('$14')).toBeTruthy()
   expect(screen.getByText('Size 10, please')).toBeTruthy()
@@ -384,7 +383,7 @@ test('priority sits above the buttons and the price below them', async () => {
   await showList([gift({ mine: 1 })])
 
   const column = screen.getByText('Medium priority').parentElement!
-  expect([...column.children].map((c) => c.textContent)).toEqual(['Medium priority', 'Bought', 'Undo', '$14'])
+  expect([...column.children].map((c) => c.textContent)).toEqual(['Medium priority', 'BoughtUndo', '$14'])
 })
 
 test('a row with no button still shows priority and price', async () => {
@@ -511,4 +510,25 @@ test.each([
 ])('a card that cannot change keeps no room: %s', async (_, counts, over) => {
   const { container } = await showList([gift(counts)], over)
   expect(room(container)).toEqual([0, 0])
+})
+
+test.each([
+  ['one', [gift()], {}, '1 gift idea. Mark what you buy so nobody doubles up.'],
+  ['several', [gift(), gift({ id: 8 }), removedGift()], {}, '2 gift ideas. Mark what you buy so nobody doubles up.'],
+  ['a closed list', [gift()], { archived: true }, '1 gift idea.'],
+])('the banner says how many gift ideas there are: %s', async (_, gifts, over, text) => {
+  await showList(gifts, over)
+  expect(screen.getByText(text)).toBeTruthy()
+})
+
+test('a gift without a picture, or with a broken one, gets the default picture', async () => {
+  const { container } = await showList([
+    gift(),
+    gift({ id: 8, imageUrl: 'https://img.example.com/a.jpg' }),
+  ])
+  expect(container.querySelectorAll('.pic svg')).toHaveLength(1)
+
+  fireEvent.error(container.querySelector('img')!)
+
+  expect(container.querySelectorAll('.pic svg')).toHaveLength(2)
 })

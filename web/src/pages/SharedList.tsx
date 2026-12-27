@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { ApiError, NOT_SAVED, api } from '../api'
+import Banner from './Banner'
 import GiftCard, { type SharedGift } from './GiftCard'
 import NotFound from './NotFound'
 
@@ -71,6 +72,11 @@ function ListPage({ path }: { path: string }) {
   // Saying whose wish each gift is tells nothing when they are all one person's.
   const mixed = new Set(list?.gifts.map((gift) => gift.wishedBy)).size > 1
 
+  const ideas = list?.gifts.filter((gift) => !gift.removed).length ?? 0
+  const summary =
+    ideas > 0 &&
+    `${ideas} gift idea${ideas === 1 ? '' : 's'}.${list?.archived ? '' : ' Mark what you buy so nobody doubles up.'}`
+
   const loadError = loadFailed && (
     <div className="notice" role="alert">
       <p>Could not load this list.</p>
@@ -82,13 +88,12 @@ function ListPage({ path }: { path: string }) {
 
   return (
     <>
-      <header className="bar">Wishlist</header>
+      <Banner title={list?.title ?? 'Wishlist'}>{summary}</Banner>
       <main className="page">
         {!list && loadError}
         {!list && !loadFailed && <p className="notice">Loading...</p>}
         {list && (
           <>
-            <h1 className="title">{list.title}</h1>
             {list.archived && <p className="notice">This list is closed</p>}
             {list.gifts.length === 0 && <p className="notice">No gifts on this list yet.</p>}
             {list.gifts.map((gift) => (
