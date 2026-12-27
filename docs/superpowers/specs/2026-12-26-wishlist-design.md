@@ -70,7 +70,7 @@ For gifts that are another person's wishes, the admin area shows how many have b
 
 ## Look and feel
 
-Based on the theme of terrorskull.com. Design for phones first, for both list pages and the admin area.
+The site lives on its own subdomain, `wishlist.terrorskull.com`, separate from the main site. It uses the colors and fonts of terrorskull.com with a plain "Wishlist" header, without the Terrorskull logo or name. Design for phones first, for both list pages and the admin area.
 
 | Use | Value |
 |---|---|
