@@ -19,7 +19,8 @@ A site for holiday wish lists, for the owner and for others. The owner creates a
 - Other people creating or maintaining lists.
 - Payments.
 - Emails.
-- Filling in gift details automatically from a store link.
+- Filling in gift details other than the picture from a store link.
+- Browser extensions or bookmark buttons.
 
 ## Anti-goals
 
@@ -34,6 +35,10 @@ The site has failed if any of these happen:
 ### Gifts
 
 A gift has a name, whose wish it is (the owner or another person), a quantity wanted, and optionally a store link, price, image link and notes.
+
+### Pictures
+
+The gift form has a "Get picture" button that tries to read the picture from the store link. It works for Steam and some shops, and is not expected to work for Amazon, Walmart or Best Buy, which block automated requests. When it fails, the form tells the owner to paste the picture's address instead. There is one store link per gift.
 
 ### Lists
 
@@ -71,6 +76,8 @@ For gifts that are another person's wishes, the admin area shows how many have b
 ## Look and feel
 
 The site lives on its own subdomain, `wishlist.terrorskull.com`, separate from the main site. It uses the colors and fonts of terrorskull.com with a plain "Wishlist" header, without the Terrorskull logo or name. Design for phones first, for both list pages and the admin area.
+
+The list page uses compact checklist rows (picture, name, price, store link, button) with a bar for each one wanted, filled as they are bought. See layout B, with the bars from layout A, in `docs/mockups/layouts.html`. Details can be adjusted later.
 
 | Use | Value |
 |---|---|

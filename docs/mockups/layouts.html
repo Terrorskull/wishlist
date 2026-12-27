@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wishlist layout choices</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#090909;--card:#1a1a1a;--raised:#222;--border:#2d2d2d;--accent:#c00;--hover:#a80000;--red:#ff2020;--text:#dedede;--muted:#888;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:var(--text);font:400 15px/1.5 Inter,system-ui,sans-serif;padding:24px}
+h1,h2,h3,button{font-family:Rajdhani,sans-serif;color:#fff}
+.intro{max-width:70ch;margin:0 auto 24px}
+.row{display:flex;gap:32px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.choice{width:375px;max-width:100%}
+.choice>h2{font-size:1.4rem}
+.choice>p{color:var(--muted);min-height:4.5em;margin-bottom:8px}
+.phone{background:var(--bg);border:1px solid var(--border);border-radius:28px;height:700px;overflow-y:auto;padding-bottom:24px}
+.bar{position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:1px solid var(--accent);box-shadow:0 0 24px #cc000030;padding:12px 16px;font:700 1.15rem Rajdhani,sans-serif;color:#fff}
+.title{padding:18px 16px 12px;font-size:1.6rem;line-height:1.15}
+button{background:var(--accent);border:1px solid var(--accent);border-radius:6px;min-height:44px;padding:0 16px;font-size:1rem;font-weight:700;cursor:pointer}
+button:hover{background:var(--hover)}
+button.undo{background:none;border-color:var(--border);color:var(--text)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.meta{color:var(--muted);font-size:.85rem}
+.mine{color:var(--red);font-weight:600;font-size:.85rem}
+.done{opacity:.55}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.store{display:inline-block;color:var(--red);font-weight:600;font-size:.9rem;padding:8px 0;text-underline-offset:3px}
+.store:focus-visible{outline:3px solid #fff}
+.pic{background:linear-gradient(140deg,#2a2a2a,#161616);display:flex;align-items:center;justify-content:center;font-size:2rem;flex-shrink:0}
+h3{font-size:1.15rem;line-height:1.2}
+
+/* A: gift tags */
+.tag{margin:0 16px 14px;background:var(--card);border:1px solid var(--border);clip-path:polygon(22px 0,100% 0,100% 100%,22px 100%,0 calc(100% - 22px),0 22px);padding:14px 14px 14px 34px;position:relative}
+.tag::before{content:"";position:absolute;left:11px;top:calc(50% - 6px);width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--accent)}
+.tag .top{display:flex;gap:12px;justify-content:space-between}
+.tag .pic{width:64px;height:64px;border-radius:6px}
+.pips{display:flex;gap:5px;margin:10px 0 4px;align-items:center}
+.pip{width:18px;height:8px;border:1px solid var(--accent);border-radius:2px}
+.pip.on{background:var(--accent)}
+.tag .actions{margin-top:10px}
+
+/* B: checklist */
+.item{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);align-items:center}
+.item .pic{width:48px;height:48px;border-radius:4px;font-size:1.4rem}
+.item .body{flex:1;min-width:0}
+.item .side{display:flex;flex-direction:column;gap:6px}
+.item .side button{padding:0 10px;min-width:84px}
+.item.done h3{text-decoration:line-through}
+
+/* C: photo grid */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 12px}
+.tile{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.tile .pic{aspect-ratio:1;font-size:3.5rem}
+.tile .body{padding:10px;display:flex;flex-direction:column;gap:6px;flex:1}
+.tile .actions{margin-top:auto}
+.tile button{width:100%;padding:0 8px}
+</style>
+</head>
+<body>
+<p class="intro">Three layouts for the page a recipient opens. The buttons work, so try buying and undoing. Pick one, or mix parts (for example, B's rows with A's count bars). The gifts, pictures and store links are placeholders. The desk lamp has no link, to show how that looks.</p>
+<div class="row">
+  <section class="choice"><h2>A. Gift tags</h2><p>Each gift is a tag. The bars show how many are wanted and how many are taken at a glance.</p><div class="phone" data-layout="a"></div></section>
+  <section class="choice"><h2>B. Checklist</h2><p>Compact rows. The most gifts per screen, and bought ones get crossed off.</p><div class="phone" data-layout="b"></div></section>
+  <section class="choice"><h2>C. Photo grid</h2><p>Big pictures, two across. Best when every gift has an image.</p><div class="phone" data-layout="c"></div></section>
+</div>
+<script>
+const gifts = [
+  {name:"Wool hiking socks", url:"https://example.com/socks", icon:"🧦", price:"$14", wanted:3, others:1, mine:0},
+  {name:"Cast iron skillet", url:"https://example.com/skillet", icon:"🍳", price:"$35", wanted:1, others:0, mine:0, note:"10 inch, please"},
+  {name:"Mystery novel box set", url:"https://example.com/books", icon:"📚", price:"$42", wanted:1, others:0, mine:1},
+  {name:"Desk lamp", icon:"💡", price:"$28", wanted:1, others:1, mine:0},
+  {name:"Board game", url:"https://example.com/game", icon:"🎲", price:"$30", removed:true, mine:1}
+];
+const left = g => Math.max(0, g.wanted - g.others - g.mine);
+const count = g => g.removed ? "" : left(g) === 0 ? "All bought" : g.wanted > 1 ? `${g.wanted} wanted, ${left(g)} left` : "1 wanted";
+const mine = g => !g.mine ? "" : g.removed ? "You bought this" : `You bought ${g.mine}`;
+const done = g => !g.removed && left(g) === 0 && !g.mine;
+const buttons = (g, i, buyText) =>
+  (!g.removed && left(g) ? `<button data-i="${i}" data-d="1">${buyText}</button>` : "") +
+  (g.mine ? `<button class="undo" data-i="${i}" data-d="-1">Undo</button>` : "");
+const store = g => g.url ? `<a class="store" href="${g.url}" target="_blank" rel="noopener noreferrer">View at store</a>` : "";
+const info = g => `<p class="meta">${g.price}${g.note ? ". " + g.note : ""}</p>${store(g)}`;
+const layouts = {
+  a: () => gifts.map((g,i) => `<article class="tag ${done(g)?"done":""}">
+      <div class="top"><div><h3>${g.name}</h3>${info(g)}</div><div class="pic">${g.icon}</div></div>
+      ${g.removed ? "" : `<div class="pips">${Array.from({length:g.wanted},(_,n)=>`<span class="pip ${n < g.wanted-left(g) ? "on":""}"></span>`).join("")}<span class="meta">${count(g)}</span></div>`}
+      <p class="mine">${mine(g)}</p><div class="actions">${buttons(g,i,"I bought one")}</div></article>`).join(""),
+  b: () => gifts.map((g,i) => `<article class="item ${done(g)?"done":""}"><div class="pic">${g.icon}</div>
+      <div class="body"><h3>${g.name}</h3>${info(g)}<p class="meta">${count(g)}</p><p class="mine">${mine(g)}</p></div>
+      <div class="side">${buttons(g,i,"Bought")}</div></article>`).join(""),
+  c: () => `<div class="grid">${gifts.map((g,i) => `<article class="tile ${done(g)?"done":""}"><div class="pic">${g.icon}</div>
+      <div class="body"><h3>${g.name}</h3>${info(g)}<p class="meta">${count(g)}</p><p class="mine">${mine(g)}</p>
+      <div class="actions">${buttons(g,i,"I bought one")}</div></div></article>`).join("")}</div>`
+};
+const draw = () => document.querySelectorAll(".phone").forEach(p => {
+  const y = p.scrollTop;
+  p.innerHTML = `<header class="bar">Wishlist</header><h1 class="title">Christmas 2027, for Grandma</h1>` + layouts[p.dataset.layout]();
+  p.scrollTop = y;
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("button[data-i]");
+  if (b) { gifts[b.dataset.i].mine += Number(b.dataset.d); draw(); }
+});
+draw();
+</script>
+</body>
+</html>
