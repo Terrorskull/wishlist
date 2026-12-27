@@ -1,0 +1,17 @@
+import { createContext } from 'react'
+import { ApiError, NOT_SAVED } from '../api'
+
+type Session = {
+  /** The login ran out: the screens stay as they are, hidden, until the admin logs in again. */
+  expired: boolean
+  /** True when the error means the login ran out, and the login form is now showing. */
+  loggedOut: (error: unknown) => boolean
+}
+
+export const SessionContext = createContext<Session>({ expired: false, loggedOut: () => false })
+
+/** What to say after a save failed. Only a refusal (422, 404) is sure to have changed nothing. */
+export function saveError(error: unknown): string {
+  if (error instanceof ApiError && (error.status === 422 || error.status === 404)) return error.message
+  return NOT_SAVED
+}

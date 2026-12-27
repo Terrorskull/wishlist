@@ -1,0 +1,12 @@
+{
+    "description": "Development-only test tooling. api/ runs without vendor/.",
+    "require-dev": {
+        "phpunit/phpunit": "^12"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\Api\\": "tests/api/",
+            "Tests\\Api\\Support\\": "tests/api/support/"
+        }
+    }
+}

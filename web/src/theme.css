@@ -1,0 +1,594 @@
+:root {
+  --bg: #090909;
+  --card: #1a1a1a;
+  --raised: #222;
+  --border: #2d2d2d;
+  --accent: #c00;
+  --accent-hover: #a80000;
+  --red-text: #ff2020;
+  --text: #dedede;
+  --muted: #888;
+  /* Priority, 5 to 1. */
+  --priority-5: #ff4d4d;
+  --priority-4: #ff9f1c;
+  --priority-3: #51cf66;
+  --priority-2: #4dabf7;
+  --priority-1: #9aa0a6;
+  /* Spacing. */
+  --space-xs: 6px;
+  --space-s: 12px;
+  --space-m: 20px;
+  --space-l: 32px;
+  /* Room at the sides of the screen. */
+  --gutter: 20px;
+  --page-width: 720px;
+  color-scheme: dark;
+}
+
+@media (min-width: 700px) {
+  :root {
+    --gutter: 32px;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 400 15px/1.5 Inter, system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+button {
+  font-family: Rajdhani, system-ui, sans-serif;
+  color: #fff;
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  border-bottom: 1px solid var(--accent);
+  box-shadow: 0 0 24px #cc000030;
+  /* The wording lines up with the page below on wide screens. */
+  padding: var(--space-s) max(var(--gutter), (100% - var(--page-width)) / 2 + var(--gutter));
+  font: 700 1.15rem Rajdhani, system-ui, sans-serif;
+  color: #fff;
+}
+
+.page {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding-bottom: var(--space-l);
+}
+
+.title {
+  padding: var(--space-l) var(--gutter) var(--space-m);
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+
+/* The title's own space is already above what follows it. */
+.title + .row,
+.title + .form {
+  padding-top: 0;
+}
+
+button {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  min-height: 44px;
+  padding: 0 var(--space-m);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--accent-hover);
+}
+
+button.undo {
+  background: none;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+button.undo:hover {
+  background: var(--raised);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.notice {
+  margin: 0 var(--gutter) var(--space-m);
+  padding: var(--space-m);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.notice button {
+  margin-top: var(--space-s);
+}
+
+.toast {
+  position: sticky;
+  bottom: var(--space-m);
+  z-index: 2;
+  margin: 0 var(--gutter);
+}
+
+.toast .notice {
+  margin: 0;
+}
+
+.toast p {
+  padding: var(--space-s);
+  background: var(--raised);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+}
+
+/* The empty status region stays for screen readers, without showing a box. */
+.toast p:empty {
+  padding: 0;
+  border: 0;
+}
+
+.toast .notice p {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.item {
+  display: flex;
+  gap: var(--space-s);
+  align-items: center;
+  padding: var(--space-m) var(--gutter);
+  border-bottom: 1px solid var(--border);
+}
+
+.item h2 {
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+
+.pic {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: linear-gradient(140deg, #2a2a2a, #161616);
+  font-size: 1.4rem;
+}
+
+button.thumb {
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The whole screen, so a tap anywhere around the picture lands on it. */
+.viewer {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  padding: var(--space-m);
+  border: 0;
+  background: none;
+  overscroll-behavior: contain;
+}
+
+.viewer[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-s);
+}
+
+.viewer::backdrop {
+  background: #000000e6;
+}
+
+.viewer button {
+  align-self: flex-end;
+  flex-shrink: 0;
+  background: var(--card);
+}
+
+/* What is left of the screen after the padding, the button and the gap. */
+.viewer img {
+  max-width: 100%;
+  max-height: calc(100% - 44px - var(--space-s));
+  margin-block: auto;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+/* One width for every row, so the columns line up down the list. */
+.side {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--space-xs);
+  width: 104px;
+  text-align: center;
+}
+
+.side button {
+  padding: 0 var(--space-s);
+}
+
+@media (min-width: 700px) {
+  .side {
+    width: 120px;
+  }
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.notes {
+  white-space: pre-line;
+}
+
+.store {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--red-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-s);
+}
+
+.pips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.pip {
+  width: 18px;
+  height: 8px;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+}
+
+.pip.on {
+  background: var(--accent);
+}
+
+.mine {
+  color: var(--red-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* A gift is a card, edged and labelled in its priority color. The written label
+   stays, so the color is never the only signal. */
+.gift {
+  --priority: #4a4a4a;
+  margin: 0 var(--space-s) var(--space-s);
+  padding: var(--space-s);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--priority);
+  border-radius: 8px;
+}
+
+@media (min-width: 700px) {
+  .gift {
+    margin-inline: var(--gutter);
+    padding: var(--space-m);
+  }
+}
+
+.gift[data-priority='5'] {
+  --priority: var(--priority-5);
+}
+
+.gift[data-priority='4'] {
+  --priority: var(--priority-4);
+}
+
+.gift[data-priority='3'] {
+  --priority: var(--priority-3);
+}
+
+.gift[data-priority='2'] {
+  --priority: var(--priority-2);
+}
+
+.gift[data-priority='1'] {
+  --priority: var(--priority-1);
+}
+
+.priority {
+  width: fit-content;
+  padding: 2px var(--space-xs);
+  border: 1px solid var(--priority);
+  border-radius: 10px;
+  color: var(--priority);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.side .priority {
+  width: auto;
+  padding-inline: 2px;
+}
+
+.row .priority {
+  margin-block: 2px;
+}
+
+/* The usual button border is too faint on a card. */
+.gift button.undo {
+  border-color: #444;
+}
+
+/* Dimmed by parts rather than as a whole, so the words stay readable. */
+.item.done {
+  background: #111;
+  border-left-color: color-mix(in srgb, var(--priority) 45%, #111);
+}
+
+.item.done h2 {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.item.done .pic,
+.item.done .pips {
+  opacity: 0.4;
+}
+
+/* Admin */
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  padding: var(--space-s) var(--gutter);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-xs);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.nav a.active {
+  color: var(--red-text);
+}
+
+.nav button {
+  margin-left: auto;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+  padding: var(--space-m) var(--gutter) var(--space-l);
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+/* Sets a form apart from the list that follows it. */
+.form:has(+ .row),
+.form:has(+ section) {
+  border-bottom: 1px solid var(--border);
+}
+
+/* 16px keeps phones from zooming in on focus. */
+input,
+select,
+textarea,
+.paste {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-s);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.paste {
+  border-style: dashed;
+  caret-color: transparent;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.paste:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.preview {
+  align-self: flex-start;
+  max-width: 100%;
+  max-height: 240px;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-s);
+  padding: 0 var(--gutter) var(--space-s);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  min-height: 44px;
+}
+
+.check input {
+  width: 22px;
+  min-height: 22px;
+  accent-color: var(--accent);
+}
+
+.row {
+  padding: var(--space-m) var(--gutter);
+  border-bottom: 1px solid var(--border);
+}
+
+.row h2 {
+  font-size: 1.15rem;
+  margin-bottom: var(--space-xs);
+}
+
+.person {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-m);
+}
+
+/* A long gift name wraps; the button beside it does not. */
+.person button {
+  flex-shrink: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+  margin-top: var(--space-m);
+}
+
+/* One row for a list's buttons: the copy button joins it, and its message gets a line of its own below. */
+.toolbar .copy {
+  display: contents;
+}
+
+.toolbar .copy p {
+  order: 1;
+  flex-basis: 100%;
+}
+
+/* The form's own gap is already above its buttons. */
+.form .actions {
+  margin-top: 0;
+}
+
+.section {
+  padding: var(--space-l) var(--gutter) var(--space-s);
+  font-size: 1.3rem;
+}
+
+.section-note {
+  padding: 0 var(--gutter) var(--space-s);
+}
+
+.row h3 {
+  font: 700 1.15rem Rajdhani, system-ui, sans-serif;
+  color: #fff;
+}
+
+.title-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: #fff;
+}
+
+.back {
+  padding: var(--space-s) var(--gutter) 0;
+}
+
+.back + .title {
+  padding-top: var(--space-s);
+}
+
+.copy {
+  margin-top: var(--space-s);
+}
+
+.savebar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+.toast .savebar button {
+  margin-top: 0;
+}
+
+/* Buttons that would otherwise stretch the whole width of a desktop form. */
+@media (min-width: 700px) {
+  .form > button {
+    align-self: flex-start;
+    min-width: 160px;
+  }
+}

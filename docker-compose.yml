@@ -1,0 +1,68 @@
+# Local development only. Production is the built files plus api/ on shared hosting.
+
+x-db: &db
+  image: percona:5.7.44
+  command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+  environment:
+    MYSQL_ROOT_PASSWORD: root
+    MYSQL_DATABASE: wishlist
+    MYSQL_USER: wishlist
+    MYSQL_PASSWORD: wishlist
+  healthcheck:
+    # Over TCP, so it fails while the init server (no networking) is loading the schema.
+    test: ["CMD", "mysql", "-h127.0.0.1", "-uwishlist", "-pwishlist", "wishlist", "-e", "SELECT 1 FROM people"]
+    interval: 3s
+    timeout: 5s
+    retries: 40
+
+x-web: &web
+  build: ./docker/php
+  image: wishlist-php
+  volumes:
+    - ./api:/var/www/html/api
+    - .:/srv/app
+
+services:
+  db:
+    <<: *db
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+      - db-data:/var/lib/mysql
+
+  db-test:
+    <<: *db
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    tmpfs:
+      # The image runs as mysql (uid 999), which must be able to write here.
+      - /var/lib/mysql:uid=999,gid=999
+
+  web:
+    <<: *web
+    ports:
+      - "127.0.0.1:8080:80"
+    environment:
+      DB_HOST: db
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-devpassword}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web-test:
+    <<: *web
+    # Also serves the built front end as production does, so run `npm run build` in web/ first.
+    volumes:
+      - ./api:/var/www/html/api
+      - .:/srv/app
+      - ./web/dist/index.html:/var/www/html/index.html:ro
+      - ./web/dist/.htaccess:/var/www/html/.htaccess:ro
+      - ./web/dist/assets:/var/www/html/assets:ro
+    environment:
+      DB_HOST: db-test
+      ADMIN_PASSWORD: testpassword
+    depends_on:
+      db-test:
+        condition: service_healthy
+
+volumes:
+  db-data:

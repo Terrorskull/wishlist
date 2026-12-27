@@ -1,0 +1,476 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import SharedList from './SharedList'
+
+const fetchMock = vi.fn<typeof fetch>()
+
+beforeEach(() => {
+  fetchMock.mockReset()
+  vi.stubGlobal('fetch', fetchMock)
+  // jsdom has the dialog element but cannot open or close it.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  }
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const gift = (over: object = {}) => ({
+  id: 7,
+  name: 'Wool socks',
+  wishedBy: 'Grandma',
+  priority: 3,
+  url: 'https://example.com/socks',
+  priceCents: 1400,
+  imageUrl: null,
+  notes: null,
+  removed: false,
+  wanted: 3,
+  left: 2,
+  mine: 0,
+  ...over,
+})
+
+const removedGift = (over: object = {}) => ({
+  id: 9,
+  name: 'Board game',
+  wishedBy: 'Grandma',
+  priority: 5,
+  url: null,
+  priceCents: null,
+  imageUrl: null,
+  notes: null,
+  removed: true,
+  mine: 1,
+  ...over,
+})
+
+const list = (gifts: object[] = [gift()], over: object = {}) => ({
+  title: 'Christmas 2027, for Grandma',
+  archived: false,
+  gifts,
+  ...over,
+})
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+const show = () =>
+  render(
+    <MemoryRouter initialEntries={['/l/abc123']}>
+      <Routes>
+        <Route path="/l/:token" element={<SharedList />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+
+/** Renders the page with these gifts and waits for it to load. */
+async function showList(gifts?: object[], over?: object) {
+  fetchMock.mockResolvedValueOnce(json(list(gifts, over)))
+  const view = show()
+  await screen.findByRole('heading', { level: 1, name: 'Christmas 2027, for Grandma' })
+  return view
+}
+
+const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
+
+test('loads the list and shows gift details and counts', async () => {
+  await showList([gift({ notes: 'Size 10, please' })])
+
+  expect(fetchMock.mock.calls[0][0]).toBe('/api/list/abc123')
+  expect(fetchMock.mock.calls[0][1]?.method).toBeUndefined()
+  expect(screen.getByText('Wishlist')).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Wool socks' })).toBeTruthy()
+  expect(screen.getByText('$14')).toBeTruthy()
+  expect(screen.getByText('Size 10, please')).toBeTruthy()
+  expect(screen.getByText('3 wanted, 2 left')).toBeTruthy()
+  expect(button('Bought Wool socks')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /^Undo/ })).toBeNull()
+})
+
+test('shows cents only when there are some', async () => {
+  await showList([gift({ priceCents: 1999 })])
+  expect(screen.getByText('$19.99')).toBeTruthy()
+})
+
+test('store links open in a new tab and images send no referrer', async () => {
+  const { container } = await showList([gift({ imageUrl: 'https://img.example.com/a.jpg' })])
+
+  const link = screen.getByRole('link', { name: 'View at store' })
+  expect(link.getAttribute('href')).toBe('https://example.com/socks')
+  expect(link.getAttribute('target')).toBe('_blank')
+  expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+
+  const image = container.querySelector('img')!
+  expect(image.getAttribute('src')).toBe('https://img.example.com/a.jpg')
+  expect(image.getAttribute('referrerpolicy')).toBe('no-referrer')
+
+  fireEvent.error(image)
+  expect(container.querySelector('img')).toBeNull()
+})
+
+test('a gift without a link or picture shows neither', async () => {
+  const { container } = await showList([gift({ url: null, priceCents: null })])
+  expect(screen.queryByRole('link')).toBeNull()
+  expect(container.querySelector('img')).toBeNull()
+})
+
+test('draws one bar per wanted item and fills the taken ones', async () => {
+  const { container } = await showList()
+  expect(container.querySelectorAll('.pip')).toHaveLength(3)
+  expect(container.querySelectorAll('.pip.on')).toHaveLength(1)
+})
+
+test('above 10 wanted shows the text only', async () => {
+  const { container } = await showList([gift({ wanted: 11, left: 4 })])
+  expect(screen.getByText('11 wanted, 4 left')).toBeTruthy()
+  expect(container.querySelectorAll('.pip')).toHaveLength(0)
+})
+
+test('shows "all bought" with no buy button when none are left', async () => {
+  await showList([gift({ left: 0 })])
+  expect(screen.getByText('all bought')).toBeTruthy()
+  expect(screen.queryByRole('button')).toBeNull()
+})
+
+test('shows what you bought and offers undo', async () => {
+  await showList([gift({ mine: 1 })])
+  expect(screen.getByText('You bought 1')).toBeTruthy()
+  expect(button('Undo Wool socks')).toBeTruthy()
+})
+
+test('a removed gift shows "you bought this" and only undo', async () => {
+  const { container } = await showList([removedGift()])
+  expect(screen.getByText('you bought this')).toBeTruthy()
+  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Undo'])
+  expect(container.querySelectorAll('.pip')).toHaveLength(0)
+})
+
+test('an archived list says it is closed and has no buttons', async () => {
+  await showList([gift({ mine: 1 }), removedGift()], { archived: true })
+  expect(screen.getByText('This list is closed')).toBeTruthy()
+  expect(screen.queryByRole('button')).toBeNull()
+})
+
+test('buying posts the new and old counts and shows the result', async () => {
+  await showList([gift({ mine: 1 })])
+  fetchMock.mockResolvedValueOnce(json(list([gift({ mine: 2, left: 1 })])))
+
+  fireEvent.click(button('Bought Wool socks'))
+
+  await screen.findByText('You bought 2')
+  const [url, init] = fetchMock.mock.calls[1]
+  expect(url).toBe('/api/list/abc123/gifts/7')
+  expect(init?.method).toBe('POST')
+  expect(new Headers(init?.headers).get('Content-Type')).toBe('application/json')
+  expect(JSON.parse(init?.body as string)).toEqual({ mine: 2, was: 1 })
+})
+
+test('undo posts one fewer', async () => {
+  await showList([removedGift()])
+  fetchMock.mockResolvedValueOnce(json(list([])))
+
+  fireEvent.click(button('Undo Board game'))
+
+  await waitFor(() => expect(screen.queryByText('Board game')).toBeNull())
+  expect(JSON.parse(fetchMock.mock.calls[1][1]?.body as string)).toEqual({ mine: 0, was: 1 })
+})
+
+test('buttons are disabled while a change is pending', async () => {
+  await showList([gift({ mine: 1 }), gift({ id: 8, name: 'Mug' })])
+  let reply!: (response: Response) => void
+  fetchMock.mockReturnValueOnce(new Promise((resolve) => (reply = resolve)))
+  const socks = within(screen.getByRole('article', { name: 'Wool socks' }))
+  const buy = socks.getByRole<HTMLButtonElement>('button', { name: 'Bought Wool socks' })
+
+  fireEvent.click(buy)
+  fireEvent.click(buy)
+
+  // Every button waits, so replies cannot arrive out of order and undo each other.
+  expect(screen.getAllByRole<HTMLButtonElement>('button').every((b) => b.disabled)).toBe(true)
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+
+  reply(json(list([gift({ mine: 2, left: 1 })])))
+  await screen.findByText('You bought 2')
+  expect(button('Bought Wool socks').disabled).toBe(false)
+})
+
+test('a 409 reloads the list and says someone else updated it', async () => {
+  await showList()
+  fetchMock
+    .mockResolvedValueOnce(json({ error: 'Stale' }, 409))
+    .mockResolvedValueOnce(json(list([gift({ left: 0 })])))
+
+  fireEvent.click(button('Bought Wool socks'))
+
+  await screen.findByText('all bought')
+  expect(screen.getByRole('status').textContent).toBe('Someone else just updated this. Here is the latest.')
+  expect(fetchMock.mock.calls[2][0]).toBe('/api/list/abc123')
+})
+
+test('a 409 because the list was archived shows that it is closed', async () => {
+  await showList()
+  fetchMock
+    .mockResolvedValueOnce(json({ error: 'Closed' }, 409))
+    .mockResolvedValueOnce(json(list([gift()], { archived: true })))
+
+  fireEvent.click(button('Bought Wool socks'))
+
+  await screen.findByText('This list is closed')
+  expect(screen.queryByText(/Someone else/)).toBeNull()
+})
+
+test('an unknown link shows the not-available message', async () => {
+  fetchMock.mockResolvedValueOnce(json({ error: 'Not found' }, 404))
+  show()
+  expect(await screen.findByText('This link is not available')).toBeTruthy()
+})
+
+test('a link turned off while buying shows the not-available message', async () => {
+  await showList()
+  fetchMock
+    .mockResolvedValueOnce(json({ error: 'Not found' }, 404))
+    .mockResolvedValueOnce(json({ error: 'Not found' }, 404))
+
+  fireEvent.click(button('Bought Wool socks'))
+
+  expect(await screen.findByText('This link is not available')).toBeTruthy()
+})
+
+test('a failed load can be retried', async () => {
+  fetchMock.mockRejectedValueOnce(new TypeError('offline'))
+  show()
+  expect((await screen.findByRole('alert')).textContent).toContain('Could not load this list.')
+
+  fetchMock.mockResolvedValueOnce(json(list()))
+  fireEvent.click(button('Try again'))
+
+  expect(await screen.findByRole('heading', { name: 'Wool socks' })).toBeTruthy()
+})
+
+test('a failed change keeps the list and says it was not saved', async () => {
+  await showList()
+  fetchMock
+    .mockResolvedValueOnce(new Response('<html>Server error</html>', { status: 500 }))
+    .mockResolvedValueOnce(json(list([gift({ left: 1 })])))
+
+  fireEvent.click(button('Bought Wool socks'))
+
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'That may not have saved. Check the list before trying again.',
+  )
+  expect(screen.getByText('3 wanted, 1 left')).toBeTruthy()
+  expect(fetchMock.mock.calls[2][0]).toBe('/api/list/abc123')
+  expect(button('Bought Wool socks').disabled).toBe(false)
+})
+
+test('markup in names and notes renders as text', async () => {
+  const { container } = await showList([gift({ name: "Nana's <b>mug</b> 🎄", notes: '<i>blue</i>' })])
+  expect(screen.getByRole('heading', { name: "Nana's <b>mug</b> 🎄" })).toBeTruthy()
+  expect(screen.getByText('<i>blue</i>')).toBeTruthy()
+  expect(container.querySelector('b, i')).toBeNull()
+})
+
+test('a failed reload after a 409 claims nothing and keeps buttons off until a retry works', async () => {
+  await showList([gift({ mine: 1 })])
+  fetchMock
+    .mockResolvedValueOnce(json({ error: 'Stale' }, 409))
+    .mockRejectedValueOnce(new TypeError('offline'))
+
+  fireEvent.click(button('Bought Wool socks'))
+
+  expect((await screen.findByRole('alert')).textContent).toContain('Could not load this list.')
+  expect(screen.queryByText(/Here is the latest/)).toBeNull()
+  expect(button('Bought Wool socks').disabled).toBe(true)
+  expect(button('Undo Wool socks').disabled).toBe(true)
+
+  let reply!: (response: Response) => void
+  fetchMock.mockReturnValueOnce(new Promise((resolve) => (reply = resolve)))
+  fireEvent.click(button('Try again'))
+  expect(button('Bought Wool socks').disabled).toBe(true)
+
+  reply(json(list([gift({ mine: 1, left: 1 })])))
+  await screen.findByText('3 wanted, 1 left')
+  expect(button('Bought Wool socks').disabled).toBe(false)
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('messages come after the gifts, so they never cover the last one', async () => {
+  const { container } = await showList()
+  const last = container.querySelector('article')!
+  const toast = container.querySelector('.toast')!
+  expect(last.compareDocumentPosition(toast) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+test('the status region is there before it has anything to say', async () => {
+  await showList()
+  const status = screen.getByRole('status')
+  expect(status.textContent).toBe('')
+  fetchMock
+    .mockResolvedValueOnce(json({ error: 'Stale' }, 409))
+    .mockResolvedValueOnce(json(list()))
+
+  fireEvent.click(button('Bought Wool socks'))
+
+  await waitFor(() => expect(status.textContent).toMatch(/Here is the latest/))
+  expect(screen.getByRole('status')).toBe(status)
+})
+
+test('requests give up after 15 seconds', async () => {
+  const timeout = vi.spyOn(AbortSignal, 'timeout')
+  await showList()
+  fetchMock.mockResolvedValueOnce(json(list()))
+  fireEvent.click(button('Bought Wool socks'))
+  await waitFor(() => expect(button('Bought Wool socks').disabled).toBe(false))
+
+  expect(timeout.mock.calls).toEqual([[15000], [15000]])
+  expect(fetchMock.mock.calls.map(([, init]) => init?.signal)).toEqual(timeout.mock.results.map((r) => r.value))
+  timeout.mockRestore()
+})
+
+test('"Try again" shows that it is loading and cannot be tapped twice', async () => {
+  fetchMock.mockRejectedValueOnce(new TypeError('offline'))
+  show()
+  await screen.findByRole('alert')
+  let reply!: (response: Response) => void
+  fetchMock.mockReturnValueOnce(new Promise((resolve) => (reply = resolve)))
+
+  fireEvent.click(button('Try again'))
+  expect(button('Loading...').disabled).toBe(true)
+  fireEvent.click(button('Loading...'))
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+
+  reply(json({ error: 'Down' }, 500))
+  await screen.findByRole('button', { name: 'Try again' })
+  expect(button('Try again').disabled).toBe(false)
+})
+
+test('each gift says its priority, except one that was removed', async () => {
+  await showList([gift({ priority: 5 }), removedGift()])
+
+  expect(screen.getByText('Highest priority')).toBeTruthy()
+  expect(screen.getByRole('article', { name: 'Board game' }).textContent).not.toMatch(/priority/i)
+})
+
+test('does not say whose wish it is when every gift is for one person', async () => {
+  await showList([gift(), removedGift()])
+
+  expect(screen.queryByText(/Wished by/)).toBeNull()
+})
+
+test('says whose wish each gift is when they differ', async () => {
+  await showList([gift(), gift({ id: 8, name: 'Mug', wishedBy: 'Grandpa' })])
+
+  expect(screen.getByText('Wished by Grandma')).toBeTruthy()
+  expect(screen.getByText('Wished by Grandpa')).toBeTruthy()
+})
+
+test('a removed gift for someone else counts too', async () => {
+  await showList([gift(), removedGift({ wishedBy: 'Grandpa' })])
+
+  expect(screen.getByText('Wished by Grandma')).toBeTruthy()
+  expect(screen.getByText('Wished by Grandpa')).toBeTruthy()
+})
+
+test('priority sits above the buttons and the price below them', async () => {
+  await showList([gift({ mine: 1 })])
+
+  const column = screen.getByText('Medium priority').parentElement!
+  expect([...column.children].map((c) => c.textContent)).toEqual(['Medium priority', 'Bought', 'Undo', '$14'])
+})
+
+test('a row with no button still shows priority and price', async () => {
+  await showList([gift({ left: 0 })])
+
+  const column = screen.getByText('Medium priority').parentElement!
+  expect([...column.children].map((c) => c.textContent)).toEqual(['Medium priority', '$14'])
+})
+
+const picture = 'https://img.example.com/a.jpg'
+const thumbnail = () => button('View larger picture of Wool socks')
+
+async function openPicture(over: object = {}) {
+  await showList([gift({ imageUrl: picture, ...over })])
+  thumbnail().focus()
+  fireEvent.click(thumbnail())
+  return screen.getByRole<HTMLDialogElement>('dialog', { name: 'Picture of Wool socks' })
+}
+
+test('the thumbnail opens the full picture in a modal', async () => {
+  const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal')
+  const dialog = await openPicture()
+
+  expect(showModal).toHaveBeenCalledOnce()
+  const image = dialog.querySelector('img')!
+  expect(image.getAttribute('src')).toBe(picture)
+  expect(image.getAttribute('referrerpolicy')).toBe('no-referrer')
+  expect(within(dialog).getByRole('button', { name: 'Close' })).toBeTruthy()
+})
+
+test.each([
+  ['the Close button', (d: HTMLDialogElement) => fireEvent.click(within(d).getByRole('button', { name: 'Close' }))],
+  ['a tap outside the picture', (d: HTMLDialogElement) => fireEvent.click(d)],
+  // What the browser does on Escape.
+  ['Escape', (d: HTMLDialogElement) => act(() => d.close())],
+])('%s closes the picture and returns to the thumbnail', async (_, dismiss) => {
+  const dialog = await openPicture()
+  ;(document.activeElement as HTMLElement).blur()
+
+  dismiss(dialog)
+
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(document.activeElement).toBe(thumbnail())
+})
+
+test('a tap on the picture itself keeps it open', async () => {
+  const dialog = await openPicture()
+  fireEvent.click(dialog.querySelector('img')!)
+  expect(screen.getByRole('dialog')).toBeTruthy()
+})
+
+test('the page behind does not scroll while the picture is open', async () => {
+  const dialog = await openPicture()
+  expect(document.documentElement.style.overflow).toBe('hidden')
+
+  fireEvent.click(dialog)
+  expect(document.documentElement.style.overflow).toBe('')
+})
+
+test('the picture is outside the row, so a finished row does not dim it', async () => {
+  const dialog = await openPicture({ left: 0 })
+  expect(dialog.closest('article')).toBeNull()
+})
+
+test('a broken picture leaves nothing to tap', async () => {
+  const { container } = await showList([gift({ imageUrl: picture })])
+  fireEvent.error(container.querySelector('img')!)
+  expect(screen.queryByRole('button', { name: /larger picture/ })).toBeNull()
+})
+
+test('a picture that fails when enlarged closes the modal', async () => {
+  const dialog = await openPicture()
+
+  fireEvent.error(dialog.querySelector('img')!)
+
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('button', { name: /larger picture/ })).toBeNull()
+  expect(document.documentElement.style.overflow).toBe('')
+})
+
+test('each card carries its priority for coloring, except a removed gift', async () => {
+  await showList([gift({ priority: 5 }), removedGift()])
+
+  expect(screen.getByRole('article', { name: 'Wool socks' }).dataset.priority).toBe('5')
+  expect(screen.getByText('Highest priority').className).toBe('priority')
+  const removed = screen.getByRole('article', { name: 'Board game' })
+  expect(removed.classList.contains('gift')).toBe(true)
+  expect(removed.dataset.priority).toBeUndefined()
+})

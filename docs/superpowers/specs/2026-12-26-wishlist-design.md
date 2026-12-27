@@ -34,15 +34,29 @@ The site has failed if any of these happen:
 
 ### Gifts
 
-A gift has a name, whose wish it is (the owner or another person), a quantity wanted, and optionally a store link, price, image link and notes.
+A gift has a name, whose wish it is (the owner or another person), a quantity wanted, a priority, and optionally a store link, price, image link and notes.
+
+Whose wish a gift is cannot be changed after it is created, as moving it from the owner to someone else would reveal purchases. Remove it and create it again instead.
+
+### Priority
+
+A gift's priority is Highest, High, Medium (the default), Low or Lowest, as on an Amazon wish list. It belongs to the gift, so it is the same on every list, and a duplicate keeps it.
+
+Changing a gift's priority later does not change a list's saved order, so on a list saved before the change a raised gift moves to the bottom of its new group and a lowered one to the top.
+
+Wherever gifts are listed, higher priority comes first. Buying never changes the order. Recipients see each gift's priority, except on a gift that is no longer offered, which stays after the others.
 
 ### Pictures
 
 The gift form has a "Get picture" button that tries to read the picture from the store link. It works for Steam and some shops, and is not expected to work for Amazon, Walmart or Best Buy, which block automated requests. When it fails, the form tells the owner to paste the picture's address instead. There is one store link per gift.
 
+A direct picture address is the normal route. As a fallback, for when a store blocks direct linking, the owner can copy the picture itself and paste it into the gift form. The site keeps its own copy (re-encoded and shrunk, under a hard-to-guess name). The browser turns a pasted picture upright and shrinks it before sending it. There is no file upload button. Saved copies are not deleted automatically.
+
 ### Lists
 
 A list has a title (for example "Christmas 2027, for Grandma"), a recipient, a chosen set of gifts and a private link. A list can be archived, and its link can be replaced or turned off. The title is the only way holidays are organized: there is no separate grouping by occasion.
+
+The chosen gifts can be reordered among those of the same priority, and the recipient sees them highest priority first, then in that order. Recipients see whose wish each gift is, unless every gift on their page (including a removed one they bought) is for the same person. The admin area offers a "Copy link" button, not a clickable link, to avoid opening a list by accident. An archived list is read-only for its recipient: no buying or undoing. Taking a gift off one list behaves like removing it, for that list only.
 
 ### Buying
 
@@ -71,13 +85,14 @@ For gifts that are another person's wishes, the admin area shows how many have b
 ### Security
 
 - The admin area is protected by one password, stored hashed.
+- Login locks for 15 minutes after 5 failures from one address.
 - Private list pages are hidden from search engines and do not pass the link on to store sites.
 
 ## Look and feel
 
 The site lives on its own subdomain, `wishlist.terrorskull.com`, separate from the main site. It uses the colors and fonts of terrorskull.com with a plain "Wishlist" header, without the Terrorskull logo or name. Design for phones first, for both list pages and the admin area.
 
-The list page uses compact checklist rows (picture, name, price, store link, button) with a bar for each one wanted, filled as they are bought. See layout B, with the bars from layout A, in `docs/mockups/layouts.html`. Details can be adjusted later.
+The list page uses compact checklist rows (picture, name, price, store link, button) with a bar for each one wanted, filled as they are bought. See layout B, with the bars from layout A, in `docs/mockups/layouts.html`. Details can be adjusted later. Each row has the priority above its buttons and the price below them, in a column on the right. Each gift is a card with a gap between cards, on the list page and in the admin area, with a left edge and a bordered priority label in its priority color (Highest `#ff4d4d`, High `#ff9f1c`, Medium `#51cf66`, Low `#4dabf7`, Lowest `#9aa0a6`). A removed gift on the list page shows no priority and has a neutral edge, and an all bought card is darker, with its name, picture and bars dimmed. Tapping a picture opens the whole of it over a dark backdrop, closed with its Close button, Escape, or a tap outside the picture.
 
 | Use | Value |
 |---|---|
@@ -108,6 +123,7 @@ The first was chosen because it keeps React and runs on the plan already in plac
 - Bluehost shared hosting: PHP and MySQL, no Go or Node at runtime.
 - React (Vite, TypeScript) built to static files, with a plain PHP JSON API using PDO.
 - Local development uses containers (see below).
+- A push to `main` deploys to Bluehost from GitHub Actions, after the tests pass. It never runs database changes, never touches `config.php` or the pasted pictures, and does nothing unless `config.php` is already on the server.
 
 ## Local development
 
@@ -120,4 +136,4 @@ The first was chosen because it keeps React and runs on the plan already in plac
 
 ## Left to the implementation plan
 
-Database tables, API routes, folder layout, visual design, test tools and how files are uploaded to Bluehost.
+Database tables, API routes, folder layout, visual design and test tools.

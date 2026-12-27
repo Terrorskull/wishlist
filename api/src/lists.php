@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+// Admin handlers for lists. Nothing here reads purchases: gift JSON comes from present_admin_gift().
+
+/** List rows as present_list() takes them. Add WHERE and ORDER BY. */
+const LIST_SELECT = 'SELECT l.*, p.name AS person_name
+    FROM lists l JOIN people p ON p.id = l.person_id';
+
+function present_list(array $list): array
+{
+    return [
+        'id' => $list['id'],
+        'title' => $list['title'],
+        'personId' => $list['person_id'],
+        'personName' => $list['person_name'],
+        'token' => $list['token'],
+        'archived' => $list['archived_at'] !== null,
+    ];
+}
+
+/** The list with the id from the path, or 404. */
+function find_list(string $id): array
+{
+    $select = db()->prepare(LIST_SELECT . ' WHERE l.id = ?');
+    $select->execute([path_id($id)]);
+
+    return $select->fetch() ?: fail(404, 'Not found');
+}
+
+/** The secret in a list's private link. */
+function new_token(): string
+{
+    return bin2hex(random_bytes(16));
+}
+
+/** The list with its gifts, highest priority first, then in the chosen order. Removed gifts are left out. */
+function list_detail(string $id): array
+{
+    $list = find_list($id);
+    $select = db()->prepare(
+        ADMIN_GIFT_SELECT . ' JOIN list_gifts lg ON lg.gift_id = g.id
+         WHERE lg.list_id = ? AND g.removed_at IS NULL
+         ORDER BY g.priority DESC, lg.position, g.id',
+    );
+    $select->execute([$list['id']]);
+
+    return present_list($list) + ['gifts' => array_map(present_admin_gift(...), $select->fetchAll())];
+}
+
+function list_lists(): never
+{
+    require_admin();
+    $lists = db()->query(LIST_SELECT . ' ORDER BY l.id')->fetchAll();
+    respond(array_map(present_list(...), $lists));
+}
+
+function show_list(string $id): never
+{
+    require_admin();
+    respond(list_detail($id));
+}
+
+function create_list(): never
+{
+    require_admin();
+    $input = body();
+    $title = require_text($input, 'title', 200);
+    $personId = require_person_id($input);
+
+    db()->prepare('INSERT INTO lists (title, person_id, token) VALUES (?, ?, ?)')
+        ->execute([$title, $personId, new_token()]);
+    respond(present_list(find_list(db()->lastInsertId())), 201);
+}
+
+function update_list(string $id): never
+{
+    require_admin();
+    $listId = find_list($id)['id'];
+    $input = body();
+    $title = require_text($input, 'title', 200);
+    $personId = require_person_id($input);
+
+    db()->prepare('UPDATE lists SET title = ?, person_id = ? WHERE id = ?')->execute([$title, $personId, $listId]);
+    respond(present_list(find_list($id)));
+}
+
+/**
+ * Replaces the list's gifts, in the order given. Purchases are kept in their own table,
+ * so they are neither read nor touched here.
+ */
+function set_list_gifts(string $id): never
+{
+    require_admin();
+    $listId = find_list($id)['id'];
+
+    $giftIds = body()['giftIds'] ?? null;
+    if (!is_array($giftIds) || !array_is_list($giftIds)) {
+        fail(422, 'giftIds must be a list of gift ids');
+    }
+    $active = db()->prepare('SELECT 1 FROM gifts WHERE id = ? AND removed_at IS NULL');
+    $seen = [];
+    foreach ($giftIds as $giftId) {
+        if (!is_int($giftId) || isset($seen[$giftId])) {
+            fail(422, 'giftIds must be different gift ids');
+        }
+        $seen[$giftId] = true;
+        $active->execute([$giftId]);
+        if ($active->fetchColumn() === false) {
+            fail(422, 'giftIds must be existing gifts that are not removed');
+        }
+    }
+
+    db()->beginTransaction();
+    db()->prepare('DELETE FROM list_gifts WHERE list_id = ?')->execute([$listId]);
+    $insert = db()->prepare('INSERT INTO list_gifts (list_id, gift_id, position) VALUES (?, ?, ?)');
+    foreach ($giftIds as $position => $giftId) {
+        $insert->execute([$listId, $giftId, $position]);
+    }
+    db()->commit();
+
+    respond(list_detail($id));
+}
+
+function archive_list(string $id): never
+{
+    require_admin();
+    $listId = find_list($id)['id'];
+    $archived = body()['archived'] ?? null;
+    if (!is_bool($archived)) {
+        fail(422, 'archived must be true or false');
+    }
+
+    $value = $archived ? 'COALESCE(archived_at, UTC_TIMESTAMP())' : 'NULL';
+    db()->prepare("UPDATE lists SET archived_at = $value WHERE id = ?")->execute([$listId]);
+    respond(present_list(find_list($id)));
+}
+
+/** "replace" gives the list a new private link and "off" leaves it with none. */
+function change_list_link(string $id): never
+{
+    require_admin();
+    $listId = find_list($id)['id'];
+    $token = match (body()['action'] ?? null) {
+        'replace' => new_token(),
+        'off' => null,
+        default => fail(422, 'action must be replace or off'),
+    };
+
+    db()->prepare('UPDATE lists SET token = ? WHERE id = ?')->execute([$token, $listId]);
+    respond(present_list(find_list($id)));
+}

@@ -1,0 +1,158 @@
+name: Deploy to Bluehost
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: list what would change, change nothing'
+        type: boolean
+        default: true
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # The build comes first: the web-test container serves web/dist.
+      - name: Test and build the web app
+        working-directory: web
+        run: |
+          npm ci
+          npm test -- --run
+          npm run build
+
+      - name: Start the containers
+        run: |
+          cp api/config.example.php api/config.php
+          # Apache runs as user 33 and must be able to save pictures.
+          mkdir -p api/uploads
+          sudo chown 33:33 api/uploads
+          docker compose up -d --build --wait web-test
+
+      - name: Run the PHP tests
+        run: |
+          docker compose exec -T -w /srv/app web-test composer install --no-interaction --prefer-dist
+          docker compose exec -T -w /srv/app web-test vendor/bin/phpunit
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      # Only the exact value "false" deploys for real.
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build the web app
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      # Everything the server should hold, apart from the files it keeps for itself.
+      - name: Stage the files
+        run: |
+          mkdir -p stage/api
+          cp -a web/dist/. stage/
+          rsync -a --exclude='/config.php' --exclude='/config.example.php' --exclude='/uploads/' api/ stage/api/
+          test -f stage/index.html
+          test -f stage/.htaccess
+          test -f stage/api/index.php
+
+      - name: Set up SSH and check the target folder
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          host=$(printf '%s' "$SSH_HOST" | tr -d '\r\n')
+          user=$(printf '%s' "$SSH_USER" | tr -d '\r\n')
+          port=$(printf '%s' "$SSH_PORT" | tr -d '\r\n')
+          port=${port:-22}
+          path=$(printf '%s' "$DEPLOY_PATH" | tr -d '\r\n')
+          while [ "${path%/}" != "$path" ]; do path=${path%/}; done
+
+          [ -n "$host" ] && [ -n "$user" ] || fail 'SSH_HOST or SSH_USER is empty.'
+          [ -n "$path" ] || fail 'DEPLOY_PATH is empty (or is /).'
+          # Only these characters, so the path needs no escaping on the server.
+          [[ $path =~ ^/[A-Za-z0-9._/-]+$ ]] || fail 'DEPLOY_PATH must be an absolute path of letters, digits, dots, dashes, underscores and slashes.'
+          [[ "$path/" != */../* ]] || fail 'DEPLOY_PATH must not contain "..".'
+          [[ $path =~ ^/home[0-9]*/[^/]+/[^/]+ ]] || fail 'DEPLOY_PATH must be a folder inside the home directory, such as /home1/name/folder.'
+          [[ "$path/" != */./* && "$path" != *//* ]] || fail 'DEPLOY_PATH must not contain "." or empty parts.'
+          [[ ${path##*/} != public_html ]] || fail 'DEPLOY_PATH must not be public_html, which holds the main site.'
+
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key)
+          ssh-keyscan -p "$port" "$host" >> ~/.ssh/known_hosts 2>/dev/null || fail 'Could not reach the server. Check SSH_HOST and SSH_PORT.'
+          cat > ~/.ssh/config <<EOF
+          Host bluehost
+            HostName $host
+            User $user
+            Port $port
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            BatchMode yes
+          EOF
+
+          # A wrong DEPLOY_PATH would let --delete wipe another site, so the folder
+          # must already hold this site's config file, written there by hand. Other sites
+          # have an api/config.php too, so look for a setting of ours. Nothing is printed.
+          # The path is meant to expand here; it was checked above.
+          status=0
+          # shellcheck disable=SC2029
+          ssh bluehost "grep -qs admin_password_hash '$path/api/config.php'" || status=$?
+          [ "$status" != 255 ] || fail 'SSH login failed. Check SSH_USER and SSH_PRIVATE_KEY, and that the key is authorized in cPanel.'
+          [ "$status" = 0 ] || fail 'Nothing was deployed: DEPLOY_PATH/api/config.php on the server is missing or has no admin_password_hash. See docs/deploy.md.'
+          printf '%s' "$path" > "$RUNNER_TEMP/deploy_path"
+
+      - name: Sync files
+        run: |
+          # New files are put in place together, and old ones are removed only after that, so
+          # the old index.html keeps its assets until the new one has arrived.
+          flags=(-az --delete --delete-after --delay-updates --itemize-changes --no-owner --no-group '--chmod=D755,F644')
+          if [ "$DRY_RUN" != "false" ]; then
+            flags+=(--dry-run)
+            echo 'DRY RUN: nothing on the server changes. This is what a real run would do.'
+          fi
+          # Read on its own line: an empty result inside the rsync argument would mean "/".
+          path=$(cat "$RUNNER_TEMP/deploy_path")
+          [ -n "$path" ] || { echo '::error::The checked deploy path is missing.'; exit 1; }
+          # Excluded files are neither uploaded nor deleted.
+          rsync "${flags[@]}" \
+            --exclude='/api/config.php' \
+            --exclude='/api/uploads/' \
+            --exclude='.well-known/' \
+            --exclude='cgi-bin/' \
+            --exclude='error_log' \
+            --exclude='.htaccess.ea4bak' \
+            --exclude='.user.ini' \
+            --exclude='php.ini' \
+            stage/ "bluehost:$path/"

@@ -1,0 +1,32 @@
+# The site's root rules on Apache. api/ has its own .htaccess for its routing.
+# cPanel may add PHP handler lines to the server's copy of this file. Copy them in here,
+# or the next upload removes them.
+
+Options -Indexes
+
+# Private links stay out of search engines and are not passed on to store sites.
+Header always set Referrer-Policy "no-referrer"
+Header always set X-Robots-Tag "noindex, nofollow"
+Header always set X-Content-Type-Options "nosniff"
+
+# The app page names the current asset files, so browsers must check it for a newer copy
+# every time. This also covers addresses that the rules below answer with it.
+<Files "index.html">
+    Header set Cache-Control "no-cache"
+</Files>
+
+RewriteEngine On
+RewriteBase /
+
+# HTTPS everywhere except local development. Certificate checks are left alone.
+# api/.htaccess repeats this, as its own rules replace these ones there.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP_HOST} !^localhost(:[0-9]+)?$ [NC]
+RewriteCond %{REQUEST_URI} !^/\.well-known(/|$)
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+# Addresses that are not files belong to the app, apart from the API and certificate
+# checks. (A rewritten address goes through these rules again, redirect included.)
+RewriteCond %{REQUEST_URI} !^/(api|\.well-known)(/|$)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.html [L]

@@ -1,0 +1,20 @@
+Options -Indexes
+RewriteEngine On
+
+# HTTPS everywhere except local development. The root .htaccess cannot do this for
+# this folder.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP_HOST} !^localhost(:[0-9]+)?$ [NC]
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+# Source and config files are never served.
+RewriteRule ^src(/|$) - [F,NC]
+RewriteRule ^config\. - [F,NC]
+
+# From uploads/ only the saved pictures are served. Nothing else there is run or listed.
+RewriteRule ^uploads/[0-9a-f]{32}\.jpg$ - [L]
+RewriteRule ^uploads(/|$) - [F,NC]
+
+# Everything else goes to the front controller.
+RewriteRule ^index\.php$ - [L]
+RewriteRule ^ index.php [L]
