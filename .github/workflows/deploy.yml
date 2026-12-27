@@ -135,7 +135,9 @@ jobs:
 
       - name: Sync files
         run: |
-          flags=(-az --delete --itemize-changes --no-owner --no-group '--chmod=D755,F644')
+          # New files are put in place together, and old ones are removed only after that, so
+          # the old index.html keeps its assets until the new one has arrived.
+          flags=(-az --delete --delete-after --delay-updates --itemize-changes --no-owner --no-group '--chmod=D755,F644')
           if [ "$DRY_RUN" != "false" ]; then
             flags+=(--dry-run)
             echo 'DRY RUN: nothing on the server changes. This is what a real run would do.'

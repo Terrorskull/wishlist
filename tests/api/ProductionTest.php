@@ -56,6 +56,31 @@ final class ProductionTest extends TestCase
         $this->assertPrivacyHeaders($response['headers']);
     }
 
+    public static function appAddresses(): array
+    {
+        return [['/'], ['/index.html'], ['/l/abc'], ['/admin']];
+    }
+
+    /** A cached index.html would still ask for assets that a later deploy has removed. */
+    #[DataProvider('appAddresses')]
+    public function testTheAppPageIsAlwaysRevalidated(string $path): void
+    {
+        $response = $this->get($path);
+
+        self::assertSame(200, $response['status']);
+        self::assertSame('no-cache', $response['headers']['cache-control'] ?? null);
+    }
+
+    public function testBuiltFilesMayBeCached(): void
+    {
+        $scripts = glob('/var/www/html/assets/*.js');
+        self::assertNotEmpty($scripts);
+
+        $response = $this->get('/assets/' . basename($scripts[0]));
+
+        self::assertArrayNotHasKey('cache-control', $response['headers']);
+    }
+
     public function testApiStillAnswersWithJson(): void
     {
         $response = $this->get('/api/health');

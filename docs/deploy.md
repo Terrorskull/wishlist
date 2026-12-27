@@ -122,6 +122,10 @@ return [
 ];
 ```
 
+Then select `config.php` in File Manager, open **Permissions** and set it to `600`, so that only your account can read it.
+
+After changing the admin password (`admin_password_hash`), empty the `session_path` folder to end existing sessions.
+
 Leave `uploads_dir` empty. A folder of your own inside `DOCROOT` (other than `api/uploads`) would be deleted by the automatic deploy, pictures and all.
 
 `session_path` must be an absolute path outside `public_html` and outside `DOCROOT`. The site creates the folder.
@@ -205,6 +209,8 @@ Expected, in order:
 4. `403`. If it is anything else, stop and fix this before going on.
 5. `403`.
 6. `{"ok":true,"owners":1}`.
+
+If `/api/health` fails right after you write `config.php`, check its permissions (step 6): PHP must be able to read it, which `600` allows when PHP runs as your account.
 
 If something fails (for example a `500`, or `Server error` in a reply), read `DOCROOT/api/error_log` and **Errors** in cPanel.
 
