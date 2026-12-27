@@ -58,6 +58,10 @@ services:
       - ./web/dist/.htaccess:/var/www/html/.htaccess:ro
       - ./web/dist/assets:/var/www/html/assets:ro
       - ./web/dist/og.png:/var/www/html/og.png:ro
+      - ./web/dist/og-wrap.png:/var/www/html/og-wrap.png:ro
+      - ./web/dist/og-snow.png:/var/www/html/og-snow.png:ro
+      - ./web/dist/og-birthday.png:/var/www/html/og-birthday.png:ro
+      - ./web/dist/og-anniversary.png:/var/www/html/og-anniversary.png:ro
     environment:
       DB_HOST: db-test
       ADMIN_PASSWORD: testpassword

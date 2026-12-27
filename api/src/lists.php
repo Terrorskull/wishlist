@@ -13,11 +13,23 @@ function present_list(array $list): array
     return [
         'id' => $list['id'],
         'title' => $list['title'],
+        'theme' => $list['theme'],
         'personId' => $list['person_id'],
         'personName' => $list['person_name'],
         'token' => $list['token'],
         'archived' => $list['archived_at'] !== null,
     ];
+}
+
+/** One of LIST_THEMES, or the given one when the request names none. */
+function list_theme(array $input, string $otherwise): string
+{
+    $theme = $input['theme'] ?? $otherwise;
+    if (!in_array($theme, LIST_THEMES, true)) {
+        fail(422, 'theme must be one of ' . implode(', ', LIST_THEMES));
+    }
+
+    return $theme;
 }
 
 /** The list with the id from the path, or 404. */
@@ -69,20 +81,24 @@ function create_list(): never
     $title = require_text($input, 'title', 200);
     $personId = require_person_id($input);
 
-    db()->prepare('INSERT INTO lists (title, person_id, token) VALUES (?, ?, ?)')
-        ->execute([$title, $personId, new_token()]);
+    $theme = list_theme($input, 'lights');
+
+    db()->prepare('INSERT INTO lists (title, theme, person_id, token) VALUES (?, ?, ?, ?)')
+        ->execute([$title, $theme, $personId, new_token()]);
     respond(present_list(find_list(db()->lastInsertId())), 201);
 }
 
 function update_list(string $id): never
 {
     require_admin();
-    $listId = find_list($id)['id'];
+    $list = find_list($id);
     $input = body();
     $title = require_text($input, 'title', 200);
     $personId = require_person_id($input);
+    $theme = list_theme($input, $list['theme']);
 
-    db()->prepare('UPDATE lists SET title = ?, person_id = ? WHERE id = ?')->execute([$title, $personId, $listId]);
+    db()->prepare('UPDATE lists SET title = ?, theme = ?, person_id = ? WHERE id = ?')
+        ->execute([$title, $theme, $personId, $list['id']]);
     respond(present_list(find_list($id)));
 }
 

@@ -1,6 +1,7 @@
 import { type FormEvent, useContext, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api'
+import type { Theme } from '../themes'
 import CopyLink from './CopyLink'
 import type { Person } from './Gifts'
 import LoadStatus from './LoadStatus'
@@ -10,6 +11,7 @@ import { useLoad } from './useLoad'
 export type List = {
   id: number
   title: string
+  theme: Theme
   /** Who the list is for. */
   personId: number
   personName: string

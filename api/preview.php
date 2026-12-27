@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-// The app page for a private list link, titled after the list so that a shared link can
-// be told apart in a chat. Chat apps do not run JavaScript, so this is done here.
-// Only the title is read: nothing about gifts or purchases belongs in a preview.
+// The app page for a private list link, with the list's title and theme picture so that a
+// shared link can be told apart in a chat. Chat apps do not run JavaScript, so this is done
+// here. Only the title and theme are read: nothing about gifts or purchases belongs in a preview.
 
 require __DIR__ . '/src/bootstrap.php';
 
@@ -16,13 +16,18 @@ $path = (string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
 // The page works without the title, so no failure here may stop it from being sent.
 try {
     if (preg_match('#^/l/([0-9a-f]{32})/?$#D', $path, $match)) {
-        $select = db()->prepare('SELECT title FROM lists WHERE token = ?');
+        $select = db()->prepare('SELECT title, theme FROM lists WHERE token = ?');
         $select->execute([$match[1]]);
-        $title = $select->fetchColumn();
+        $list = $select->fetch();
 
-        if ($title !== false) {
-            $title = htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        if ($list !== false) {
+            $title = htmlspecialchars($list['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $theme = in_array($list['theme'], LIST_THEMES, true) ? $list['theme'] : 'lights';
             $page = strtr($page, [
+                // The page's colors are then right before the list has loaded.
+                '<html lang="en">' => "<html lang=\"en\" data-theme=\"$theme\">",
+                // String lights is also the generic picture, og.png.
+                '/og.png?' => $theme === 'lights' ? '/og.png?' : "/og-$theme.png?",
                 '<title>Wishlist</title>' => "<title>$title</title>",
                 '<meta property="og:title" content="Wishlist"' => "<meta property=\"og:title\" content=\"$title\"",
             ]);

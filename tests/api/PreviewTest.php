@@ -79,6 +79,27 @@ final class PreviewTest extends ApiTestCase
         self::assertSame([1200, 630], [$width, $height]);
     }
 
+    public static function themes(): array
+    {
+        return [['lights', '/og.png'], ['birthday', '/og-birthday.png'], ['wrap', '/og-wrap.png'],
+            ['snow', '/og-snow.png'], ['anniversary', '/og-anniversary.png']];
+    }
+
+    #[DataProvider('themes')]
+    public function testTheCardAndThePageFollowTheListsTheme(string $theme, string $picture): void
+    {
+        $list = $this->addList([]);
+        $this->db()->prepare('UPDATE lists SET theme = ? WHERE id = ?')->execute([$theme, $list['id']]);
+
+        $body = $this->page("/l/{$list['token']}")['body'];
+
+        self::assertStringContainsString("<html lang=\"en\" data-theme=\"$theme\">", $body);
+        $address = $this->tag($body, 'og:image');
+        self::assertSame($picture, parse_url($address, PHP_URL_PATH));
+        $image = $this->page($picture);
+        self::assertSame('image/png', $image['headers']['content-type']);
+    }
+
     /** The list page must keep the headers every other page has. */
     public function testAListPageIsSentLikeTheAppPage(): void
     {

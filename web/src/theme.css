@@ -11,6 +11,11 @@
   --heading: #fff6e6;
   --text: #f4ecf6;
   --muted: #c3b2cc;
+  /* Borders that must show up on a card, and text over the banner. */
+  --line-strong: #6d5c7a;
+  --sub: #f0dcc0;
+  --title-shadow: 0 2px 12px #00000073;
+  --focus: #fff;
   /* Priority, 5 to 1. */
   --priority-5: #ff8787;
   --priority-4: #ffa94d;
@@ -26,6 +31,79 @@
   --gutter: 20px;
   --page-width: 920px;
   color-scheme: dark;
+}
+
+/* The other themes change colors only. Each has its own banner picture too. */
+:root[data-theme='wrap'] {
+  --bg: #121010;
+  --card: #1f1b1b;
+  --raised: #2a2424;
+  --border: #352d2d;
+  --line-strong: #6b5858;
+  --accent: #c00;
+  --accent-hover: #a80000;
+  --on-accent: #fff;
+  --link: #ff5c5c;
+  --heading: #fff;
+  --text: #e4dede;
+  --muted: #a89d9d;
+  --sub: #ffe3e3;
+}
+
+:root[data-theme='snow'] {
+  --bg: #e6eef5;
+  --card: #fff;
+  --raised: #eef3f8;
+  --border: #d3dee8;
+  --line-strong: #8ca2b6;
+  --accent: #b3121f;
+  --accent-hover: #8f0d18;
+  --on-accent: #fff;
+  --link: #b3121f;
+  --heading: #14324a;
+  --text: #1d2b38;
+  --muted: #566878;
+  --sub: #24425a;
+  --title-shadow: 0 1px 8px #ffffffd9;
+  --focus: #14324a;
+  --priority-5: #c92a2a;
+  --priority-4: #a65300;
+  --priority-3: #2b7a3d;
+  --priority-2: #1864ab;
+  --priority-1: #5f6b76;
+  color-scheme: light;
+}
+
+:root[data-theme='birthday'] {
+  --bg: #10303a;
+  --card: #18414d;
+  --raised: #1f505e;
+  --border: #285764;
+  --line-strong: #4b8794;
+  --accent: #ff7a64;
+  --accent-hover: #ff9583;
+  --on-accent: #2b0f0a;
+  --link: #ff9e8a;
+  --heading: #fff;
+  --text: #eaf7f8;
+  --muted: #a9cdd2;
+  --sub: #d6f3f4;
+}
+
+:root[data-theme='anniversary'] {
+  --bg: #2b1520;
+  --card: #3c202e;
+  --raised: #4a2939;
+  --border: #553041;
+  --line-strong: #845567;
+  --accent: #e8b878;
+  --accent-hover: #f0c890;
+  --on-accent: #2b1520;
+  --link: #f3c98b;
+  --heading: #fff1ea;
+  --text: #f8ecef;
+  --muted: #d0aeb8;
+  --sub: #f3d9cf;
 }
 
 @media (min-width: 700px) {
@@ -60,7 +138,7 @@ button {
   z-index: 1;
   background: var(--bg);
   border-bottom: 1px solid var(--accent);
-  box-shadow: 0 0 24px #ffc24730;
+  box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 19%, transparent);
   /* The wording lines up with the page below on wide screens. */
   padding: var(--space-s) max(var(--gutter), (100% - var(--page-width)) / 2 + var(--gutter));
   font: 700 1.15rem Rajdhani, system-ui, sans-serif;
@@ -91,7 +169,7 @@ button {
   max-width: var(--page-width);
   margin: 0 auto;
   padding: 0 var(--gutter) var(--space-m);
-  text-shadow: 0 2px 12px #00000073;
+  text-shadow: var(--title-shadow);
 }
 
 .banner h1 {
@@ -101,7 +179,7 @@ button {
 
 .banner p {
   margin-top: var(--space-xs);
-  color: #f0dcc0;
+  color: var(--sub);
   font-size: 1rem;
 }
 
@@ -170,7 +248,7 @@ button:disabled {
 
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -428,7 +506,7 @@ button.thumb {
 /* A gift is a card, edged and labelled in its priority color. The written label
    stays, so the color is never the only signal. */
 .gift {
-  --priority: #6d5c7a;
+  --priority: var(--line-strong);
   margin: 0 var(--space-s) var(--space-s);
   padding: var(--space-s);
   background: var(--card);
@@ -491,7 +569,7 @@ button.thumb {
 /* The usual button border is too faint on a card. */
 .gift button.undo,
 .list-row button.undo {
-  border-color: #6d5c7a;
+  border-color: var(--line-strong);
 }
 
 /* Dimmed by parts rather than as a whole, so the words stay readable. */
@@ -581,7 +659,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 .paste:focus-visible {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -661,7 +739,7 @@ textarea:focus-visible,
   justify-content: center;
   min-height: 44px;
   padding: 0 var(--space-m);
-  border: 1px solid #6d5c7a;
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   color: var(--heading);
   font: 700 1rem Rajdhani, system-ui, sans-serif;
