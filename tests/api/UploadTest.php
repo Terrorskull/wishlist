@@ -190,6 +190,17 @@ final class UploadTest extends ApiTestCase
         self::assertSame(422, $response['status']);
     }
 
+    public function testBodyOverThePostLimitGetsAJsonError(): void
+    {
+        $this->login();
+
+        // Over PHP's post_max_size of 8 MB, which it warns about before any of our code runs.
+        $response = $this->upload(str_repeat('a', 7 * 1024 * 1024));
+
+        self::assertSame(422, $response['status']);
+        self::assertArrayHasKey('error', (array) $response['body']);
+    }
+
     public function testCreatesTheConfiguredFolder(): void
     {
         require_once __DIR__ . '/../../api/src/upload.php';

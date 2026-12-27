@@ -7,5 +7,8 @@ RUN apt-get update \
     && docker-php-ext-install pdo_mysql gd \
     && a2enmod rewrite headers
 
+# The image has no php.ini, so warnings raised before our code runs would be printed.
+RUN echo 'display_errors=Off' > /usr/local/etc/php/conf.d/wishlist.ini
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 ENV COMPOSER_ALLOW_SUPERUSER=1
