@@ -21,7 +21,7 @@ function install_error_handlers(): void
     });
 }
 
-/** @return array{db_host: string, db_name: string, db_user: string, db_pass: string, admin_password_hash: string, cookie_secure: bool} */
+/** @return array{db_host: string, db_name: string, db_user: string, db_pass: string, admin_password_hash: string, cookie_secure: bool, session_path?: string} */
 function config(): array
 {
     static $config = null;

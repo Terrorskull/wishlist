@@ -13,4 +13,8 @@ return [
     // cost is kept low for local use. In production, paste a literal hash instead.
     'admin_password_hash' => $password ? password_hash($password, PASSWORD_BCRYPT, ['cost' => 4]) : '',
     'cookie_secure' => false,
+    // Folder for session files; empty or absent means PHP's default. In production, set
+    // a private directory outside the web root, so other apps on the host cannot write
+    // sessions there. It is created (mode 0700) if missing.
+    'session_path' => '',
 ];
