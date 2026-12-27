@@ -104,7 +104,7 @@ test('shows cents only when there are some', async () => {
 test('store links open in a new tab and images send no referrer', async () => {
   const { container } = await showList([gift({ imageUrl: 'https://img.example.com/a.jpg' })])
 
-  const link = screen.getByRole('link', { name: 'View at store' })
+  const link = screen.getByRole('link', { name: 'View at example.com' })
   expect(link.getAttribute('href')).toBe('https://example.com/socks')
   expect(link.getAttribute('target')).toBe('_blank')
   expect(link.getAttribute('rel')).toBe('noopener noreferrer')
@@ -473,4 +473,42 @@ test('each card carries its priority for coloring, except a removed gift', async
   const removed = screen.getByRole('article', { name: 'Board game' })
   expect(removed.classList.contains('gift')).toBe(true)
   expect(removed.dataset.priority).toBeUndefined()
+})
+
+test('the store link names the site it goes to', async () => {
+  await showList([
+    gift({ url: 'https://www.amazon.com/dp/B000?ref=x' }),
+    gift({ id: 8, url: 'https://store.steampowered.com/app/1' }),
+    gift({ id: 9, url: 'not an address' }),
+  ])
+  expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+    'View at amazon.com',
+    'View at store.steampowered.com',
+    'View at store',
+  ])
+})
+
+/** The buttons, stand-ins for them and the "You bought" line that a card holds. */
+const room = (container: HTMLElement) => [
+  container.querySelectorAll('.side button, .side .slot').length,
+  container.querySelectorAll('.mine').length,
+]
+
+test.each([
+  ['one wanted, not bought', { wanted: 1, left: 1, mine: 0 }, 1],
+  ['one wanted, bought by you', { wanted: 1, left: 0, mine: 1 }, 1],
+  ['several wanted, none bought', { wanted: 3, left: 3, mine: 0 }, 2],
+  ['several wanted, some bought by you', { wanted: 3, left: 2, mine: 1 }, 2],
+  ['several wanted, all bought by you', { wanted: 3, left: 0, mine: 3 }, 2],
+])('a card keeps room for what buying changes: %s', async (_, counts, buttons) => {
+  const { container } = await showList([gift(counts)])
+  expect(room(container)).toEqual([buttons, 1])
+})
+
+test.each([
+  ['all bought by others', { wanted: 3, left: 0, mine: 0 }, undefined],
+  ['a closed list', {}, { archived: true }],
+])('a card that cannot change keeps no room: %s', async (_, counts, over) => {
+  const { container } = await showList([gift(counts)], over)
+  expect(room(container)).toEqual([0, 0])
 })

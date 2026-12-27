@@ -28,6 +28,15 @@ const price = (cents: number) =>
     minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
   }).format(cents / 100)
 
+/** The store's domain, so people know where the link goes. */
+const storeName = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '') || 'store'
+  } catch {
+    return 'store'
+  }
+}
+
 type Props = {
   gift: SharedGift
   showWishedBy: boolean
@@ -43,6 +52,12 @@ export default function GiftCard({ gift, showWishedBy, closed, disabled, onChang
   const canBuy = !closed && !gift.removed && gift.left > 0
   const canUndo = !closed && gift.mine > 0
 
+  // Buying and undoing must not move anything, so a card that can change keeps room
+  // for the line and the buttons it does not show yet. With one wanted, Bought and
+  // Undo take turns in one place. With more, each has its own.
+  const canChange = !closed && !gift.removed && (gift.left > 0 || gift.mine > 0)
+  const spare = canChange && gift.wanted > 1 && <span className="slot" />
+
   return (
     <article
       className={allBought && gift.mine === 0 ? 'item gift done' : 'item gift'}
@@ -57,7 +72,7 @@ export default function GiftCard({ gift, showWishedBy, closed, disabled, onChang
         {gift.notes && <p className="meta notes">{gift.notes}</p>}
         {gift.url && (
           <a className="store" href={gift.url} target="_blank" rel="noopener noreferrer">
-            View at store
+            View at {storeName(gift.url)}
           </a>
         )}
         {!gift.removed && (
@@ -78,15 +93,17 @@ export default function GiftCard({ gift, showWishedBy, closed, disabled, onChang
             </span>
           </div>
         )}
-        {gift.mine > 0 && (
-          <p className="mine">{gift.removed ? 'you bought this' : `You bought ${gift.mine}`}</p>
+        {(gift.mine > 0 || canChange) && (
+          <p className="mine">
+            {gift.mine === 0 ? '\u00a0' : gift.removed ? 'you bought this' : `You bought ${gift.mine}`}
+          </p>
         )}
       </div>
 
       {(!gift.removed || gift.priceCents !== null || canUndo) && (
         <div className="side">
           {!gift.removed && <p className="priority">{priorityLabel(gift.priority)}</p>}
-          {canBuy && (
+          {canBuy ? (
             <button
               type="button"
               disabled={disabled}
@@ -95,8 +112,10 @@ export default function GiftCard({ gift, showWishedBy, closed, disabled, onChang
             >
               Bought
             </button>
+          ) : (
+            spare
           )}
-          {canUndo && (
+          {canUndo ? (
             <button
               type="button"
               className="undo"
@@ -106,6 +125,8 @@ export default function GiftCard({ gift, showWishedBy, closed, disabled, onChang
             >
               Undo
             </button>
+          ) : (
+            spare
           )}
           {gift.priceCents !== null && <p className="meta">{price(gift.priceCents)}</p>}
         </div>
