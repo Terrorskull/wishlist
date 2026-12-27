@@ -1,5 +1,6 @@
 import { type FormEvent, useContext, useState } from 'react'
 import { api } from '../api'
+import { DEFAULT_PRIORITY, PRIORITIES } from '../priority'
 import type { Gift, Person } from './Gifts'
 import { fromCents, toCents } from './money'
 import PictureField from './PictureField'
@@ -12,6 +13,7 @@ export default function GiftForm({ gift, people, onSaved, onCancel }: Props) {
   const [personId, setPersonId] = useState(people[0]?.id)
   const [name, setName] = useState(gift?.name ?? '')
   const [quantity, setQuantity] = useState(String(gift?.quantity ?? 1))
+  const [priority, setPriority] = useState(gift?.priority ?? DEFAULT_PRIORITY)
   const [url, setUrl] = useState(gift?.url ?? '')
   const [price, setPrice] = useState(fromCents(gift?.priceCents ?? null))
   const [notes, setNotes] = useState(gift?.notes ?? '')
@@ -33,6 +35,7 @@ export default function GiftForm({ gift, people, onSaved, onCancel }: Props) {
       name,
       // Anything but digits is sent as typed, for the server to refuse.
       quantity: /^\d+$/.test(quantity) ? Number(quantity) : quantity,
+      priority,
       url,
       priceCents,
       imageUrl,
@@ -72,6 +75,16 @@ export default function GiftForm({ gift, people, onSaved, onCancel }: Props) {
       <label>
         How many
         <input inputMode="numeric" maxLength={2} value={quantity} onChange={(event) => setQuantity(event.target.value)} />
+      </label>
+      <label>
+        Priority
+        <select value={priority} onChange={(event) => setPriority(Number(event.target.value))}>
+          {PRIORITIES.map((p) => (
+            <option key={p.value} value={p.value}>
+              {p.name}
+            </option>
+          ))}
+        </select>
       </label>
       <label>
         Store link

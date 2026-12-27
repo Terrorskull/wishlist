@@ -21,7 +21,7 @@ function find_shared_list(string $token): array
 function shared_list(array $list): array
 {
     $select = db()->prepare(
-        'SELECT g.id, g.name, p.name AS wished_by, g.url, g.price_cents, g.image_url, g.notes, g.quantity,
+        'SELECT g.id, g.name, p.name AS wished_by, g.url, g.price_cents, g.image_url, g.notes, g.quantity, g.priority,
              g.removed_at IS NULL AND lg.gift_id IS NOT NULL AS active,
              COALESCE(mine.quantity, 0) AS mine,
              (SELECT COALESCE(SUM(quantity), 0) FROM purchases WHERE gift_id = g.id) AS bought
@@ -30,7 +30,7 @@ function shared_list(array $list): array
          LEFT JOIN list_gifts lg ON lg.gift_id = g.id AND lg.list_id = ?
          LEFT JOIN purchases mine ON mine.gift_id = g.id AND mine.list_id = ?
          WHERE lg.gift_id IS NOT NULL OR mine.quantity > 0
-         ORDER BY lg.position IS NULL, lg.position, g.id',
+         ORDER BY active DESC, g.priority DESC, lg.position IS NULL, lg.position, g.id',
     );
     $select->execute([$list['id'], $list['id']]);
 
@@ -49,6 +49,7 @@ function shared_list(array $list): array
             'priceCents' => $row['price_cents'],
             'imageUrl' => $row['image_url'],
             'notes' => $row['notes'],
+            'priority' => $row['priority'],
             'removed' => !$row['active'],
         ];
         if ($row['active']) {

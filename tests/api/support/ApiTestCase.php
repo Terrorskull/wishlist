@@ -86,10 +86,14 @@ abstract class ApiTestCase extends TestCase
     }
 
     /** Inserts a gift without logging in, wished by the owner unless said otherwise. Returns its id. */
-    protected function addGift(int $quantity = 1, string $name = 'Mug', ?int $personId = null): int
-    {
-        $this->db()->prepare('INSERT INTO gifts (person_id, name, quantity) VALUES (?, ?, ?)')
-            ->execute([$personId ?? $this->ownerId(), $name, $quantity]);
+    protected function addGift(
+        int $quantity = 1,
+        string $name = 'Mug',
+        ?int $personId = null,
+        int $priority = 3,
+    ): int {
+        $this->db()->prepare('INSERT INTO gifts (person_id, name, quantity, priority) VALUES (?, ?, ?, ?)')
+            ->execute([$personId ?? $this->ownerId(), $name, $quantity, $priority]);
 
         return (int) $this->db()->lastInsertId();
     }

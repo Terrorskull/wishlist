@@ -35,14 +35,14 @@ function new_token(): string
     return bin2hex(random_bytes(16));
 }
 
-/** The list with its gifts in order. Removed gifts are left out. */
+/** The list with its gifts, highest priority first, then in the chosen order. Removed gifts are left out. */
 function list_detail(string $id): array
 {
     $list = find_list($id);
     $select = db()->prepare(
         ADMIN_GIFT_SELECT . ' JOIN list_gifts lg ON lg.gift_id = g.id
          WHERE lg.list_id = ? AND g.removed_at IS NULL
-         ORDER BY lg.position, g.id',
+         ORDER BY g.priority DESC, lg.position, g.id',
     );
     $select->execute([$list['id']]);
 

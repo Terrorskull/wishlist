@@ -1,5 +1,6 @@
 import { useCallback, useContext, useState } from 'react'
 import { api } from '../api'
+import { priorityLabel } from '../priority'
 import BoughtCounts from './BoughtCounts'
 import GiftForm from './GiftForm'
 import LoadStatus from './LoadStatus'
@@ -16,6 +17,8 @@ export type Gift = {
   isOwnerWish: boolean
   name: string
   quantity: number
+  /** 5 is highest, 1 is lowest. */
+  priority: number
   url: string | null
   priceCents: number | null
   imageUrl: string | null
@@ -110,6 +113,7 @@ export default function Gifts() {
         <article key={gift.id} className="row" aria-label={gift.name}>
           <h2>{gift.name}</h2>
           <p className="meta">Wished by {gift.personName}</p>
+          <p className="meta">{priorityLabel(gift.priority)}</p>
           <p className="meta">
             Wants {gift.quantity}
             {gift.priceCents !== null && `, $${fromCents(gift.priceCents)}`}

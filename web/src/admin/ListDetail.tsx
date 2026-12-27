@@ -1,6 +1,7 @@
 import { type FormEvent, useCallback, useContext, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from '../api'
+import { priorityLabel } from '../priority'
 import BoughtCounts from './BoughtCounts'
 import CopyLink from './CopyLink'
 import type { Gift, Person } from './Gifts'
@@ -73,7 +74,10 @@ export default function ListDetail() {
   // Removed gifts are in neither reply, so they drop out of an unsaved choice too.
   const known = new Map([...allGifts, ...list.gifts].map((gift) => [gift.id, gift]))
   const saved = list.gifts.map((gift) => gift.id)
-  const chosen = (giftIds ?? saved).flatMap((giftId) => known.get(giftId) ?? [])
+  // Highest priority first, as the server has it. The sort keeps the chosen order within a priority.
+  const chosen = (giftIds ?? saved)
+    .flatMap((giftId) => known.get(giftId) ?? [])
+    .sort((a, b) => b.priority - a.priority)
   const ids = chosen.map((gift) => gift.id)
   const unsaved = ids.join() !== saved.join()
   const others = allGifts.filter((gift) => !ids.includes(gift.id))
@@ -169,13 +173,14 @@ export default function ListDetail() {
           <article key={gift.id} className="row" aria-label={gift.name}>
             <h3>{gift.name}</h3>
             <p className="meta">Wished by {gift.personName}</p>
+            <p className="meta">{priorityLabel(gift.priority)}</p>
             <BoughtCounts gift={gift} />
             <div className="actions">
               <button
                 type="button"
                 className="undo"
                 aria-label={`Move ${gift.name} up`}
-                disabled={busy || index === 0}
+                disabled={busy || chosen[index - 1]?.priority !== gift.priority}
                 onClick={() => move(index, -1)}
               >
                 Up
@@ -184,7 +189,7 @@ export default function ListDetail() {
                 type="button"
                 className="undo"
                 aria-label={`Move ${gift.name} down`}
-                disabled={busy || index === chosen.length - 1}
+                disabled={busy || chosen[index + 1]?.priority !== gift.priority}
                 onClick={() => move(index, 1)}
               >
                 Down
@@ -211,6 +216,7 @@ export default function ListDetail() {
             <div>
               <h3>{gift.name}</h3>
               <p className="meta">Wished by {gift.personName}</p>
+              <p className="meta">{priorityLabel(gift.priority)}</p>
             </div>
             <button
               type="button"

@@ -24,7 +24,7 @@ const people = [
   { id: 2, name: 'Grandma', isOwner: false },
 ]
 
-const base = { quantity: 1, url: null, priceCents: null, imageUrl: null, notes: null, removed: false }
+const base = { quantity: 1, priority: 3, url: null, priceCents: null, imageUrl: null, notes: null, removed: false }
 
 /** The owner's wish: the server sends no purchase fields. */
 const headphones = { ...base, id: 10, personId: 1, personName: 'Sam', isOwnerWish: true, name: 'Headphones' }
@@ -420,4 +420,36 @@ test.each([
 
   fireEvent.click(button('Try again'))
   await waitFor(() => expect(copy().disabled).toBe(false))
+})
+
+test('gifts on a list show their priority and move only within it', async () => {
+  const high = { ...kite, priority: 5 }
+  on('GET /admin/gifts', json([high, headphones, socks]))
+  on('GET /admin/lists/5', json(detail({ gifts: [high, headphones, socks] })))
+  await showList()
+
+  expect(card('Kite').getByText('Highest priority')).toBeTruthy()
+  expect(card('Headphones').getByText('Medium priority')).toBeTruthy()
+  expect(button('Move Kite up').disabled).toBe(true)
+  expect(button('Move Kite down').disabled).toBe(true)
+  expect(button('Move Headphones up').disabled).toBe(true)
+  expect(button('Move Headphones down').disabled).toBe(false)
+  expect(button('Move Wool socks up').disabled).toBe(false)
+  expect(button('Move Wool socks down').disabled).toBe(true)
+})
+
+test('an added gift joins its priority group, and is saved there', async () => {
+  const high = { ...kite, priority: 4 }
+  const low = { ...socks, priority: 2 }
+  on('GET /admin/gifts', json([high, headphones, low]))
+  on('GET /admin/lists/5', json(detail({ gifts: [headphones, low] })))
+  on('POST /admin/lists/5/gifts', json(detail({ gifts: [high, headphones, low] })))
+  await showList()
+
+  fireEvent.click(button('Add Kite'))
+  expect(chosen()).toEqual(['Kite', 'Headphones', 'Wool socks'])
+  fireEvent.click(button('Save gifts'))
+
+  await waitFor(() => expect(posts('/admin/lists/5/gifts')).toHaveLength(1))
+  expect(posts('/admin/lists/5/gifts')[0].body).toEqual({ giftIds: [12, 10, 11] })
 })

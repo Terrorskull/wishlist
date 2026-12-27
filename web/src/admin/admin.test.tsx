@@ -31,6 +31,7 @@ const ownerGift = (over: object = {}) => ({
   isOwnerWish: true,
   name: 'Headphones',
   quantity: 1,
+  priority: 3,
   url: 'https://example.com/headphones',
   priceCents: 1999,
   imageUrl: null,
@@ -46,6 +47,7 @@ const otherGift = (over: object = {}) => ({
   isOwnerWish: false,
   name: 'Wool socks',
   quantity: 3,
+  priority: 3,
   url: null,
   priceCents: null,
   imageUrl: null,
@@ -221,6 +223,7 @@ test('adding sends the price in cents and null for empty fields', async () => {
     personId: 2,
     name: 'Kite',
     quantity: 2,
+    priority: 3,
     url: '',
     priceCents: 1999,
     imageUrl: '',
@@ -287,7 +290,7 @@ test('editing shows whose wish as fixed text and sends no personId', async () =>
   on('POST /admin/gifts/10', json(ownerGift()))
   await openEdit('Headphones')
 
-  expect(screen.queryByRole('combobox')).toBeNull()
+  expect(screen.queryByRole('combobox', { name: 'Whose wish' })).toBeNull()
   expect(screen.getByText('Whose wish: Sam')).toBeTruthy()
   expect(field('Name').value).toBe('Headphones')
   expect(field('Price').value).toBe('19.99')
@@ -703,4 +706,39 @@ test('a large photo that shrinks enough is sent', async () => {
   stubCanvas({ width: 4000, height: 3000 })
   await pasteAndWait(new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' }))
   expect(posts('/admin/picture/upload')[0].body).toEqual({ data: btoa('small') })
+})
+
+test('the gift list shows each priority', async () => {
+  on('GET /admin/gifts', json([ownerGift({ priority: 5 }), otherGift({ priority: 1 })]))
+  await showGifts()
+  expect(card('Headphones').getByText('Highest priority')).toBeTruthy()
+  expect(card('Wool socks').getByText('Lowest priority')).toBeTruthy()
+})
+
+test('a new gift starts at Medium priority, and another can be chosen', async () => {
+  on('POST /admin/gifts', json(ownerGift({ id: 12 }), 201))
+  await openAdd()
+  expect(field('Priority').value).toBe('3')
+  expect([...field('Priority').querySelectorAll('option')].map((o) => o.textContent)).toEqual([
+    'Highest',
+    'High',
+    'Medium',
+    'Low',
+    'Lowest',
+  ])
+  type('Name', 'Kite')
+  type('Priority', '4')
+  fireEvent.click(button('Save'))
+  await screen.findByRole('button', { name: 'Add a gift' })
+  expect(posts('/admin/gifts')[0].body).toMatchObject({ priority: 4 })
+})
+
+test('editing starts from the priority the gift has', async () => {
+  on('GET /admin/gifts', json([ownerGift({ priority: 2 })]))
+  on('POST /admin/gifts/10', json(ownerGift({ priority: 2 })))
+  await openEdit('Headphones')
+  expect(field('Priority').value).toBe('2')
+  fireEvent.click(button('Save'))
+  await screen.findByRole('button', { name: 'Add a gift' })
+  expect(posts('/admin/gifts/10')[0].body).toMatchObject({ priority: 2 })
 })

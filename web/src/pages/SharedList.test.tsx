@@ -19,6 +19,7 @@ const gift = (over: object = {}) => ({
   id: 7,
   name: 'Wool socks',
   wishedBy: 'Grandma',
+  priority: 3,
   url: 'https://example.com/socks',
   priceCents: 1400,
   imageUrl: null,
@@ -34,6 +35,7 @@ const removedGift = (over: object = {}) => ({
   id: 9,
   name: 'Board game',
   wishedBy: 'Grandma',
+  priority: 5,
   url: null,
   priceCents: null,
   imageUrl: null,
@@ -343,4 +345,11 @@ test('"Try again" shows that it is loading and cannot be tapped twice', async ()
   reply(json({ error: 'Down' }, 500))
   await screen.findByRole('button', { name: 'Try again' })
   expect(button('Try again').disabled).toBe(false)
+})
+
+test('each gift says its priority, except one that was removed', async () => {
+  await showList([gift({ priority: 5 }), removedGift()])
+
+  expect(screen.getByText('Highest priority')).toBeTruthy()
+  expect(screen.getByRole('article', { name: 'Board game' }).textContent).not.toMatch(/priority/i)
 })

@@ -21,6 +21,7 @@ function present_admin_gift(array $gift): array
         'isOwnerWish' => (bool) $gift['is_owner'],
         'name' => $gift['name'],
         'quantity' => $gift['quantity'],
+        'priority' => $gift['priority'],
         'url' => $gift['url'],
         'priceCents' => $gift['price_cents'],
         'imageUrl' => $gift['image_url'],
@@ -55,7 +56,10 @@ function find_gift(string $id): array
 /** The editable columns from the request. Whose wish it is is not one of them. */
 function gift_columns(array $input): array
 {
-    return [
+    // Left out of the columns when not sent: a new gift gets the default, an old one keeps its own.
+    $priority = optional_int($input, 'priority', 1, 5);
+
+    return ($priority === null ? [] : ['priority' => $priority]) + [
         'name' => require_text($input, 'name', 200),
         'quantity' => require_int($input, 'quantity', 1, 99),
         'url' => optional_url($input, 'url', ['http', 'https']),
@@ -80,7 +84,7 @@ function list_gifts(): never
 {
     require_admin();
     $where = ($_GET['removed'] ?? '') === '1' ? '' : ' WHERE g.removed_at IS NULL';
-    $gifts = db()->query(ADMIN_GIFT_SELECT . $where . ' ORDER BY g.id')->fetchAll();
+    $gifts = db()->query(ADMIN_GIFT_SELECT . $where . ' ORDER BY g.priority DESC, g.id')->fetchAll();
     respond(array_map(present_admin_gift(...), $gifts));
 }
 
@@ -118,7 +122,7 @@ function duplicate_gift(string $id): never
 {
     require_admin();
     $gift = find_gift($id);
-    $copied = ['person_id', 'name', 'quantity', 'url', 'price_cents', 'image_url', 'notes'];
+    $copied = ['person_id', 'name', 'quantity', 'priority', 'url', 'price_cents', 'image_url', 'notes'];
     $copy = insert_gift(array_intersect_key($gift, array_flip($copied)));
     respond(present_admin_gift(find_gift($copy)), 201);
 }

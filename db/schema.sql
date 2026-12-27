@@ -13,6 +13,7 @@ CREATE TABLE gifts (
     person_id INT UNSIGNED NOT NULL,
     name VARCHAR(200) NOT NULL,
     quantity SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+    priority TINYINT NOT NULL DEFAULT 3, -- 5 is highest, 1 is lowest
     url VARCHAR(2000) NULL,
     price_cents INT UNSIGNED NULL,
     image_url VARCHAR(2000) NULL,

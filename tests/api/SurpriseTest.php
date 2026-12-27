@@ -11,7 +11,7 @@ final class SurpriseTest extends ApiTestCase
 {
     private const BASE_FIELDS = [
         'id', 'personId', 'personName', 'isOwnerWish', 'name', 'quantity',
-        'url', 'priceCents', 'imageUrl', 'notes', 'removed',
+        'priority', 'url', 'priceCents', 'imageUrl', 'notes', 'removed',
     ];
 
     private function assertBaseFieldsOnly(array $gift): void

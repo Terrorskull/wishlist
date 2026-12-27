@@ -1,9 +1,11 @@
 import { useId, useState } from 'react'
+import { priorityLabel } from '../priority'
 
 type GiftDetails = {
   id: number
   name: string
   wishedBy: string
+  priority: number
   url: string | null
   priceCents: number | null
   imageUrl: string | null
@@ -59,6 +61,7 @@ export default function GiftCard({ gift, closed, disabled, onChange }: Props) {
       <div className="body">
         <h2 id={nameId}>{gift.name}</h2>
         <p className="meta">Wished by {gift.wishedBy}</p>
+        {!gift.removed && <p className="meta">{priorityLabel(gift.priority)}</p>}
         {gift.priceCents !== null && <p className="meta">{price(gift.priceCents)}</p>}
         {gift.notes && <p className="meta notes">{gift.notes}</p>}
         {gift.url && (

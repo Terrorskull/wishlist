@@ -35,6 +35,7 @@ final class SharedViewTest extends ApiTestCase
                     'priceCents' => 1250,
                     'imageUrl' => 'https://shop.test/socks.jpg',
                     'notes' => 'Wool',
+                    'priority' => 3,
                     'removed' => false,
                     'wanted' => 3,
                     'left' => 3,
@@ -48,6 +49,7 @@ final class SharedViewTest extends ApiTestCase
                     'priceCents' => null,
                     'imageUrl' => null,
                     'notes' => null,
+                    'priority' => 3,
                     'removed' => false,
                     'wanted' => 1,
                     'left' => 1,
@@ -113,6 +115,7 @@ final class SharedViewTest extends ApiTestCase
             'priceCents' => null,
             'imageUrl' => null,
             'notes' => null,
+            'priority' => 3,
             'removed' => true,
             'mine' => 1,
         ]], $this->sharedGifts($buyer));
