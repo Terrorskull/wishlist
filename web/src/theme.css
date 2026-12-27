@@ -350,3 +350,41 @@ textarea:focus-visible,
   gap: 8px;
   margin-top: 8px;
 }
+
+.section {
+  padding: 18px 16px 8px;
+  font-size: 1.3rem;
+}
+
+.row h3 {
+  font: 700 1.15rem Rajdhani, system-ui, sans-serif;
+  color: #fff;
+}
+
+.title-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: #fff;
+}
+
+.back {
+  padding: 4px 16px 0;
+}
+
+.copy {
+  margin-top: 8px;
+}
+
+.savebar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.toast .savebar button {
+  margin-top: 0;
+}

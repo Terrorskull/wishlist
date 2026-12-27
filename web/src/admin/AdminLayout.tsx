@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { NavLink, Navigate, Outlet, Route } from 'react-router'
 import { ApiError, api } from '../api'
 import Gifts from './Gifts'
+import ListDetail from './ListDetail'
+import Lists from './Lists'
 import Login from './Login'
 import People from './People'
 import { SessionContext } from './session'
@@ -61,6 +63,7 @@ function AdminLayout() {
         {(state === 'in' || state === 'expired') && (
           <div hidden={state === 'expired'}>
             <nav className="nav">
+              <NavLink to="/admin/lists">Lists</NavLink>
               <NavLink to="/admin/gifts">Gifts</NavLink>
               <NavLink to="/admin/people">People</NavLink>
               <button type="button" className="undo" onClick={() => void logOut()}>
@@ -85,5 +88,7 @@ export const adminRoutes = (
     <Route index element={<Navigate to="gifts" replace />} />
     <Route path="gifts" element={<Gifts />} />
     <Route path="people" element={<People />} />
+    <Route path="lists" element={<Lists />} />
+    <Route path="lists/:id" element={<ListDetail />} />
   </Route>
 )

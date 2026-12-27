@@ -1,5 +1,6 @@
 import { useCallback, useContext, useState } from 'react'
 import { api } from '../api'
+import BoughtCounts from './BoughtCounts'
 import GiftForm from './GiftForm'
 import LoadStatus from './LoadStatus'
 import { fromCents } from './money'
@@ -114,18 +115,7 @@ export default function Gifts() {
             {gift.priceCents !== null && `, $${fromCents(gift.priceCents)}`}
           </p>
           {gift.removed && <p className="mine">Removed</p>}
-          {gift.bought !== undefined && (
-            <>
-              <p className="meta">
-                {gift.bought} of {gift.quantity} bought
-              </p>
-              {gift.boughtByList?.map((entry) => (
-                <p key={entry.listId} className="meta">
-                  {entry.title}: {entry.quantity}
-                </p>
-              ))}
-            </>
-          )}
+          <BoughtCounts gift={gift} />
           <div className="actions">
             <button
               type="button"
