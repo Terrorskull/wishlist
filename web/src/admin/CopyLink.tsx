@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-/** A button rather than a link, so the admin does not open a list, and see purchases, by accident. */
+/** Copies or opens a list's private link. Opening it shows what has been bought. */
 type Props = {
   token: string
   title: string
@@ -24,6 +24,16 @@ export default function CopyLink({ token, title, disabled }: Props) {
 
   return (
     <div className="copy">
+      {/* No address while the page may be out of date, so a dead link is not followed. */}
+      <a
+        className="open"
+        href={disabled ? undefined : `/l/${token}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Open ${title}`}
+      >
+        Open
+      </a>
       <button
         type="button"
         className="undo"

@@ -71,7 +71,7 @@ final class PreviewTest extends ApiTestCase
         $body = $this->page('/')['body'];
 
         self::assertNotSame('', $this->tag($body, 'og:description'));
-        self::assertSame('https://wishlist.terrorskull.com/og.png?v=2', $this->tag($body, 'og:image'));
+        self::assertSame('https://wishlist.terrorskull.com/og.png?v=3', $this->tag($body, 'og:image'));
 
         $image = $this->page('/og.png');
         self::assertSame('image/png', $image['headers']['content-type']);

@@ -24,7 +24,17 @@ export default function Picture({ src, name }: { src: string | null; name: strin
   if (!usable) {
     return (
       <div className="pic" aria-hidden="true">
-        🎁
+        <svg viewBox="0 0 100 100">
+          <rect x="24" y="46" width="52" height="34" rx="3" fill="#cc0000" />
+          <rect x="20" y="36" width="60" height="13" rx="3" fill="#ff3b3b" />
+          <rect x="45" y="36" width="10" height="44" fill="#fff" />
+          <path
+            d="M50 36C43 20 27 22 30 30c2 6 12 7 20 6zM50 36c7-16 23-14 20-6-2 6-12 7-20 6z"
+            fill="none"
+            stroke="#ff3b3b"
+            strokeWidth="4"
+          />
+        </svg>
       </div>
     )
   }

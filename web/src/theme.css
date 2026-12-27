@@ -1,19 +1,22 @@
+/* The String lights theme. */
 :root {
-  --bg: #090909;
-  --card: #1a1a1a;
-  --raised: #222;
-  --border: #2d2d2d;
-  --accent: #c00;
-  --accent-hover: #a80000;
-  --red-text: #ff2020;
-  --text: #dedede;
-  --muted: #888;
+  --bg: #2a1f33;
+  --card: #3a2d45;
+  --raised: #463754;
+  --border: #4d3d5a;
+  --accent: #ffc247;
+  --accent-hover: #ffd06f;
+  --on-accent: #2a1f33;
+  --link: #ffcf70;
+  --heading: #fff6e6;
+  --text: #f4ecf6;
+  --muted: #c3b2cc;
   /* Priority, 5 to 1. */
-  --priority-5: #ff4d4d;
-  --priority-4: #ff9f1c;
-  --priority-3: #51cf66;
-  --priority-2: #4dabf7;
-  --priority-1: #9aa0a6;
+  --priority-5: #ff8787;
+  --priority-4: #ffa94d;
+  --priority-3: #8ce99a;
+  --priority-2: #91d5ff;
+  --priority-1: #c9c3cf;
   /* Spacing. */
   --space-xs: 6px;
   --space-s: 12px;
@@ -21,7 +24,7 @@
   --space-l: 32px;
   /* Room at the sides of the screen. */
   --gutter: 20px;
-  --page-width: 720px;
+  --page-width: 920px;
   color-scheme: dark;
 }
 
@@ -48,7 +51,7 @@ h1,
 h2,
 button {
   font-family: Rajdhani, system-ui, sans-serif;
-  color: #fff;
+  color: var(--heading);
 }
 
 .bar {
@@ -57,11 +60,63 @@ button {
   z-index: 1;
   background: var(--bg);
   border-bottom: 1px solid var(--accent);
-  box-shadow: 0 0 24px #cc000030;
+  box-shadow: 0 0 24px #ffc24730;
   /* The wording lines up with the page below on wide screens. */
   padding: var(--space-s) max(var(--gutter), (100% - var(--page-width)) / 2 + var(--gutter));
   font: 700 1.15rem Rajdhani, system-ui, sans-serif;
-  color: #fff;
+  color: var(--heading);
+}
+
+/* The top of a recipient's page. It grows with a long title, and the art with it. */
+.banner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 210px;
+  padding-top: 84px;
+  overflow: hidden;
+}
+
+.banner svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.banner-text {
+  position: relative;
+  width: 100%;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 0 var(--gutter) var(--space-m);
+  text-shadow: 0 2px 12px #00000073;
+}
+
+.banner h1 {
+  font-size: 2.25rem;
+  line-height: 1.05;
+}
+
+.banner p {
+  margin-top: var(--space-xs);
+  color: #f0dcc0;
+  font-size: 1rem;
+}
+
+.banner + .page {
+  padding-top: var(--space-m);
+}
+
+@media (min-width: 700px) {
+  .banner {
+    min-height: 280px;
+  }
+
+  .banner h1 {
+    font-size: 3.25rem;
+  }
 }
 
 .page {
@@ -84,8 +139,9 @@ button {
 
 button {
   background: var(--accent);
+  color: var(--on-accent);
   border: 1px solid var(--accent);
-  border-radius: 6px;
+  border-radius: 8px;
   min-height: 44px;
   padding: 0 var(--space-m);
   font-size: 1rem;
@@ -174,19 +230,29 @@ a:focus-visible {
 }
 
 .pic {
-  width: 48px;
-  height: 48px;
+  width: 96px;
+  height: 96px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
-  background: linear-gradient(140deg, #2a2a2a, #161616);
-  font-size: 1.4rem;
+  border-radius: 10px;
+  background: var(--raised);
+}
+
+.pic svg {
+  width: 100%;
+  height: 100%;
+}
+
+@media (min-width: 700px) {
+  .pic {
+    width: 128px;
+    height: 128px;
+  }
 }
 
 button.thumb {
-  min-height: 48px;
   padding: 0;
   border: 0;
   overflow: hidden;
@@ -258,13 +324,45 @@ button.thumb {
   min-height: 44px;
 }
 
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.price {
+  white-space: nowrap;
+}
+
 .side button {
   padding: 0 var(--space-s);
 }
 
 @media (min-width: 700px) {
   .side {
-    width: 120px;
+    width: 140px;
+  }
+}
+
+/* On a phone the priority, buttons and price sit in a row under the gift. */
+@media (max-width: 699px) {
+  .item.gift {
+    flex-wrap: wrap;
+  }
+
+  .side {
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+  }
+
+  .buttons {
+    flex: 1;
+    flex-direction: row;
+  }
+
+  .buttons > * {
+    flex: 1;
   }
 }
 
@@ -281,7 +379,7 @@ button.thumb {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--red-text);
+  color: var(--link);
   font-size: 0.9rem;
   font-weight: 600;
   text-underline-offset: 3px;
@@ -322,7 +420,7 @@ button.thumb {
 }
 
 .mine {
-  color: var(--red-text);
+  color: var(--link);
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -330,19 +428,22 @@ button.thumb {
 /* A gift is a card, edged and labelled in its priority color. The written label
    stays, so the color is never the only signal. */
 .gift {
-  --priority: #4a4a4a;
+  --priority: #6d5c7a;
   margin: 0 var(--space-s) var(--space-s);
   padding: var(--space-s);
   background: var(--card);
   border: 1px solid var(--border);
-  border-left: 4px solid var(--priority);
-  border-radius: 8px;
+  border-left: 5px solid var(--priority);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px #0000004d;
 }
 
 @media (min-width: 700px) {
   .gift {
     margin-inline: var(--gutter);
+    margin-bottom: var(--space-s);
     padding: var(--space-m);
+    gap: var(--space-m);
   }
 }
 
@@ -388,14 +489,15 @@ button.thumb {
 }
 
 /* The usual button border is too faint on a card. */
-.gift button.undo {
-  border-color: #444;
+.gift button.undo,
+.list-row button.undo {
+  border-color: #6d5c7a;
 }
 
 /* Dimmed by parts rather than as a whole, so the words stay readable. */
 .item.done {
-  background: #111;
-  border-left-color: color-mix(in srgb, var(--priority) 45%, #111);
+  background: color-mix(in srgb, var(--card) 45%, var(--bg));
+  border-left-color: color-mix(in srgb, var(--priority) 45%, var(--bg));
 }
 
 .item.done h2 {
@@ -428,7 +530,7 @@ button.thumb {
 }
 
 .nav a.active {
-  color: var(--red-text);
+  color: var(--link);
 }
 
 .nav button {
@@ -520,6 +622,65 @@ textarea:focus-visible,
   margin-bottom: var(--space-xs);
 }
 
+/* A list is one line: its name and who it is for, with its link buttons beside them.
+   Where there is no room, as on a phone, the buttons go underneath. */
+.list-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-s);
+  margin: 0 var(--gutter) var(--space-s);
+  padding: var(--space-s) var(--space-m);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.list-row > div:first-child {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.list-row h2 {
+  margin: 0;
+}
+
+/* The buttons join the row, and a message gets a line of its own below. */
+.list-row .copy {
+  display: contents;
+}
+
+.list-row .copy p {
+  flex-basis: 100%;
+}
+
+/* Drawn like the button beside it. */
+.open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--space-m);
+  border: 1px solid #6d5c7a;
+  border-radius: 8px;
+  color: var(--heading);
+  font: 700 1rem Rajdhani, system-ui, sans-serif;
+  text-decoration: none;
+}
+
+.open:hover {
+  background: var(--raised);
+}
+
+.open:not([href]) {
+  opacity: 0.5;
+}
+
+/* The form's own space is already above the first list. */
+.form + .list-row {
+  margin-top: var(--space-m);
+}
+
 .person {
   display: flex;
   justify-content: space-between;
@@ -565,7 +726,7 @@ textarea:focus-visible,
 
 .row h3 {
   font: 700 1.15rem Rajdhani, system-ui, sans-serif;
-  color: #fff;
+  color: var(--heading);
 }
 
 .title-link {
@@ -573,7 +734,7 @@ textarea:focus-visible,
   align-items: center;
   min-height: 44px;
   min-width: 44px;
-  color: #fff;
+  color: var(--heading);
 }
 
 .back {
@@ -605,5 +766,62 @@ textarea:focus-visible,
   .form > button {
     align-self: flex-start;
     min-width: 160px;
+  }
+}
+
+/* An admin gift: what it is on the left, its buttons beside it, or underneath where
+   there is no room. */
+.row.compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-m);
+}
+
+.compact > .text {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.compact h2 {
+  margin: 0;
+}
+
+.compact .actions {
+  margin-top: 0;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-s);
+}
+
+/* A short form on one line, where there is room for it. */
+@media (min-width: 700px) {
+  .form.in-line {
+    flex-flow: row wrap;
+    align-items: flex-end;
+  }
+
+  .in-line label:first-child {
+    flex: 2;
+  }
+
+  .in-line label {
+    flex: 1;
+  }
+
+  .in-line > p {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
+/* Level with the fields beside it. */
+@media (min-width: 700px) {
+  .form.in-line > button {
+    align-self: flex-end;
   }
 }

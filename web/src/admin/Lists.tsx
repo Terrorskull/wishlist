@@ -22,13 +22,15 @@ const fetchLists = () => Promise.all([api<List[]>('/admin/lists'), api<Person[]>
 
 function ListRow({ list, stale }: { list: List; stale: boolean }) {
   return (
-    <article className="row" aria-label={list.title}>
-      <h2>
-        <Link className="title-link" to={`/admin/lists/${list.id}`}>
-          {list.title}
-        </Link>
-      </h2>
-      <p className="meta">For {list.personName}</p>
+    <article className="row list-row" aria-label={list.title}>
+      <div>
+        <h2>
+          <Link className="title-link" to={`/admin/lists/${list.id}`}>
+            {list.title}
+          </Link>
+        </h2>
+        <p className="meta">For {list.personName}</p>
+      </div>
       {list.token === null ? (
         <p className="meta">Link is off</p>
       ) : (
@@ -72,7 +74,7 @@ export default function Lists() {
       <LoadStatus hasData={data !== null} failed={failed} loading={loading} retry={() => void load()} />
       {data && (
         <>
-          <form className="form" onSubmit={(event) => void add(event)}>
+          <form className="form in-line" onSubmit={(event) => void add(event)}>
             <label>
               Title
               <input maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} />
