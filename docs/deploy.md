@@ -53,18 +53,18 @@ Nothing is deployed unless `DOCROOT/api/config.php` exists on the server, so a w
 
 ### First deploy
 
-1. Do steps 1 to 4 below, and check `web/public/.htaccess` for handler lines (step 5).
+1. Do steps 1 to 5 below (subdomain, PHP, database, password hash, handler lines).
 2. Merge into `main`. The tests run, then the deploy stops with "api/config.php is not on the server". That is expected.
-3. Write `config.php` on the server (step 8; create the `api` folder first).
+3. Write `config.php` on the server (step 6).
 4. In GitHub, open **Actions > Deploy to Bluehost > Run workflow** on `main`, leaving **Dry run** ticked. Nothing is changed.
 5. Open the run's **Sync files** step and read the list. Lines starting `*deleting` are files that a real run removes. If any of them should stay, do not go on.
-6. Run the workflow again with **Dry run** unticked, then do steps 9 to 11.
+6. Run the workflow again with **Dry run** unticked, then do steps 7 to 9.
 
 Do not push to `main` between steps 3 and 5: it would deploy without the dry run.
 
-Steps 6 and 7, and "Uploading a new version by hand", are only needed if you upload without GitHub.
+This is the normal way to upload. [Uploading by hand](#fallback-uploading-by-hand) is only for when GitHub cannot be used.
 
-## Before the first upload
+## Server setup
 
 ### 1. Subdomain and SSL
 
@@ -99,29 +99,11 @@ Type a long password that you use nowhere else (it shows as you type) and copy t
 
 ### 5. PHP handler lines
 
-In cPanel's **File Manager**, turn on **Settings > Show Hidden Files**. If `DOCROOT/.htaccess` exists, look for lines cPanel added, such as a block starting `# php -- BEGIN cPanel-generated handler`. Copy those lines into `web/public/.htaccess` on your computer, so that each upload keeps them. The automatic deploy overwrites `DOCROOT/.htaccess` every time, so commit that change. MultiPHP INI Editor can add lines there too.
+In cPanel's **File Manager**, turn on **Settings > Show Hidden Files**. If `DOCROOT/.htaccess` exists, look for lines cPanel added, such as a block starting `# php -- BEGIN cPanel-generated handler`. Copy those lines into `web/public/.htaccess` on your computer, so that each upload keeps them. The automatic deploy overwrites `DOCROOT/.htaccess` every time, so commit that change and get it into `main`; a copy that is only on your computer is not deployed. MultiPHP INI Editor can add lines there too.
 
-## Build and upload
+### 6. Write `config.php` on the server
 
-### 6. Build
-
-```powershell
-npm --prefix web ci
-npm --prefix web run build
-```
-
-### 7. Upload
-
-Using File Manager or SFTP:
-
-1. The **contents** of `web/dist/` (including the hidden `.htaccess`) into `DOCROOT/`.
-2. From `api/`: `index.php`, the hidden `.htaccess` and the whole `src/` folder into `DOCROOT/api/`.
-
-Do **not** upload your local `api/config.php` or `api/uploads/`. `vendor/`, `tests/` and `node_modules/` are not needed on the server.
-
-### 8. Write `config.php` on the server
-
-Create `DOCROOT/api/config.php` in File Manager, with your own values:
+In File Manager, create the `DOCROOT/api` folder if it is not there, then create `DOCROOT/api/config.php` with your own values:
 
 ```php
 <?php
@@ -135,16 +117,22 @@ return [
     'admin_password_hash' => 'THE LINE FROM STEP 4',
     'cookie_secure' => true,
     // Outside every document root, so other sites on the account cannot serve it.
-    'session_path' => '/home/CPANELUSER/wishlist_sessions',
+    'session_path' => '/home3/CPANELUSER/wishlist_sessions',
     'uploads_dir' => '',
 ];
 ```
 
 `session_path` must be an absolute path outside `public_html` and outside `DOCROOT`. The site creates the folder.
 
+**Use your account's real home path, or logging in will fail.** It is often not `/home/...` (on this host it starts with `/home3`). Copy it from the top of File Manager, or print it over SSH (the single quotes matter):
+
+```powershell
+ssh -i "$HOME\.ssh\wishlist_deploy" -p 22 CPANELUSER@SERVER 'echo $HOME'
+```
+
 ## Check the server
 
-### 9. Settings check
+### 7. Settings check
 
 Create `DOCROOT/check-k3v9.php` (pick your own random name) with:
 
@@ -184,18 +172,28 @@ Open `https://wishlist.terrorskull.com/check-k3v9.php` and check:
 
 **Delete the check file when you are done.**
 
-### 10. Check the site
+### 8. Check the site
 
-In PowerShell:
+**First, look for a redirect loop.** If opening the site ends in "too many redirects", HTTPS ends at a proxy and Apache sees plain HTTP. In **both** `web/public/.htaccess` and `api/.htaccess`, add this line directly under `RewriteCond %{HTTPS} !=on`:
+
+```apache
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+```
+
+Commit the change and deploy it, so that the next upload does not undo it. If the loop remains, the proxy does not send that header: ask Bluehost how it marks HTTPS requests.
+
+Then, in PowerShell:
 
 ```powershell
-curl.exe -sI https://wishlist.terrorskull.com/l/abc
-curl.exe -sI https://wishlist.terrorskull.com/api/health
-curl.exe -sI http://wishlist.terrorskull.com/api/health
-curl.exe -sI https://wishlist.terrorskull.com/api/config.php
-curl.exe -sI https://wishlist.terrorskull.com/api/src/auth.php
+curl.exe -s -D - -o NUL https://wishlist.terrorskull.com/l/abc
+curl.exe -s -D - -o NUL https://wishlist.terrorskull.com/api/health
+curl.exe -s -D - -o NUL http://wishlist.terrorskull.com/api/health
+curl.exe -s -D - -o NUL https://wishlist.terrorskull.com/api/config.php
+curl.exe -s -D - -o NUL https://wishlist.terrorskull.com/api/src/auth.php
 curl.exe -s https://wishlist.terrorskull.com/api/health
 ```
+
+The first five print the reply's status and headers. Do not use `curl -I` here: it sends a HEAD request, which the API answers with 404 even when all is well.
 
 Expected, in order:
 
@@ -206,24 +204,36 @@ Expected, in order:
 5. `403`.
 6. `{"ok":true,"owners":1}`.
 
-If every page redirects to itself in a loop, HTTPS ends at a proxy and PHP and Apache see plain HTTP. That needs a change to both `.htaccess` files.
+If something fails (for example a `500`, or `Server error` in a reply), read `DOCROOT/api/error_log` and **Errors** in cPanel.
 
-### 11. First use
+### 9. First use
 
 1. Log in at `https://wishlist.terrorskull.com/admin`.
 2. In **People**, rename **Me** to your name. Recipients see it as "whose wish" on your gifts.
 3. **Test pasting a picture now.** Add a gift, copy any picture and paste it into the paste box, save, and check that the picture shows. If it fails, try a small picture. The host's firewall (ModSecurity) may block large request bodies: look in cPanel's error log or ask Bluehost to allow it for `/api/admin/picture/upload`.
 4. Try **Get picture** with a Steam store link.
-5. Do one full purchase: make a test person, gift and list, **Copy link**, open it in a private window, mark it bought and undo it. Then archive the test list.
+5. Do one full purchase. People, gifts and lists cannot be deleted, so make the test list for a real recipient, not a made-up person. Add a test gift to it, **Copy link**, open it in a private window, mark the gift bought and undo it. Then **Remove** the test gift and **Archive** the list.
 
-## Uploading a new version by hand
+## Fallback: uploading by hand
 
-1. If cPanel changed `DOCROOT/.htaccess`, copy its handler lines into `web/public/.htaccess` first (step 5).
-2. Build (step 6) and upload (step 7) again, replacing files.
-3. **Never overwrite or delete `DOCROOT/api/config.php` or `DOCROOT/api/uploads/`.** Do not delete `DOCROOT/api/` or `DOCROOT/` to "start clean". Keep `.well-known/`, `.user.ini` and `php.ini` too.
-4. Old files in `DOCROOT/assets/` may be deleted once the new version works.
+Only if the automatic deploy cannot be used. The server setup above is still needed.
 
-Changes to `db/schema.sql` are never applied by an upload. Do not import it again over a database in use.
+1. If cPanel changed `DOCROOT/.htaccess`, copy its handler lines into `web/public/.htaccess` first and commit them (step 5).
+2. Build:
+
+   ```powershell
+   npm --prefix web ci
+   npm --prefix web run build
+   ```
+
+3. File Manager uploads files, not folders. Create `assets/`, `api/` and `api/src/` in `DOCROOT` first (if they are not there) and upload the files into each. Or use SFTP, which copies whole folders.
+4. Upload, replacing files:
+   - The **contents** of `web/dist/` (including the hidden `.htaccess`) into `DOCROOT/`.
+   - From `api/`: `index.php` and the hidden `.htaccess` into `DOCROOT/api/`, and the files in `src/` into `DOCROOT/api/src/`.
+5. **Never upload your local `api/config.php` or `api/uploads/`, and never overwrite or delete the ones on the server.** Do not delete `DOCROOT/api/` or `DOCROOT/` to "start clean". Keep `.well-known/`, `.user.ini` and `php.ini` too. `vendor/`, `tests/` and `node_modules/` are not needed on the server.
+6. Old files in `DOCROOT/assets/` may be deleted once the new version works.
+
+Changes to `db/schema.sql` are never applied by an upload, automatic or by hand. Do not import it again over a database in use.
 
 ## Backups
 
