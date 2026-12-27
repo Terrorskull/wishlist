@@ -1,0 +1,87 @@
+# Wishlist site design
+
+Status: first draft, open for refinement.
+
+## Intent
+
+A site for holiday wish lists, for the owner and for others. The owner creates and maintains every list. The people who receive a list view it and track what they have bought.
+
+## Goals
+
+- The owner manages people, gifts and lists from one admin area.
+- Each recipient opens a private link, sees their list and marks what they bought.
+- A shared gift stays in sync across lists, with quantities (want 3, several people can each buy some).
+- The owner's own surprises stay hidden from them.
+
+## Non-goals (first version)
+
+- Accounts for recipients.
+- Other people creating or maintaining lists.
+- Payments.
+- Emails.
+- Filling in gift details automatically from a store link.
+
+## Anti-goals
+
+The site has failed if any of these happen:
+
+- The owner sees in the admin area what was bought for them.
+- Two people buy the last one of something.
+- A buyer has to sign up.
+
+## Behavior
+
+### Gifts
+
+A gift has a name, whose wish it is (the owner or another person), a quantity wanted, and optionally a store link, price, image link and notes.
+
+### Lists
+
+A list has a title (for example "Christmas, for Grandma"), a recipient, a chosen set of gifts and a private link. A list can be archived, and its link can be replaced or turned off.
+
+### Buying
+
+A recipient marks how many of a gift they bought, up to the number left. They can undo their own purchases. Others see only the number left, never who bought.
+
+### Sync
+
+Counts belong to the gift, not the list, so every list showing that gift reflects a purchase on its next load. Two simultaneous purchases cannot exceed the quantity wanted.
+
+### Surprise rule
+
+For gifts that are the owner's wishes, the admin area never shows purchase counts or hints of them, including in warnings when editing or deleting.
+
+### Editing and removing
+
+- Removing a gift archives it. Someone who already bought it still sees it, marked "no longer wanted".
+- Lowering a quantity below the number bought shows 0 left.
+- To reuse a gift another year, duplicate it so the copy starts with a fresh count.
+
+### Security
+
+- The admin area is protected by one password, stored hashed.
+- Private list pages are hidden from search engines and do not pass the link on to store sites.
+
+## Known limit
+
+Hiding applies to the admin screens only. Opening a recipient's link, or looking in the database, would reveal purchases.
+
+## Approaches
+
+| Approach | Trade-off |
+|---|---|
+| **React, PHP and MySQL (chosen)** | Runs on the current shared plan. Two languages and a build step. |
+| PHP only | Simplest to host, but no React. |
+| VPS with React and Go | The original preference, but extra cost and server upkeep. |
+
+The first was chosen because it keeps React and runs on the plan already in place. The site is too small to justify running a server for Go.
+
+## Constraints
+
+- Bluehost shared hosting: PHP and MySQL, no Go or Node at runtime.
+- React (Vite, TypeScript) built to static files, with a plain PHP JSON API using PDO.
+- Local development uses Docker for PHP and MySQL.
+
+## Left to the implementation plan
+
+Database tables, API routes, folder layout, visual design, test tools and how files are uploaded to Bluehost. The PHP and MySQL versions on the hosting plan need checking in cPanel.

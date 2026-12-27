@@ -1,0 +1,27 @@
+# Wishlist
+
+A site for holiday wish lists. One admin (the site owner) creates all gifts and lists. Recipients open a private link, see their list and mark what they bought. No recipient accounts.
+
+The behavior spec is `docs/superpowers/specs/2026-12-26-wishlist-design.md`. Read it before changing behavior, and update it when behavior changes.
+
+## Stack
+
+- Front end: React (Vite, TypeScript), built to static files.
+- Back end: plain PHP JSON API with PDO and MySQL, no large framework.
+- Local development: Docker for PHP and MySQL.
+
+## Hosting limits
+
+Bluehost shared hosting. Only static files, PHP and MySQL are available at runtime: no Go, no Node, no long-running processes.
+
+## Privacy rule
+
+For gifts that are the admin's own wishes, the admin area and its API responses must never reveal purchase information: no counts, no remaining quantity, and no hints through warnings or errors when editing or deleting.
+
+## Secrets
+
+Database credentials and the admin password hash live in `api/config.php`, which is not committed.
+
+## Commands
+
+No build or test commands exist yet. Add them here when the project is scaffolded.
