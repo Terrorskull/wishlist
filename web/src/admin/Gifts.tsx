@@ -110,16 +110,20 @@ export default function Gifts() {
       {status}
       {gifts.length === 0 && <p className="notice">No gifts yet.</p>}
       {gifts.map((gift) => (
-        <article key={gift.id} className="row gift" data-priority={gift.priority} aria-label={gift.name}>
-          <h2>{gift.name}</h2>
-          <p className="meta">Wished by {gift.personName}</p>
-          <p className="priority">{priorityLabel(gift.priority)}</p>
-          <p className="meta">
-            Wants {gift.quantity}
-            {gift.priceCents !== null && `, $${fromCents(gift.priceCents)}`}
-          </p>
-          {gift.removed && <p className="mine">Removed</p>}
-          <BoughtCounts gift={gift} />
+        <article key={gift.id} className="row gift compact" data-priority={gift.priority} aria-label={gift.name}>
+          <div className="text">
+            <h2>{gift.name}</h2>
+            <div className="facts">
+              <p className="meta">Wished by {gift.personName}</p>
+              <p className="priority">{priorityLabel(gift.priority)}</p>
+              <p className="meta">
+                Wants {gift.quantity}
+                {gift.priceCents !== null && `, $${fromCents(gift.priceCents)}`}
+              </p>
+              {gift.removed && <p className="mine">Removed</p>}
+            </div>
+            <BoughtCounts gift={gift} />
+          </div>
           <div className="actions">
             <button
               type="button"

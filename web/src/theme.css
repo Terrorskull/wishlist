@@ -768,3 +768,60 @@ textarea:focus-visible,
     min-width: 160px;
   }
 }
+
+/* An admin gift: what it is on the left, its buttons beside it, or underneath where
+   there is no room. */
+.row.compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-m);
+}
+
+.compact > .text {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.compact h2 {
+  margin: 0;
+}
+
+.compact .actions {
+  margin-top: 0;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-s);
+}
+
+/* A short form on one line, where there is room for it. */
+@media (min-width: 700px) {
+  .form.in-line {
+    flex-flow: row wrap;
+    align-items: flex-end;
+  }
+
+  .in-line label:first-child {
+    flex: 2;
+  }
+
+  .in-line label {
+    flex: 1;
+  }
+
+  .in-line > p {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
+/* Level with the fields beside it. */
+@media (min-width: 700px) {
+  .form.in-line > button {
+    align-self: flex-end;
+  }
+}
