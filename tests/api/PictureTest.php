@@ -236,7 +236,7 @@ final class PictureTest extends ApiTestCase
 
     public function testEndpointRequiresLogin(): void
     {
-        $response = $this->request('POST', '/admin/picture', ['url' => 'https://shop.example/']);
+        $response = $this->request('POST', '/admin/details', ['url' => 'https://shop.example/']);
 
         self::assertSame(401, $response['status']);
     }
@@ -246,7 +246,7 @@ final class PictureTest extends ApiTestCase
         $this->login();
 
         foreach (['file:///etc/passwd', '', null, 5] as $url) {
-            self::assertSame(422, $this->request('POST', '/admin/picture', ['url' => $url])['status']);
+            self::assertSame(422, $this->request('POST', '/admin/details', ['url' => $url])['status']);
         }
     }
 
@@ -254,10 +254,10 @@ final class PictureTest extends ApiTestCase
     {
         $this->login();
 
-        $response = $this->request('POST', '/admin/picture', ['url' => 'http://localhost/']);
+        $response = $this->request('POST', '/admin/details', ['url' => 'http://localhost/']);
 
         self::assertSame(200, $response['status']);
-        self::assertSame(['imageUrl' => null], $response['body']);
+        self::assertSame(['name' => null, 'priceCents' => null, 'imageUrl' => null], $response['body']);
     }
 
     /** A stand-in for send_request that records each call and replies from the list. */

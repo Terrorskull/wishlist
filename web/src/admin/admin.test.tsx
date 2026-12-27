@@ -373,35 +373,61 @@ test('"show removed" includes removed gifts, which cannot be removed again', asy
   expect(button('Duplicate Wool socks')).toBeTruthy()
 })
 
-const NO_PICTURE = 'Could not get a picture. Copy the image address from the store page and paste it here.'
+const NO_DETAILS = 'Could not read the link. Fill in the boxes yourself.'
+const found = { name: 'Kite', priceCents: 1250, imageUrl: 'https://img.example.com/k.jpg' }
 
-test('"Get picture" fills the image address and previews it', async () => {
-  on('POST /admin/picture', json({ imageUrl: 'https://img.example.com/k.jpg' }))
+async function fill(reply: Response | Promise<Response>) {
+  on('POST /admin/details', reply)
   await openAdd()
   type('Store link', 'https://example.com/kite')
-  fireEvent.click(button('Get picture'))
+  fireEvent.click(button('Fill in from link'))
+}
+
+test('"Fill in from link" fills the name, price and picture', async () => {
+  await fill(json(found))
 
   const preview = await screen.findByRole('img', { name: 'Picture preview' })
-  expect(preview.getAttribute('src')).toBe('https://img.example.com/k.jpg')
+  expect(preview.getAttribute('src')).toBe(found.imageUrl)
   expect(preview.getAttribute('referrerpolicy')).toBe('no-referrer')
-  expect(field('Picture address').value).toBe('https://img.example.com/k.jpg')
-  expect(posts('/admin/picture')[0].body).toEqual({ url: 'https://example.com/kite' })
-  expect(screen.queryByText(NO_PICTURE)).toBeNull()
+  expect(field('Name').value).toBe('Kite')
+  expect(field('Price').value).toBe('12.50')
+  expect(screen.getByText('Check these before saving.')).toBeTruthy()
+  expect(posts('/admin/details')[0].body).toEqual({ url: 'https://example.com/kite' })
+})
+
+test('filling in never replaces what was typed, and says what is still empty', async () => {
+  const reply = deferred()
+  await fill(reply.promise)
+  expect(button('Save').disabled).toBe(true)
+  type('Name', 'My kite')
+  reply.resolve(json({ name: 'Kite', priceCents: null, imageUrl: null }))
+
+  expect(await screen.findByText('Still empty: price, picture. Check the rest before saving.')).toBeTruthy()
+  expect(field('Name').value).toBe('My kite')
+  expect(button('Save').disabled).toBe(false)
 })
 
 test.each([
-  ['null', () => json({ imageUrl: null })],
   ['a server error page', () => new Response('<html>', { status: 500 })],
   ['a non-JSON reply', () => new Response('<html>', { status: 200 })],
-])('"Get picture" on %s says it could not, keeping the address', async (_, reply) => {
-  on('POST /admin/picture', reply())
-  await openAdd()
-  type('Store link', 'https://example.com/kite')
-  type('Picture address', 'https://img.example.com/old.jpg')
-  fireEvent.click(button('Get picture'))
+])('filling in on %s says it could not', async (_, reply) => {
+  await fill(reply())
 
-  expect(await screen.findByText(NO_PICTURE)).toBeTruthy()
-  expect(field('Picture address').value).toBe('https://img.example.com/old.jpg')
+  expect(await screen.findByText(NO_DETAILS)).toBeTruthy()
+  expect(button('Save').disabled).toBe(false)
+})
+
+test('a slow lookup is dropped when the store link changes', async () => {
+  const reply = deferred()
+  await fill(reply.promise)
+  type('Store link', 'https://example.com/other')
+  expect(button('Save').disabled).toBe(false)
+
+  reply.resolve(json(found))
+  await settle()
+
+  expect(field('Name').value).toBe('')
+  expect(field('Picture address').value).toBe('')
 })
 
 test('a preview that does not load says so', async () => {
@@ -411,7 +437,7 @@ test('a preview that does not load says so', async () => {
   expect(screen.getByText('That picture does not load. Copy the image and paste it below.')).toBeTruthy()
 })
 
-const PASTE = 'If the link does not show the picture, copy the image and paste it here.'
+const PASTE = 'If there is no picture yet, copy the image and paste it here.'
 
 const clipboard = (file: File | null) => ({
   clipboardData: {
@@ -517,15 +543,13 @@ const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve
 
 const paste = () => fireEvent.paste(screen.getByRole('textbox', { name: PASTE }), clipboard(image()))
 
-async function startPicture(kind: 'lookup' | 'upload') {
+async function startUpload() {
   const reply = deferred()
-  const path = kind === 'lookup' ? '/admin/picture' : '/admin/picture/upload'
-  on(`POST ${path}`, reply.promise)
+  on('POST /admin/picture/upload', reply.promise)
   await openAdd()
   type('Store link', 'https://example.com/kite')
-  if (kind === 'lookup') fireEvent.click(button('Get picture'))
-  else paste()
-  await waitFor(() => expect(posts(path)).toHaveLength(1))
+  paste()
+  await waitFor(() => expect(posts('/admin/picture/upload')).toHaveLength(1))
   return reply
 }
 
@@ -534,13 +558,8 @@ const late = {
   failure: () => json({ error: 'late failure' }, 422),
 }
 
-test.each([
-  ['lookup', 'success'],
-  ['lookup', 'failure'],
-  ['upload', 'success'],
-  ['upload', 'failure'],
-] as const)('a slow %s %s does not overwrite a newly typed address', async (kind, outcome) => {
-  const reply = await startPicture(kind)
+test.each(['success', 'failure'] as const)('a slow upload %s does not overwrite a newly typed address', async (outcome) => {
+  const reply = await startUpload()
   type('Picture address', 'https://img.example.com/typed.jpg')
   expect(button('Save').disabled).toBe(false)
 
@@ -548,15 +567,13 @@ test.each([
   await settle()
 
   expect(field('Picture address').value).toBe('https://img.example.com/typed.jpg')
-  expect(screen.queryByText(NO_PICTURE)).toBeNull()
   expect(screen.queryByText('late failure')).toBeNull()
 })
 
-test.each(['lookup', 'upload'] as const)('a slow %s is dropped when the store link changes', async (kind) => {
-  const reply = await startPicture(kind)
+test('a slow upload is dropped when the store link changes', async () => {
+  const reply = await startUpload()
   type('Store link', 'https://example.com/other')
   expect(button('Save').disabled).toBe(false)
-  expect(button('Get picture').disabled).toBe(false)
 
   reply.resolve(late.success())
   await settle()
@@ -564,12 +581,14 @@ test.each(['lookup', 'upload'] as const)('a slow %s is dropped when the store li
   expect(field('Picture address').value).toBe('')
 })
 
-test('an older reply neither wins nor ends the wait for a newer request', async () => {
-  const older = await startPicture('lookup')
+test('an older upload neither wins nor ends the wait for a newer one', async () => {
+  const older = await startUpload()
+  type('Picture address', '')
   type('Store link', 'https://example.com/other')
   const newer = deferred()
-  on('POST /admin/picture', newer.promise)
-  fireEvent.click(button('Get picture'))
+  on('POST /admin/picture/upload', newer.promise)
+  paste()
+  await waitFor(() => expect(posts('/admin/picture/upload')).toHaveLength(2))
 
   older.resolve(late.success())
   await settle()
@@ -581,30 +600,22 @@ test('an older reply neither wins nor ends the wait for a newer request', async 
   expect(button('Save').disabled).toBe(false)
 })
 
-test.each([
-  ['lookup', 'success'],
-  ['lookup', 'failure'],
-  ['upload', 'success'],
-  ['upload', 'failure'],
-] as const)('Save and Get picture wait for a %s, and work again after %s', async (kind, outcome) => {
-  const reply = await startPicture(kind)
+test.each(['success', 'failure'] as const)('Save waits for an upload, and works again after %s', async (outcome) => {
+  const reply = await startUpload()
   expect(button('Save').disabled).toBe(true)
-  expect(button('Get picture').disabled).toBe(true)
 
   reply.resolve(late[outcome]())
 
   await waitFor(() => expect(button('Save').disabled).toBe(false))
-  expect(button('Get picture').disabled).toBe(false)
 })
 
 test('editing the address clears the picture error', async () => {
-  on('POST /admin/picture', json({ imageUrl: null }))
+  on('POST /admin/picture/upload', json({ error: 'data must be a picture' }, 422))
   await openAdd()
-  type('Store link', 'https://example.com/kite')
-  fireEvent.click(button('Get picture'))
-  await screen.findByText(NO_PICTURE)
+  paste()
+  await screen.findByText('data must be a picture')
   type('Picture address', 'h')
-  expect(screen.queryByText(NO_PICTURE)).toBeNull()
+  expect(screen.queryByText('data must be a picture')).toBeNull()
 })
 
 /** The message must be in the bar that sticks to the bottom of the screen, after the content. */

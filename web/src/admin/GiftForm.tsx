@@ -1,10 +1,16 @@
-import { type FormEvent, useContext, useState } from 'react'
+import { type FormEvent, useContext, useRef, useState } from 'react'
 import { api } from '../api'
 import { DEFAULT_PRIORITY, PRIORITIES } from '../priority'
 import type { Gift, Person } from './Gifts'
 import { fromCents, toCents } from './money'
 import PictureField from './PictureField'
 import { SessionContext, saveError } from './session'
+
+const NO_DETAILS = 'Could not read the link. Fill in the boxes yourself.'
+/** The server may try a store twice. */
+const LOOKUP_TIMEOUT_MS = 20_000
+
+type Found = { name?: unknown; priceCents?: unknown; imageUrl?: unknown }
 
 type Props = { gift: Gift | null; people: Person[]; onSaved: () => void; onCancel: () => void }
 
@@ -21,6 +27,40 @@ export default function GiftForm({ gift, people, onSaved, onCancel }: Props) {
   const [pictureBusy, setPictureBusy] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [looking, setLooking] = useState(false)
+  const [looked, setLooked] = useState<'no' | 'done' | 'failed'>('no')
+  /** The lookup whose reply is still wanted. */
+  const latest = useRef(0)
+
+  function changeLink(link: string) {
+    latest.current++
+    setLooking(false)
+    setLooked('no')
+    setUrl(link)
+  }
+
+  /** Fills only the empty boxes, so nothing typed is ever replaced. */
+  async function fillIn() {
+    const sent = ++latest.current
+    setLooking(true)
+    setLooked('no')
+    try {
+      const found: Found = await api('/admin/details', { url: url.trim() }, LOOKUP_TIMEOUT_MS)
+      if (sent !== latest.current) return
+      const { name, priceCents, imageUrl } = found
+      if (typeof name === 'string') setName((typed) => (typed.trim() ? typed : name))
+      if (typeof priceCents === 'number') setPrice((typed) => (typed.trim() ? typed : fromCents(priceCents)))
+      if (typeof imageUrl === 'string') setImageUrl((typed) => (typed.trim() ? typed : imageUrl))
+      setLooked('done')
+    } catch (failure) {
+      // A login that ran out matters even when the details no longer do.
+      if (!loggedOut(failure) && sent === latest.current) setLooked('failed')
+      if (sent !== latest.current) return
+    }
+    setLooking(false)
+  }
+
+  const empty = [!name.trim() && 'name', !price.trim() && 'price', !imageUrl.trim() && 'picture'].filter(Boolean)
 
   async function save(event: FormEvent) {
     event.preventDefault()
@@ -69,6 +109,20 @@ export default function GiftForm({ gift, people, onSaved, onCancel }: Props) {
         </label>
       )}
       <label>
+        Store link
+        <input inputMode="url" maxLength={2000} value={url} onChange={(event) => changeLink(event.target.value)} />
+      </label>
+      <button type="button" className="undo" disabled={looking || !url.trim()} onClick={() => void fillIn()}>
+        Fill in from link
+      </button>
+      {looking && <p role="status">Reading the link...</p>}
+      {looked === 'failed' && <p role="alert">{NO_DETAILS}</p>}
+      {looked === 'done' && (
+        <p role="status">
+          {empty.length ? `Still empty: ${empty.join(', ')}. Check the rest before saving.` : 'Check these before saving.'}
+        </p>
+      )}
+      <label>
         Name
         <input maxLength={200} value={name} onChange={(event) => setName(event.target.value)} />
       </label>
@@ -87,10 +141,6 @@ export default function GiftForm({ gift, people, onSaved, onCancel }: Props) {
         </select>
       </label>
       <label>
-        Store link
-        <input inputMode="url" maxLength={2000} value={url} onChange={(event) => setUrl(event.target.value)} />
-      </label>
-      <label>
         Price
         <input inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} />
       </label>
@@ -101,7 +151,7 @@ export default function GiftForm({ gift, people, onSaved, onCancel }: Props) {
       <PictureField storeLink={url} value={imageUrl} onChange={setImageUrl} busy={pictureBusy} onBusy={setPictureBusy} />
       {error && <p role="alert">{error}</p>}
       <div className="actions">
-        <button type="submit" disabled={saving || pictureBusy}>
+        <button type="submit" disabled={saving || pictureBusy || looking}>
           Save
         </button>
         <button type="button" className="undo" disabled={saving} onClick={onCancel}>

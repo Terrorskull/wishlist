@@ -19,7 +19,7 @@ A site for holiday wish lists, for the owner and for others. The owner creates a
 - Other people creating or maintaining lists.
 - Payments.
 - Emails.
-- Filling in gift details other than the picture from a store link.
+- Filling in size, color and other details from a store link.
 - Browser extensions or bookmark buttons.
 
 ## Anti-goals
@@ -48,7 +48,7 @@ Wherever gifts are listed, higher priority comes first. Buying never changes the
 
 ### Pictures
 
-The gift form has a "Get picture" button that tries to read the picture from the store link. It works for Steam and some shops, and is not expected to work for Amazon, Walmart or Best Buy, which block automated requests. When it fails, the form tells the owner to paste the picture's address instead. There is one store link per gift.
+The gift form has a "Fill in from link" button that reads the name, price and picture from the store link. It fills only empty boxes, and the owner checks them before saving. Steam links use Steam's data feed, with the usual price rather than a sale price. Other pages are read for the product details they publish for search engines and chat apps, and a price is taken only when the page states it as data in US dollars. Many stores refuse automated requests (Amazon among them): then only the name is filled, from the wording of the link, if it has any. There is one store link per gift.
 
 A direct picture address is the normal route. As a fallback, for when a store blocks direct linking, the owner can copy the picture itself and paste it into the gift form. The site keeps its own copy (re-encoded and shrunk, under a hard-to-guess name). The browser turns a pasted picture upright and shrinks it before sending it. There is no file upload button. Saved copies are not deleted automatically.
 
