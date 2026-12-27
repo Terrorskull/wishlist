@@ -22,13 +22,15 @@ const fetchLists = () => Promise.all([api<List[]>('/admin/lists'), api<Person[]>
 
 function ListRow({ list, stale }: { list: List; stale: boolean }) {
   return (
-    <article className="row" aria-label={list.title}>
-      <h2>
-        <Link className="title-link" to={`/admin/lists/${list.id}`}>
-          {list.title}
-        </Link>
-      </h2>
-      <p className="meta">For {list.personName}</p>
+    <article className="row list-row" aria-label={list.title}>
+      <div>
+        <h2>
+          <Link className="title-link" to={`/admin/lists/${list.id}`}>
+            {list.title}
+          </Link>
+        </h2>
+        <p className="meta">For {list.personName}</p>
+      </div>
       {list.token === null ? (
         <p className="meta">Link is off</p>
       ) : (

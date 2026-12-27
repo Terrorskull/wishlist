@@ -489,7 +489,8 @@ button.thumb {
 }
 
 /* The usual button border is too faint on a card. */
-.gift button.undo {
+.gift button.undo,
+.list-row button.undo {
   border-color: #6d5c7a;
 }
 
@@ -619,6 +620,38 @@ textarea:focus-visible,
 .row h2 {
   font-size: 1.15rem;
   margin-bottom: var(--space-xs);
+}
+
+/* A list is one line: its name and who it is for, with its link button beside them. */
+.list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-m);
+  margin: 0 var(--gutter) var(--space-s);
+  padding: var(--space-s) var(--space-m);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.list-row h2 {
+  margin: 0;
+}
+
+/* The button joins the row, and its message gets a line of its own below. */
+.list-row .copy {
+  display: contents;
+}
+
+.list-row .copy p {
+  grid-column: 1 / -1;
+  margin-top: var(--space-xs);
+}
+
+/* The form's own space is already above the first list. */
+.form + .list-row {
+  margin-top: var(--space-m);
 }
 
 .person {
