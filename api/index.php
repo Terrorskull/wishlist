@@ -7,6 +7,7 @@ require __DIR__ . '/src/auth.php';
 require __DIR__ . '/src/validate.php';
 require __DIR__ . '/src/people.php';
 require __DIR__ . '/src/gifts.php';
+require __DIR__ . '/src/lists.php';
 require __DIR__ . '/src/picture.php';
 require __DIR__ . '/src/upload.php';
 
@@ -41,6 +42,14 @@ route('POST', '/admin/gifts', create_gift(...));
 route('POST', '/admin/gifts/{id}', update_gift(...));
 route('POST', '/admin/gifts/{id}/remove', remove_gift(...));
 route('POST', '/admin/gifts/{id}/duplicate', duplicate_gift(...));
+
+route('GET', '/admin/lists', list_lists(...));
+route('POST', '/admin/lists', create_list(...));
+route('GET', '/admin/lists/{id}', show_list(...));
+route('POST', '/admin/lists/{id}', update_list(...));
+route('POST', '/admin/lists/{id}/gifts', set_list_gifts(...));
+route('POST', '/admin/lists/{id}/archive', archive_list(...));
+route('POST', '/admin/lists/{id}/link', change_list_link(...));
 
 route('POST', '/admin/picture', picture_from_link(...));
 route('POST', '/admin/picture/upload', picture_upload(...));

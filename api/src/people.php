@@ -17,6 +17,17 @@ function find_person(int $id): ?array
     return $select->fetch() ?: null;
 }
 
+/** The id of an existing person from the request, or 422. */
+function require_person_id(array $input): int
+{
+    $id = $input['personId'] ?? null;
+    if (!is_int($id) || find_person($id) === null) {
+        fail(422, 'personId must be an existing person');
+    }
+
+    return $id;
+}
+
 function list_people(): never
 {
     require_admin();

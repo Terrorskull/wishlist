@@ -89,12 +89,7 @@ function create_gift(): never
     require_admin();
     $input = body();
 
-    $personId = $input['personId'] ?? null;
-    if (!is_int($personId) || find_person($personId) === null) {
-        fail(422, 'personId must be an existing person');
-    }
-
-    $id = insert_gift(['person_id' => $personId] + gift_columns($input));
+    $id = insert_gift(['person_id' => require_person_id($input)] + gift_columns($input));
     respond(present_admin_gift(find_gift($id)), 201);
 }
 

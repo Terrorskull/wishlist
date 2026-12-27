@@ -15,7 +15,8 @@ abstract class ApiTestCase extends TestCase
     private const BASE = 'http://localhost/api';
 
     private CurlHandle $curl;
-    private ?PDO $pdo = null;
+    // Shared: PHPUnit keeps every test object, so a connection each would use them all up.
+    private static ?PDO $pdo = null;
 
     protected function setUp(): void
     {
@@ -34,9 +35,9 @@ abstract class ApiTestCase extends TestCase
 
     protected function db(): PDO
     {
-        if ($this->pdo === null) {
+        if (self::$pdo === null) {
             $config = require __DIR__ . '/../../../api/config.php';
-            $this->pdo = new PDO(
+            self::$pdo = new PDO(
                 "mysql:host={$config['db_host']};dbname={$config['db_name']};charset=utf8mb4",
                 $config['db_user'],
                 $config['db_pass'],
@@ -48,7 +49,7 @@ abstract class ApiTestCase extends TestCase
             );
         }
 
-        return $this->pdo;
+        return self::$pdo;
     }
 
     /** Logs in as the admin; the cookie stays for the rest of the test. */

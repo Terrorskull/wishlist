@@ -55,6 +55,39 @@ final class SurpriseTest extends ApiTestCase
         $this->assertBaseFieldsOnly($copy['body']);
     }
 
+    public function testOwnerGiftHiddenInListDetail(): void
+    {
+        $this->login();
+        $first = $this->createGift($this->ownerId())['id'];
+        $second = $this->createGift($this->ownerId())['id'];
+        $list = $this->request('POST', '/admin/lists', ['title' => 'Mine', 'personId' => $this->ownerId()]);
+        $listId = $list['body']['id'];
+        $path = "/admin/lists/$listId";
+        // Every response while the gift set is replaced, reordered and emptied.
+        $replaceSets = function () use ($path, $first, $second): array {
+            $responses = [];
+            foreach ([[$first, $second], [$second], [], [$second, $first]] as $giftIds) {
+                $set = $this->request('POST', "$path/gifts", ['giftIds' => $giftIds]);
+                $get = $this->request('GET', $path);
+                array_push($responses, [$set['status'], $set['body']], [$get['status'], $get['body']]);
+            }
+
+            return $responses;
+        };
+        $without = $replaceSets();
+
+        $insert = $this->db()->prepare('INSERT INTO purchases (list_id, gift_id, quantity) VALUES (?, ?, ?)');
+        $insert->execute([$listId, $first, 3]);
+        $insert->execute([$listId, $second, 1]);
+        $this->buy($first, 1, 'Birthday');
+        $detail = $this->request('GET', $path);
+
+        self::assertSame(200, $detail['status']);
+        self::assertSame([$second, $first], array_column($detail['body']['gifts'], 'id'));
+        array_walk($detail['body']['gifts'], $this->assertBaseFieldsOnly(...));
+        self::assertSame($without, $replaceSets());
+    }
+
     public function testOtherPersonsGiftShowsCountByList(): void
     {
         $this->login();
