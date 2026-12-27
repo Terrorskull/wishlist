@@ -29,12 +29,13 @@ const price = (cents: number) =>
 
 type Props = {
   gift: SharedGift
+  showWishedBy: boolean
   closed: boolean
   disabled: boolean
   onChange: (mine: number) => void
 }
 
-export default function GiftCard({ gift, closed, disabled, onChange }: Props) {
+export default function GiftCard({ gift, showWishedBy, closed, disabled, onChange }: Props) {
   const nameId = useId()
   const [brokenImage, setBrokenImage] = useState<string | null>(null)
 
@@ -60,7 +61,7 @@ export default function GiftCard({ gift, closed, disabled, onChange }: Props) {
 
       <div className="body">
         <h2 id={nameId}>{gift.name}</h2>
-        <p className="meta">Wished by {gift.wishedBy}</p>
+        {showWishedBy && <p className="meta">Wished by {gift.wishedBy}</p>}
         {!gift.removed && <p className="meta">{priorityLabel(gift.priority)}</p>}
         {gift.priceCents !== null && <p className="meta">{price(gift.priceCents)}</p>}
         {gift.notes && <p className="meta notes">{gift.notes}</p>}

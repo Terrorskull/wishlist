@@ -68,6 +68,9 @@ function ListPage({ path }: { path: string }) {
 
   if (missing) return <NotFound />
 
+  // Saying whose wish each gift is tells nothing when they are all one person's.
+  const mixed = new Set(list?.gifts.map((gift) => gift.wishedBy)).size > 1
+
   const loadError = loadFailed && (
     <div className="notice" role="alert">
       <p>Could not load this list.</p>
@@ -92,6 +95,7 @@ function ListPage({ path }: { path: string }) {
               <GiftCard
                 key={gift.id}
                 gift={gift}
+                showWishedBy={mixed}
                 closed={list.archived}
                 disabled={pending || loadFailed}
                 onChange={(mine) => void change(gift, mine)}

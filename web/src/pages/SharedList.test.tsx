@@ -81,7 +81,6 @@ test('loads the list and shows gift details and counts', async () => {
   expect(fetchMock.mock.calls[0][1]?.method).toBeUndefined()
   expect(screen.getByText('Wishlist')).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'Wool socks' })).toBeTruthy()
-  expect(screen.getByText('Wished by Grandma')).toBeTruthy()
   expect(screen.getByText('$14')).toBeTruthy()
   expect(screen.getByText('Size 10, please')).toBeTruthy()
   expect(screen.getByText('3 wanted, 2 left')).toBeTruthy()
@@ -143,7 +142,6 @@ test('shows what you bought and offers undo', async () => {
 test('a removed gift shows "you bought this" and only undo', async () => {
   const { container } = await showList([removedGift()])
   expect(screen.getByText('you bought this')).toBeTruthy()
-  expect(screen.getByText('Wished by Grandma')).toBeTruthy()
   expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Undo'])
   expect(container.querySelectorAll('.pip')).toHaveLength(0)
 })
@@ -352,4 +350,24 @@ test('each gift says its priority, except one that was removed', async () => {
 
   expect(screen.getByText('Highest priority')).toBeTruthy()
   expect(screen.getByRole('article', { name: 'Board game' }).textContent).not.toMatch(/priority/i)
+})
+
+test('does not say whose wish it is when every gift is for one person', async () => {
+  await showList([gift(), removedGift()])
+
+  expect(screen.queryByText(/Wished by/)).toBeNull()
+})
+
+test('says whose wish each gift is when they differ', async () => {
+  await showList([gift(), gift({ id: 8, name: 'Mug', wishedBy: 'Grandpa' })])
+
+  expect(screen.getByText('Wished by Grandma')).toBeTruthy()
+  expect(screen.getByText('Wished by Grandpa')).toBeTruthy()
+})
+
+test('a removed gift for someone else counts too', async () => {
+  await showList([gift(), removedGift({ wishedBy: 'Grandpa' })])
+
+  expect(screen.getByText('Wished by Grandma')).toBeTruthy()
+  expect(screen.getByText('Wished by Grandpa')).toBeTruthy()
 })
