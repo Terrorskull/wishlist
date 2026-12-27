@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import SharedList from './SharedList'
@@ -8,6 +8,14 @@ const fetchMock = vi.fn<typeof fetch>()
 beforeEach(() => {
   fetchMock.mockReset()
   vi.stubGlobal('fetch', fetchMock)
+  // jsdom has the dialog element but cannot open or close it.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  }
 })
 
 afterEach(() => {
@@ -370,4 +378,89 @@ test('a removed gift for someone else counts too', async () => {
 
   expect(screen.getByText('Wished by Grandma')).toBeTruthy()
   expect(screen.getByText('Wished by Grandpa')).toBeTruthy()
+})
+
+test('priority sits above the buttons and the price below them', async () => {
+  await showList([gift({ mine: 1 })])
+
+  const column = screen.getByText('Medium priority').parentElement!
+  expect([...column.children].map((c) => c.textContent)).toEqual(['Medium priority', 'Bought', 'Undo', '$14'])
+})
+
+test('a row with no button still shows priority and price', async () => {
+  await showList([gift({ left: 0 })])
+
+  const column = screen.getByText('Medium priority').parentElement!
+  expect([...column.children].map((c) => c.textContent)).toEqual(['Medium priority', '$14'])
+})
+
+const picture = 'https://img.example.com/a.jpg'
+const thumbnail = () => button('View larger picture of Wool socks')
+
+async function openPicture(over: object = {}) {
+  await showList([gift({ imageUrl: picture, ...over })])
+  thumbnail().focus()
+  fireEvent.click(thumbnail())
+  return screen.getByRole<HTMLDialogElement>('dialog', { name: 'Picture of Wool socks' })
+}
+
+test('the thumbnail opens the full picture in a modal', async () => {
+  const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal')
+  const dialog = await openPicture()
+
+  expect(showModal).toHaveBeenCalledOnce()
+  const image = dialog.querySelector('img')!
+  expect(image.getAttribute('src')).toBe(picture)
+  expect(image.getAttribute('referrerpolicy')).toBe('no-referrer')
+  expect(within(dialog).getByRole('button', { name: 'Close' })).toBeTruthy()
+})
+
+test.each([
+  ['the Close button', (d: HTMLDialogElement) => fireEvent.click(within(d).getByRole('button', { name: 'Close' }))],
+  ['a tap outside the picture', (d: HTMLDialogElement) => fireEvent.click(d)],
+  // What the browser does on Escape.
+  ['Escape', (d: HTMLDialogElement) => act(() => d.close())],
+])('%s closes the picture and returns to the thumbnail', async (_, dismiss) => {
+  const dialog = await openPicture()
+  ;(document.activeElement as HTMLElement).blur()
+
+  dismiss(dialog)
+
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(document.activeElement).toBe(thumbnail())
+})
+
+test('a tap on the picture itself keeps it open', async () => {
+  const dialog = await openPicture()
+  fireEvent.click(dialog.querySelector('img')!)
+  expect(screen.getByRole('dialog')).toBeTruthy()
+})
+
+test('the page behind does not scroll while the picture is open', async () => {
+  const dialog = await openPicture()
+  expect(document.documentElement.style.overflow).toBe('hidden')
+
+  fireEvent.click(dialog)
+  expect(document.documentElement.style.overflow).toBe('')
+})
+
+test('the picture is outside the row, so a finished row does not dim it', async () => {
+  const dialog = await openPicture({ left: 0 })
+  expect(dialog.closest('article')).toBeNull()
+})
+
+test('a broken picture leaves nothing to tap', async () => {
+  const { container } = await showList([gift({ imageUrl: picture })])
+  fireEvent.error(container.querySelector('img')!)
+  expect(screen.queryByRole('button', { name: /larger picture/ })).toBeNull()
+})
+
+test('a picture that fails when enlarged closes the modal', async () => {
+  const dialog = await openPicture()
+
+  fireEvent.error(dialog.querySelector('img')!)
+
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('button', { name: /larger picture/ })).toBeNull()
+  expect(document.documentElement.style.overflow).toBe('')
 })

@@ -177,7 +177,59 @@ a:focus-visible {
   border-radius: 4px;
   background: linear-gradient(140deg, #2a2a2a, #161616);
   font-size: 1.4rem;
+}
+
+button.thumb {
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
+}
+
+/* The whole screen, so a tap anywhere around the picture lands on it. */
+.viewer {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  padding: var(--space-m);
+  border: 0;
+  background: none;
+  overscroll-behavior: contain;
+}
+
+.viewer[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-s);
+}
+
+.viewer::backdrop {
+  background: #000000e6;
+}
+
+.viewer button {
+  align-self: flex-end;
+  flex-shrink: 0;
+  background: var(--card);
+}
+
+/* What is left of the screen after the padding, the button and the gap. */
+.viewer img {
+  max-width: 100%;
+  max-height: calc(100% - 44px - var(--space-s));
+  margin-block: auto;
+  min-height: 0;
+  object-fit: contain;
 }
 
 .body {
@@ -185,15 +237,24 @@ a:focus-visible {
   min-width: 0;
 }
 
+/* One width for every row, so the columns line up down the list. */
 .side {
   display: flex;
   flex-direction: column;
-  gap: var(--space-s);
+  flex-shrink: 0;
+  gap: var(--space-xs);
+  width: 92px;
+  text-align: center;
 }
 
 .side button {
-  min-width: 84px;
   padding: 0 var(--space-s);
+}
+
+@media (min-width: 700px) {
+  .side {
+    width: 120px;
+  }
 }
 
 .meta {

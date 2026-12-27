@@ -1,5 +1,6 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { priorityLabel } from '../priority'
+import Picture from './Picture'
 
 type GiftDetails = {
   id: number
@@ -37,7 +38,6 @@ type Props = {
 
 export default function GiftCard({ gift, showWishedBy, closed, disabled, onChange }: Props) {
   const nameId = useId()
-  const [brokenImage, setBrokenImage] = useState<string | null>(null)
 
   const allBought = !gift.removed && gift.left === 0
   const canBuy = !closed && !gift.removed && gift.left > 0
@@ -45,25 +45,11 @@ export default function GiftCard({ gift, showWishedBy, closed, disabled, onChang
 
   return (
     <article className={allBought && gift.mine === 0 ? 'item done' : 'item'} aria-labelledby={nameId}>
-      {gift.imageUrl && gift.imageUrl !== brokenImage ? (
-        <img
-          className="pic"
-          src={gift.imageUrl}
-          alt=""
-          referrerPolicy="no-referrer"
-          onError={() => setBrokenImage(gift.imageUrl)}
-        />
-      ) : (
-        <div className="pic" aria-hidden="true">
-          🎁
-        </div>
-      )}
+      <Picture src={gift.imageUrl} name={gift.name} />
 
       <div className="body">
         <h2 id={nameId}>{gift.name}</h2>
         {showWishedBy && <p className="meta">Wished by {gift.wishedBy}</p>}
-        {!gift.removed && <p className="meta">{priorityLabel(gift.priority)}</p>}
-        {gift.priceCents !== null && <p className="meta">{price(gift.priceCents)}</p>}
         {gift.notes && <p className="meta notes">{gift.notes}</p>}
         {gift.url && (
           <a className="store" href={gift.url} target="_blank" rel="noopener noreferrer">
@@ -93,8 +79,9 @@ export default function GiftCard({ gift, showWishedBy, closed, disabled, onChang
         )}
       </div>
 
-      {(canBuy || canUndo) && (
+      {(!gift.removed || gift.priceCents !== null || canUndo) && (
         <div className="side">
+          {!gift.removed && <p className="meta">{priorityLabel(gift.priority)}</p>}
           {canBuy && (
             <button
               type="button"
@@ -116,6 +103,7 @@ export default function GiftCard({ gift, showWishedBy, closed, disabled, onChang
               Undo
             </button>
           )}
+          {gift.priceCents !== null && <p className="meta">{price(gift.priceCents)}</p>}
         </div>
       )}
     </article>
