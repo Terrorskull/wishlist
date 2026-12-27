@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wishlist redesign mockups</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { font-family: Inter, system-ui, sans-serif; background: #555; }
+nav { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 16px; background: #222; color: #ddd; font-size: 14px; }
+nav button { min-height: 36px; padding: 0 14px; border-radius: 6px; border: 1px solid #666; background: none; color: #fff; font: inherit; cursor: pointer; }
+nav button[aria-pressed="true"] { background: #fff; color: #111; }
+#frame { container-type: inline-size; margin: 0 auto; }
+#frame.phone { max-width: 390px; }
+
+.site { min-height: 100vh; background: var(--page); color: var(--text); padding-bottom: 48px; }
+.banner { position: relative; height: 280px; overflow: hidden; }
+.banner svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.banner div { position: absolute; left: 0; right: 0; bottom: 0; max-width: 920px; margin: 0 auto; padding: 0 20px 26px; }
+h1 { font: 700 52px/1.05 Rajdhani, sans-serif; color: var(--title); text-shadow: var(--title-shadow); }
+.banner p { margin-top: 8px; color: var(--sub); font-size: 17px; text-shadow: var(--title-shadow); }
+main { max-width: 920px; margin: 0 auto; padding: 24px 20px 0; display: grid; gap: 16px; }
+.card { display: grid; grid-template-columns: 128px 1fr 140px; gap: 20px; align-items: center; padding: 18px; background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--p); border-radius: var(--radius); box-shadow: var(--shadow); }
+.pic { width: 128px; height: 128px; border-radius: 10px; overflow: hidden; }
+.pic svg { display: block; width: 100%; height: 100%; }
+h2 { font: 700 24px/1.15 Rajdhani, sans-serif; color: var(--heading); }
+.note { margin-top: 4px; color: var(--muted); font-size: 14px; }
+a { display: inline-block; margin-top: 10px; color: var(--link); font-weight: 600; font-size: 15px; text-underline-offset: 3px; }
+.count { margin-top: 10px; display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; }
+.pip { width: 18px; height: 9px; border: 1px solid var(--accent); border-radius: 2px; }
+.pip.on { background: var(--accent); }
+.side { display: grid; gap: 8px; justify-items: stretch; text-align: center; }
+.pill { font-size: 12px; font-weight: 600; color: var(--p); border: 1px solid var(--p); border-radius: 99px; padding: 3px 6px; }
+.buy { min-height: 44px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on-accent); font: 700 18px Rajdhani, sans-serif; cursor: pointer; }
+.price { color: var(--muted); font-size: 15px; }
+
+/* A: the current identity, warmed up */
+.a { --page:#121010; --card:#1f1b1b; --line:#352d2d; --text:#e4dede; --heading:#fff; --muted:#a89d9d; --link:#ff5c5c; --accent:#cc0000; --on-accent:#fff; --title:#fff; --sub:#ffe3e3; --title-shadow:0 2px 12px rgba(0,0,0,.5); --radius:12px; --shadow:0 6px 18px rgba(0,0,0,.35);
+     --p5:#ff6b6b; --p4:#ffa94d; --p3:#69db7c; --p2:#74c0fc; }
+/* B: evening with string lights */
+.b { --page:#2a1f33; --card:#3a2d45; --line:#4d3d5a; --text:#f4ecf6; --heading:#fff6e6; --muted:#c3b2cc; --link:#ffcf70; --accent:#ffc247; --on-accent:#2a1f33; --title:#fff6e6; --sub:#f0dcc0; --title-shadow:0 2px 12px rgba(0,0,0,.45); --radius:18px; --shadow:0 8px 24px rgba(0,0,0,.3);
+     --p5:#ff8787; --p4:#ffa94d; --p3:#8ce99a; --p2:#91d5ff; }
+/* C: light winter day */
+.c { --page:#e6eef5; --card:#ffffff; --line:#d3dee8; --text:#1d2b38; --heading:#14324a; --muted:#566878; --link:#b3121f; --accent:#b3121f; --on-accent:#fff; --title:#14324a; --sub:#2f4d66; --title-shadow:0 1px 8px rgba(255,255,255,.7); --radius:14px; --shadow:0 4px 14px rgba(20,50,74,.1);
+     --p5:#c92a2a; --p4:#b35c00; --p3:#2b7a3d; --p2:#1864ab; }
+
+/* D: birthday */
+.d { --page:#10303a; --card:#18414d; --line:#285764; --text:#eaf7f8; --heading:#ffffff; --muted:#a9cdd2; --link:#ff9e8a; --accent:#ff7a64; --on-accent:#2b0f0a; --title:#ffffff; --sub:#d6f3f4; --title-shadow:0 2px 12px rgba(0,0,0,.45); --radius:18px; --shadow:0 8px 24px rgba(0,0,0,.3);
+     --p5:#ff8787; --p4:#ffc078; --p3:#8ce99a; --p2:#91d5ff; }
+/* E: anniversary */
+.e { --page:#2b1520; --card:#3c202e; --line:#553041; --text:#f8ecef; --heading:#fff1ea; --muted:#d0aeb8; --link:#f3c98b; --accent:#e8b878; --on-accent:#2b1520; --title:#fff1ea; --sub:#f3d9cf; --title-shadow:0 2px 12px rgba(0,0,0,.5); --radius:6px; --shadow:0 8px 24px rgba(0,0,0,.35);
+     --p5:#ff8a8a; --p4:#ffb066; --p3:#9bdca5; --p2:#a5cdf5; }
+
+@container (max-width: 600px) {
+  .banner { height: 210px; }
+  h1 { font-size: 36px; }
+  .card { grid-template-columns: 96px 1fr; gap: 14px; padding: 14px; }
+  .pic { width: 96px; height: 96px; }
+  h2 { font-size: 20px; }
+  .side { grid-column: 1 / -1; grid-template-columns: auto 1fr auto; align-items: center; }
+}
+</style>
+</head>
+<body>
+<nav>
+  <button data-v="a">A. Gift wrap</button>
+  <button data-v="b">B. String lights</button>
+  <button data-v="c">C. Snowy day</button>
+  <button data-v="d">D. Birthday</button>
+  <button data-v="e">E. Anniversary</button>
+  <button id="phone">Phone width</button>
+  <span>Sample items. Pictures are stand-ins; the last one shows the default picture.</span>
+</nav>
+<div id="frame"><div class="site"><header class="banner"></header><main></main></div></div>
+<script>
+const W = 1600, H = 280
+// Repeatable scatter, so the art looks the same every time.
+const rand = (i, n) => { const x = Math.sin(i * 12.9898) * 43758.5453; return (x - Math.floor(x)) * n }
+const many = (count, draw) => Array.from({ length: count }, (_, i) => draw(i)).join('')
+const svg = (body) => `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${body}</svg>`
+
+const banners = {
+  a: svg(`<defs><pattern id="wrap" width="90" height="90" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)">
+      <rect width="90" height="90" fill="#a40d0d"/>
+      <path d="M22 12v20M12 22h20M15 15l14 14M29 15L15 29" stroke="#e35b5b" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="66" cy="66" r="5" fill="#ffd9a0" opacity=".7"/></pattern>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#121010" stop-opacity="0"/><stop offset="1" stop-color="#121010"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#wrap)"/>
+    <rect x="1080" width="54" height="${H}" fill="#f7e7c1"/><rect y="70" width="${W}" height="40" fill="#f7e7c1" opacity=".9"/>
+    <path d="M1107 90C1050 10 960 40 990 85c20 30 80 22 117 5zM1107 90c57-80 147-50 117-5-20 30-80 22-117 5z" fill="none" stroke="#f7e7c1" stroke-width="20" stroke-linejoin="round"/>
+    <rect width="${W}" height="${H}" fill="url(#fade)"/>`),
+  b: svg(`<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2f5e"/><stop offset=".6" stop-color="#7a4560"/><stop offset="1" stop-color="#2a1f33"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#dusk)"/>
+    ${many(40, (i) => `<circle cx="${rand(i + 3, W)}" cy="${60 + rand(i * 7 + 1, 190)}" r="${8 + rand(i * 3, 26)}" fill="url(#glow)" opacity=".3"/>`)}
+    <path d="M0 22${many(8, (i) => ` Q${i * 200 + 100} 100 ${i * 200 + 200} 22`)}" fill="none" stroke="#1c1422" stroke-width="3"/>
+    ${many(32, (i) => { const t = (i % 4 + 0.5) / 4, x = Math.floor(i / 4) * 200 + t * 200, y = 22 + 156 * t * (1 - t) + 9
+      const c = ['#ffd27a', '#ff8f8f', '#a8e6a3', '#9fd3ff'][i % 4]
+      return `<circle cx="${x}" cy="${y}" r="22" fill="url(#glow)" opacity=".75"/><circle cx="${x}" cy="${y}" r="8" fill="${c}"/>` })}`),
+  c: svg(`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fc3e0"/><stop offset="1" stop-color="#e6eef5"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#sky)"/>
+    <path d="M0 190C250 110 500 130 760 190s560 20 840-60v150H0z" fill="#c9dcea"/>
+    ${many(9, (i) => { const x = 1040 + i * 66 + rand(i, 30), h = 46 + rand(i * 5 + 2, 60), y = 205 + rand(i * 3, 20)
+      return `<path d="M${x} ${y - h}l${h * .32} ${h * .55}h-${h * .14}l${h * .24} ${h * .45}h-${h * .84}l${h * .24}-${h * .45}h-${h * .14}z" fill="${i % 3 ? '#3f6b57' : '#2f5545'}"/>` })}
+    <path d="M0 236C300 180 620 250 960 225s440-30 640 0v55H0z" fill="#e6eef5"/>
+    ${many(120, (i) => `<circle cx="${rand(i + 11, W)}" cy="${rand(i * 13 + 5, 230)}" r="${1.5 + rand(i * 2, 3)}" fill="#fff"/>`)}`),
+}
+
+const colors = ['#ff7a64', '#ffd166', '#6ee7b7', '#8ecbff', '#d6a6ff']
+banners.d = svg(`<defs><linearGradient id="party" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f6172"/><stop offset="1" stop-color="#10303a"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#party)"/>
+    ${many(130, (i) => `<rect x="${rand(i + 2, W)}" y="${rand(i + 500, 250)}" width="12" height="5" rx="2" fill="${colors[i % 5]}" opacity=".75" transform="rotate(${rand(i + 900, 180)} ${rand(i + 2, W)} ${rand(i + 500, 250)})"/>`)}
+    <path d="M0 16${many(8, (i) => ` Q${i * 200 + 100} 70 ${i * 200 + 200} 16`)}" fill="none" stroke="#eaf7f8" stroke-width="3"/>
+    ${many(40, (i) => { const t = (i % 5 + 0.5) / 5, x = Math.floor(i / 5) * 200 + t * 200, y = 16 + 108 * t * (1 - t)
+      return `<path d="M${x - 15} ${y}h30l-15 34z" fill="${colors[i % 5]}"/>` })}
+    ${many(5, (i) => { const x = 1020 + i * 74, y = 120 + (i % 2) * 36
+      return `<path d="M${x} ${y + 40}q-14 30 4 60t-6 60" fill="none" stroke="#a9cdd2" stroke-width="2"/><ellipse cx="${x}" cy="${y}" rx="30" ry="40" fill="${colors[i]}"/><ellipse cx="${x - 10}" cy="${y - 14}" rx="7" ry="11" fill="#fff" opacity=".35"/>` })}`)
+banners.e = svg(`<defs><linearGradient id="wine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d2a45"/><stop offset="1" stop-color="#2b1520"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#wine)"/>
+    ${many(70, (i) => `<path d="M0 0c8-12 24-6 20 6S4 20 0 24C-4 18-18 18-20 6S-8-12 0 0z" fill="#f29bab" opacity="${0.12 + rand(i + 40, 0.35)}" transform="translate(${rand(i + 7, W)} ${rand(i + 300, 240)}) rotate(${rand(i + 70, 360)}) scale(${0.35 + rand(i + 90, 0.6)})"/>`)}
+    <g fill="none" stroke="#e8b878" stroke-width="10"><circle cx="1110" cy="118" r="62"/><circle cx="1180" cy="118" r="62"/></g>`)
+
+// Used when a gift has no picture.
+const fallback = `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#8d96a0" opacity=".18"/>
+  <rect x="24" y="46" width="52" height="34" rx="3" fill="#cc0000"/><rect x="20" y="36" width="60" height="13" rx="3" fill="#ff3b3b"/>
+  <rect x="45" y="36" width="10" height="44" fill="#fff"/><path d="M50 36C43 20 27 22 30 30c2 6 12 7 20 6zM50 36c7-16 23-14 20-6-2 6-12 7-20 6z" fill="none" stroke="#cc0000" stroke-width="4"/></svg>`
+const art = (bg, fg) => `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${bg}"/><circle cx="50" cy="45" r="24" fill="${fg}"/><rect x="20" y="74" width="60" height="7" rx="3" fill="${fg}" opacity=".6"/></svg>`
+
+const gifts = [
+  ['Bloodborne Official Artworks', '', 'amazon.com', 5, 'Highest', '$30.49', 1, 0, art('#141414', '#6c6c6c')],
+  ['Nintendo Switch 2', 'The one with the game bundle', 'walmart.com', 4, 'High', '$499', 1, 0, art('#1f4fa8', '#e8453c')],
+  ['Wool socks', 'Size 10, please', 'target.com', 3, 'Medium', '$14', 3, 1, art('#6b4a2b', '#e8c99a')],
+  ['Board game night surprise', '', '', 2, 'Low', '', 1, 0, fallback],
+]
+document.querySelector('main').innerHTML = gifts.map(([name, note, store, p, label, price, wanted, taken, pic]) => `
+  <article class="card" style="--p: var(--p${p})">
+    <div class="pic">${pic}</div>
+    <div><h2>${name}</h2>${note ? `<p class="note">${note}</p>` : ''}${store ? `<a href="#">View at ${store}</a>` : ''}
+      <div class="count">${Array.from({ length: wanted }, (_, i) => `<span class="pip${i < taken ? ' on' : ''}"></span>`).join('')}
+      <span>${wanted > 1 ? `${wanted} wanted, ${wanted - taken} left` : '1 wanted'}</span></div></div>
+    <div class="side"><span class="pill">${label} priority</span><button class="buy">Bought</button><span class="price">${price}</span></div>
+  </article>`).join('')
+
+const titles = { a: 'Christmas 2027, for Grandma', b: "Sam's wishlist", c: 'Christmas 2027, for Grandma', d: "Alex's 10th birthday", e: 'Our 25th anniversary' }
+
+function show(v) {
+  document.querySelector('.site').className = `site ${v}`
+  document.querySelector('.banner').innerHTML = `${banners[v]}<div><h1>${titles[v]}</h1><p>4 gift ideas. Mark what you buy so nobody doubles up.</p></div>`
+  document.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v))
+}
+document.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => show(b.dataset.v)))
+const phone = document.getElementById('phone')
+phone.onclick = () => phone.setAttribute('aria-pressed', document.getElementById('frame').classList.toggle('phone'))
+const query = new URLSearchParams(location.search)
+show(query.get('v') ?? 'a')
+if (query.has('phone')) phone.click()
+</script>
+</body>
+</html>
