@@ -51,6 +51,8 @@ Counts belong to the gift, not the list, so every list showing that gift reflect
 
 For gifts that are the owner's wishes, the admin area never shows purchase counts or hints of them, including in warnings when editing or deleting.
 
+For gifts that are another person's wishes, the admin area shows how many have been bought and through which list.
+
 ### Editing and removing
 
 - Removing a gift archives it. Someone who already bought it still sees it, marked "no longer wanted".
