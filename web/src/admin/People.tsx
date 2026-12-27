@@ -34,11 +34,6 @@ export default function People() {
     <>
       <h1 className="title">People</h1>
       <LoadStatus hasData={data !== null} failed={failed} loading={loading} retry={() => void load()} />
-      {error && (
-        <p className="notice" role="alert">
-          {error}
-        </p>
-      )}
       {data?.map((person) =>
         renaming?.id === person.id ? (
           <form
@@ -94,6 +89,8 @@ export default function People() {
           </button>
         </form>
       )}
+      {/* Sticks to the bottom of the screen, as the button pressed may be far down the list. */}
+      <div className="toast">{error && <p role="alert">{error}</p>}</div>
     </>
   )
 }

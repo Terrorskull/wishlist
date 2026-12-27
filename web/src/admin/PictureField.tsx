@@ -1,4 +1,4 @@
-import { type ClipboardEvent, useContext, useId, useState } from 'react'
+import { type ClipboardEvent, useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
 import { ApiError, api } from '../api'
 import { SessionContext } from './session'
 
@@ -33,16 +33,32 @@ export default function PictureField({ storeLink, value, onChange, busy, onBusy 
   const [error, setError] = useState('')
   const [broken, setBroken] = useState<string | null>(null)
 
+  /** The request whose reply is still wanted. */
+  const latest = useRef(0)
+
+  /** Newer input wins: any reply still on its way is ignored, and nothing waits for it. */
+  const supersede = useCallback(() => {
+    latest.current++
+    setError('')
+    onBusy(false)
+  }, [onBusy])
+
+  useEffect(supersede, [storeLink, supersede])
+
   async function fetchPicture(request: () => Promise<{ imageUrl?: unknown }>, explain: (failure: unknown) => string) {
+    const sent = ++latest.current
     onBusy(true)
     setError('')
     try {
       const { imageUrl } = await request()
+      if (sent !== latest.current) return
       if (typeof imageUrl !== 'string' || !imageUrl) throw new Error('no picture')
       setBroken(null)
       onChange(imageUrl)
     } catch (failure) {
-      if (!loggedOut(failure)) setError(explain(failure))
+      // A login that ran out matters even when the picture no longer does.
+      if (!loggedOut(failure) && sent === latest.current) setError(explain(failure))
+      if (sent !== latest.current) return
     }
     onBusy(false)
   }
@@ -77,7 +93,14 @@ export default function PictureField({ storeLink, value, onChange, busy, onBusy 
       <label>
         Picture address
         {/* Not type="url": an uploaded picture's address starts with /api/. */}
-        <input inputMode="url" value={value} onChange={(event) => onChange(event.target.value)} />
+        <input
+          inputMode="url"
+          value={value}
+          onChange={(event) => {
+            supersede()
+            onChange(event.target.value)
+          }}
+        />
       </label>
       <p id={pasteId}>{PASTE_LABEL}</p>
       {/* Editable so that phones offer Paste on a long press. */}

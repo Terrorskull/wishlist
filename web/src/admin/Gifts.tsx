@@ -94,16 +94,16 @@ export default function Gifts() {
           Add a gift
         </button>
         <label className="check">
-          <input type="checkbox" checked={showRemoved} onChange={(event) => setShowRemoved(event.target.checked)} />
+          <input
+            type="checkbox"
+            checked={showRemoved}
+            disabled={busy}
+            onChange={(event) => setShowRemoved(event.target.checked)}
+          />
           Show removed
         </label>
       </div>
       {status}
-      {error && (
-        <p className="notice" role="alert">
-          {error}
-        </p>
-      )}
       {gifts.length === 0 && <p className="notice">No gifts yet.</p>}
       {gifts.map((gift) => (
         <article key={gift.id} className="row" aria-label={gift.name}>
@@ -162,6 +162,8 @@ export default function Gifts() {
           </div>
         </article>
       ))}
+      {/* Sticks to the bottom of the screen, as the button pressed may be far down the list. */}
+      <div className="toast">{error && <p role="alert">{error}</p>}</div>
     </>
   )
 }

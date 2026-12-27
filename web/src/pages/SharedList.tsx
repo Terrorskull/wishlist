@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router'
-import { ApiError, api } from '../api'
+import { ApiError, NOT_SAVED, api } from '../api'
 import GiftCard, { type SharedGift } from './GiftCard'
 import NotFound from './NotFound'
 
 type List = { title: string; archived: boolean; gifts: SharedGift[] }
 
 const STALE = 'Someone else just updated this. Here is the latest.'
-const NOT_SAVED = 'That may not have saved. Check the list before trying again.'
 
 const isStatus = (error: unknown, status: number) =>
   error instanceof ApiError && error.status === status

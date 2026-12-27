@@ -1,7 +1,5 @@
 import { createContext } from 'react'
-import { ApiError } from '../api'
-
-export const NOT_SAVED = 'That may not have saved. Check the list before trying again.'
+import { ApiError, NOT_SAVED } from '../api'
 
 type Session = {
   /** The login ran out: the screens stay as they are, hidden, until the admin logs in again. */

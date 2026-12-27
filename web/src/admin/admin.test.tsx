@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { adminRoutes } from './AdminLayout'
@@ -500,4 +500,136 @@ test('a refused person keeps the typed name', async () => {
   fireEvent.click(button('Add person'))
   expect((await screen.findByRole('alert')).textContent).toBe('name is required')
   expect(field('New person').value).toBe('   ')
+})
+
+function deferred() {
+  let resolve!: (response: Response) => void
+  const promise = new Promise<Response>((r) => (resolve = r))
+  return { promise, resolve }
+}
+
+/** Lets a reply that has arrived be handled, including reading its body. */
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)))
+
+const paste = () => fireEvent.paste(screen.getByRole('textbox', { name: PASTE }), clipboard(image()))
+
+async function startPicture(kind: 'lookup' | 'upload') {
+  const reply = deferred()
+  const path = kind === 'lookup' ? '/admin/picture' : '/admin/picture/upload'
+  on(`POST ${path}`, reply.promise)
+  await openAdd()
+  type('Store link', 'https://example.com/kite')
+  if (kind === 'lookup') fireEvent.click(button('Get picture'))
+  else paste()
+  await waitFor(() => expect(posts(path)).toHaveLength(1))
+  return reply
+}
+
+const late = {
+  success: () => json({ imageUrl: 'https://img.example.com/late.jpg' }),
+  failure: () => json({ error: 'late failure' }, 422),
+}
+
+test.each([
+  ['lookup', 'success'],
+  ['lookup', 'failure'],
+  ['upload', 'success'],
+  ['upload', 'failure'],
+] as const)('a slow %s %s does not overwrite a newly typed address', async (kind, outcome) => {
+  const reply = await startPicture(kind)
+  type('Picture address', 'https://img.example.com/typed.jpg')
+  expect(button('Save').disabled).toBe(false)
+
+  reply.resolve(late[outcome]())
+  await settle()
+
+  expect(field('Picture address').value).toBe('https://img.example.com/typed.jpg')
+  expect(screen.queryByText(NO_PICTURE)).toBeNull()
+  expect(screen.queryByText('late failure')).toBeNull()
+})
+
+test.each(['lookup', 'upload'] as const)('a slow %s is dropped when the store link changes', async (kind) => {
+  const reply = await startPicture(kind)
+  type('Store link', 'https://example.com/other')
+  expect(button('Save').disabled).toBe(false)
+  expect(button('Get picture').disabled).toBe(false)
+
+  reply.resolve(late.success())
+  await settle()
+
+  expect(field('Picture address').value).toBe('')
+})
+
+test('an older reply neither wins nor ends the wait for a newer request', async () => {
+  const older = await startPicture('lookup')
+  type('Store link', 'https://example.com/other')
+  const newer = deferred()
+  on('POST /admin/picture', newer.promise)
+  fireEvent.click(button('Get picture'))
+
+  older.resolve(late.success())
+  await settle()
+  expect(field('Picture address').value).toBe('')
+  expect(button('Save').disabled).toBe(true)
+
+  newer.resolve(json({ imageUrl: 'https://img.example.com/new.jpg' }))
+  await waitFor(() => expect(field('Picture address').value).toBe('https://img.example.com/new.jpg'))
+  expect(button('Save').disabled).toBe(false)
+})
+
+test.each([
+  ['lookup', 'success'],
+  ['lookup', 'failure'],
+  ['upload', 'success'],
+  ['upload', 'failure'],
+] as const)('Save and Get picture wait for a %s, and work again after %s', async (kind, outcome) => {
+  const reply = await startPicture(kind)
+  expect(button('Save').disabled).toBe(true)
+  expect(button('Get picture').disabled).toBe(true)
+
+  reply.resolve(late[outcome]())
+
+  await waitFor(() => expect(button('Save').disabled).toBe(false))
+  expect(button('Get picture').disabled).toBe(false)
+})
+
+test('editing the address clears the picture error', async () => {
+  on('POST /admin/picture', json({ imageUrl: null }))
+  await openAdd()
+  type('Store link', 'https://example.com/kite')
+  fireEvent.click(button('Get picture'))
+  await screen.findByText(NO_PICTURE)
+  type('Picture address', 'h')
+  expect(screen.queryByText(NO_PICTURE)).toBeNull()
+})
+
+/** The message must be in the bar that sticks to the bottom of the screen, after the content. */
+function expectToast(alert: HTMLElement, before: Element) {
+  expect(alert.closest('.toast')).toBeTruthy()
+  expect(before.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+}
+
+test.each(['Duplicate', 'Remove'])('a failed %s is reported where it can be seen', async (action) => {
+  vi.stubGlobal('confirm', () => true)
+  await showGifts()
+  fireEvent.click(button(`${action} Headphones`))
+  expectToast(await screen.findByRole('alert'), screen.getByRole('article', { name: 'Wool socks' }))
+})
+
+test('a failed add of a person is reported where it can be seen', async () => {
+  show('/admin/people')
+  await screen.findByText('Grandma')
+  type('New person', 'Dad')
+  fireEvent.click(button('Add person'))
+  expectToast(await screen.findByRole('alert'), button('Add person'))
+})
+
+test('"Show removed" cannot be changed while an action is in flight', async () => {
+  const reply = deferred()
+  on('POST /admin/gifts/10/duplicate', reply.promise)
+  await showGifts()
+  fireEvent.click(button('Duplicate Headphones'))
+  expect(field('Show removed').disabled).toBe(true)
+  reply.resolve(json(ownerGift({ id: 12 }), 201))
+  await waitFor(() => expect(field('Show removed').disabled).toBe(false))
 })
