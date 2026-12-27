@@ -2,6 +2,7 @@ import { type FormEvent, useCallback, useContext, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from '../api'
 import { priorityLabel } from '../priority'
+import { THEMES, type Theme } from '../themes'
 import BoughtCounts from './BoughtCounts'
 import CopyLink from './CopyLink'
 import type { Gift, Person } from './Gifts'
@@ -29,7 +30,7 @@ export default function ListDetail() {
   )
   const { data, failed, loading, load } = useLoad(fetcher)
   /** What was changed here and not yet saved. Null means: as the server has it. */
-  const [details, setDetails] = useState<{ title: string; personId: number } | null>(null)
+  const [details, setDetails] = useState<{ title: string; personId: number; theme: Theme } | null>(null)
   const [giftIds, setGiftIds] = useState<number[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -63,12 +64,12 @@ export default function ListDetail() {
   if (!data) return top
   const [list, allGifts, people] = data
 
-  const { title, personId } = details ?? list
-  const detailsUnsaved = title !== list.title || personId !== list.personId
+  const { title, personId, theme } = details ?? list
+  const detailsUnsaved = title !== list.title || personId !== list.personId || theme !== list.theme
 
   async function saveDetails(event: FormEvent) {
     event.preventDefault()
-    if (await act('', { title, personId })) setDetails(null)
+    if (await act('', { title, personId, theme })) setDetails(null)
   }
 
   // Removed gifts are in neither reply, so they drop out of an unsaved choice too.
@@ -143,7 +144,7 @@ export default function ListDetail() {
             maxLength={200}
             value={title}
             disabled={busy}
-            onChange={(event) => setDetails({ title: event.target.value, personId })}
+            onChange={(event) => setDetails({ title: event.target.value, personId, theme })}
           />
         </label>
         <label>
@@ -151,11 +152,25 @@ export default function ListDetail() {
           <select
             value={personId}
             disabled={busy}
-            onChange={(event) => setDetails({ title, personId: Number(event.target.value) })}
+            onChange={(event) => setDetails({ title, personId: Number(event.target.value), theme })}
           >
             {people.map((person) => (
               <option key={person.id} value={person.id}>
                 {person.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Theme
+          <select
+            value={theme}
+            disabled={busy}
+            onChange={(event) => setDetails({ title, personId, theme: event.target.value as Theme })}
+          >
+            {THEMES.map(({ id, label }) => (
+              <option key={id} value={id}>
+                {label}
               </option>
             ))}
           </select>

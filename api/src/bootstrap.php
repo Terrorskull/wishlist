@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+/** The looks a list can have. web/src/themes.ts names them for the admin. */
+const LIST_THEMES = ['lights', 'wrap', 'snow', 'birthday', 'anniversary'];
+
 /** Turns anything unexpected into a generic 500, so no details reach the client. */
 function install_error_handlers(): void
 {

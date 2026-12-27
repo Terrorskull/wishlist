@@ -532,3 +532,11 @@ test('a gift without a picture, or with a broken one, gets the default picture',
 
   expect(container.querySelectorAll('.pic svg')).toHaveLength(2)
 })
+
+test('the page takes the theme of its list, and gives it back on leaving', async () => {
+  const view = await showList([gift()], { theme: 'birthday' })
+  expect(document.documentElement.dataset.theme).toBe('birthday')
+
+  view.unmount()
+  expect(document.documentElement.dataset.theme).toBeUndefined()
+})

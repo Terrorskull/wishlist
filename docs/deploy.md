@@ -252,6 +252,12 @@ Deploys never change the database. If `db/schema.sql` was imported before gift p
 ALTER TABLE gifts ADD COLUMN priority TINYINT NOT NULL DEFAULT 3 AFTER quantity;
 ```
 
+If it was imported before list themes existed, run this **before** that code is deployed, or lists stop loading:
+
+```sql
+ALTER TABLE lists ADD COLUMN theme VARCHAR(20) NOT NULL DEFAULT 'lights' AFTER title;
+```
+
 ## Backups
 
 Back up these together, from time to time and before a new version:

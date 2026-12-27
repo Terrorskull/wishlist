@@ -25,6 +25,7 @@ final class SharedViewTest extends ApiTestCase
         self::assertArrayNotHasKey('set-cookie', $response['headers']);
         self::assertSame([
             'title' => 'For Sam',
+            'theme' => 'lights',
             'archived' => false,
             'gifts' => [
                 [

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { ApiError, NOT_SAVED, api } from '../api'
+import type { Theme } from '../themes'
 import Banner from './Banner'
 import GiftCard, { type SharedGift } from './GiftCard'
 import NotFound from './NotFound'
 
-type List = { title: string; archived: boolean; gifts: SharedGift[] }
+type List = { title: string; theme?: Theme; archived: boolean; gifts: SharedGift[] }
 
 const STALE = 'Someone else just updated this. Here is the latest.'
 
@@ -44,6 +45,18 @@ function ListPage({ path }: { path: string }) {
   useEffect(() => {
     void load()
   }, [load])
+
+  // For list links the server has set this already, so the colors are right while loading.
+  const theme = list?.theme ?? (document.documentElement.dataset.theme as Theme | undefined)
+
+  // The colors are on the page itself, so they reach the space around the list.
+  useEffect(() => {
+    if (!list?.theme) return
+    document.documentElement.dataset.theme = list.theme
+    return () => {
+      delete document.documentElement.dataset.theme
+    }
+  }, [list?.theme])
 
   async function retry() {
     setRetrying(true)
@@ -88,7 +101,7 @@ function ListPage({ path }: { path: string }) {
 
   return (
     <>
-      <Banner title={list?.title ?? 'Wishlist'}>{summary}</Banner>
+      <Banner title={list?.title ?? 'Wishlist'} theme={theme}>{summary}</Banner>
       <main className="page">
         {!list && loadError}
         {!list && !loadFailed && <p className="notice">Loading...</p>}

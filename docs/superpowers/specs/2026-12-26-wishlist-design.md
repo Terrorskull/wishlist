@@ -60,7 +60,7 @@ The chosen gifts can be reordered among those of the same priority, and the reci
 
 ### Link previews
 
-A shared private link shows a card in chat apps: the list's title, "Open to see the gift ideas" and a site picture. Anyone who sees the message sees the title, and the chat service may keep a copy. The card never names a gift or says anything about purchases. A dead link and every other page get the same generic card, titled "Wishlist". Renaming a list may not change cards already sent.
+A shared private link shows a card in chat apps: the list's title, "Open to see the gift ideas" and the picture for its theme. Anyone who sees the message sees the title, and the chat service may keep a copy. The card never names a gift or says anything about purchases. A dead link and every other page get the same generic card, titled "Wishlist". Renaming a list may not change cards already sent.
 
 ### Buying
 
@@ -93,6 +93,8 @@ For gifts that are another person's wishes, the admin area shows how many have b
 - Private list pages are hidden from search engines and do not pass the link on to store sites.
 
 ## Look and feel
+
+Each list has a theme, chosen on its page in the admin area: String lights (the default), Gift wrap, Snowy day, Birthday or Anniversary. A theme changes the banner picture and the colors of the list page, not its layout. Its link preview uses a matching picture. The admin area and pages that belong to no list use String lights, whose colors are the ones below.
 
 The site lives on its own subdomain, `wishlist.terrorskull.com`, separate from the main site. It has its own warm evening look, the String lights theme, keeping the fonts of terrorskull.com but not its logo or name. A list page opens with a banner of string lights carrying the list title and how many gift ideas there are. The admin area uses the same colors under a plain "Wishlist" header. Design for phones first, for both list pages and the admin area.
 

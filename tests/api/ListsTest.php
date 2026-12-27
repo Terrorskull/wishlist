@@ -35,7 +35,7 @@ final class ListsTest extends ApiTestCase
 
         $list = $this->createList($person, '  Christmas  ');
 
-        self::assertSame(['id', 'title', 'personId', 'personName', 'token', 'archived'], array_keys($list));
+        self::assertSame(['id', 'title', 'theme', 'personId', 'personName', 'token', 'archived'], array_keys($list));
         self::assertSame(['Christmas', $person, 'Grandma', false], [
             $list['title'], $list['personId'], $list['personName'], $list['archived'],
         ]);
@@ -255,5 +255,34 @@ final class ListsTest extends ApiTestCase
     private function link(int $listId, string $action): array
     {
         return $this->request('POST', "/admin/lists/$listId/link", ['action' => $action]);
+    }
+
+    public function testAListHasAThemeThatCanBeChanged(): void
+    {
+        $this->login();
+        $person = $this->addPerson();
+
+        $made = $this->request('POST', '/admin/lists', ['title' => 'Party', 'personId' => $person])['body'];
+        self::assertSame('lights', $made['theme']);
+
+        $path = "/admin/lists/{$made['id']}";
+        $changed = $this->request('POST', $path, ['title' => 'Party', 'personId' => $person, 'theme' => 'birthday']);
+        self::assertSame('birthday', $changed['body']['theme']);
+        self::assertSame('birthday', $this->request('GET', "/list/{$made['token']}")['body']['theme']);
+
+        // A save that names no theme keeps the one the list has.
+        $kept = $this->request('POST', $path, ['title' => 'Party 2', 'personId' => $person]);
+        self::assertSame('birthday', $kept['body']['theme']);
+    }
+
+    public function testAnUnknownThemeIsRefused(): void
+    {
+        $this->login();
+        $person = $this->addPerson();
+
+        foreach (['neon', 'LIGHTS', 3, ['wrap']] as $theme) {
+            $reply = $this->request('POST', '/admin/lists', ['title' => 'A', 'personId' => $person, 'theme' => $theme]);
+            self::assertSame(422, $reply['status']);
+        }
     }
 }
