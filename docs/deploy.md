@@ -24,7 +24,7 @@ Uploads are automatic (below). The database, `config.php` and the server setting
 - `api/config.php` and `api/uploads/`
 - `.well-known/`, `cgi-bin/`, `error_log`, `.htaccess.ea4bak`, `.user.ini` and `php.ini` (in any folder)
 
-Nothing is deployed unless `DOCROOT/api/config.php` exists on the server, so a wrong path cannot wipe another site. Once it exists, **every push to `main` deploys for real.** No database changes are ever run.
+Nothing is deployed unless `DOCROOT/api/config.php` exists on the server and mentions `admin_password_hash`, and `DEPLOY_PATH` must be a folder inside your home directory other than `public_html`. This catches most wrong paths, not all: a folder that holds another copy of this site would still be overwritten. Once it exists, **every push to `main` deploys for real.** No database changes are ever run.
 
 ### SSH key and secrets
 
@@ -54,7 +54,7 @@ Nothing is deployed unless `DOCROOT/api/config.php` exists on the server, so a w
 ### First deploy
 
 1. Do steps 1 to 5 below (subdomain, PHP, database, password hash, handler lines).
-2. Merge into `main`. The tests run, then the deploy stops with "api/config.php is not on the server". That is expected.
+2. Merge into `main`. The tests run, then the deploy stops with "Nothing was deployed: DEPLOY_PATH/api/config.php on the server is missing". That is expected. Do not use **Re-run jobs** on this failed run, then or later: it is a push run, so once `config.php` exists it deploys for real. Use **Run workflow** (step 4).
 3. Write `config.php` on the server (step 6).
 4. In GitHub, open **Actions > Deploy to Bluehost > Run workflow** on `main`, leaving **Dry run** ticked. Nothing is changed.
 5. Open the run's **Sync files** step and read the list. Lines starting `*deleting` are files that a real run removes. If any of them should stay, do not go on.
@@ -121,6 +121,8 @@ return [
     'uploads_dir' => '',
 ];
 ```
+
+Leave `uploads_dir` empty. A folder of your own inside `DOCROOT` (other than `api/uploads`) would be deleted by the automatic deploy, pictures and all.
 
 `session_path` must be an absolute path outside `public_html` and outside `DOCROOT`. The site creates the folder.
 

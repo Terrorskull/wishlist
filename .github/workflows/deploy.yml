@@ -105,6 +105,9 @@ jobs:
           # Only these characters, so the path needs no escaping on the server.
           [[ $path =~ ^/[A-Za-z0-9._/-]+$ ]] || fail 'DEPLOY_PATH must be an absolute path of letters, digits, dots, dashes, underscores and slashes.'
           [[ "$path/" != */../* ]] || fail 'DEPLOY_PATH must not contain "..".'
+          [[ $path =~ ^/home[0-9]*/[^/]+/[^/]+ ]] || fail 'DEPLOY_PATH must be a folder inside the home directory, such as /home1/name/folder.'
+          [[ "$path/" != */./* && "$path" != *//* ]] || fail 'DEPLOY_PATH must not contain "." or empty parts.'
+          [[ ${path##*/} != public_html ]] || fail 'DEPLOY_PATH must not be public_html, which holds the main site.'
 
           install -m 700 -d ~/.ssh
           (umask 077; printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key)
@@ -120,13 +123,14 @@ jobs:
           EOF
 
           # A wrong DEPLOY_PATH would let --delete wipe another site, so the folder
-          # must already hold the config file that was written there by hand.
+          # must already hold this site's config file, written there by hand. Other sites
+          # have an api/config.php too, so look for a setting of ours. Nothing is printed.
           # The path is meant to expand here; it was checked above.
           status=0
           # shellcheck disable=SC2029
-          ssh bluehost "test -f '$path/api/config.php'" || status=$?
+          ssh bluehost "grep -qs admin_password_hash '$path/api/config.php'" || status=$?
           [ "$status" != 255 ] || fail 'SSH login failed. Check SSH_USER and SSH_PRIVATE_KEY, and that the key is authorized in cPanel.'
-          [ "$status" = 0 ] || fail 'Nothing was deployed: DEPLOY_PATH/api/config.php is not on the server. See docs/deploy.md.'
+          [ "$status" = 0 ] || fail 'Nothing was deployed: DEPLOY_PATH/api/config.php on the server is missing or has no admin_password_hash. See docs/deploy.md.'
           printf '%s' "$path" > "$RUNNER_TEMP/deploy_path"
 
       - name: Sync files
@@ -136,6 +140,9 @@ jobs:
             flags+=(--dry-run)
             echo 'DRY RUN: nothing on the server changes. This is what a real run would do.'
           fi
+          # Read on its own line: an empty result inside the rsync argument would mean "/".
+          path=$(cat "$RUNNER_TEMP/deploy_path")
+          [ -n "$path" ] || { echo '::error::The checked deploy path is missing.'; exit 1; }
           # Excluded files are neither uploaded nor deleted.
           rsync "${flags[@]}" \
             --exclude='/api/config.php' \
@@ -146,4 +153,4 @@ jobs:
             --exclude='.htaccess.ea4bak' \
             --exclude='.user.ini' \
             --exclude='php.ini' \
-            stage/ "bluehost:$(cat "$RUNNER_TEMP/deploy_path")/"
+            stage/ "bluehost:$path/"
