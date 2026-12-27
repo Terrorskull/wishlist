@@ -1,0 +1,233 @@
+:root {
+  --bg: #090909;
+  --card: #1a1a1a;
+  --raised: #222;
+  --border: #2d2d2d;
+  --accent: #c00;
+  --accent-hover: #a80000;
+  --red-text: #ff2020;
+  --text: #dedede;
+  --muted: #888;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 400 15px/1.5 Inter, system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+button {
+  font-family: Rajdhani, system-ui, sans-serif;
+  color: #fff;
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  border-bottom: 1px solid var(--accent);
+  box-shadow: 0 0 24px #cc000030;
+  padding: 12px 16px;
+  font: 700 1.15rem Rajdhani, system-ui, sans-serif;
+  color: #fff;
+}
+
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding-bottom: 24px;
+}
+
+.title {
+  padding: 18px 16px 12px;
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+
+button {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--accent-hover);
+}
+
+button.undo {
+  background: none;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+button.undo:hover {
+  background: var(--raised);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.notice {
+  margin: 0 16px 12px;
+  padding: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.notice button {
+  margin-top: 8px;
+}
+
+.toast {
+  position: sticky;
+  bottom: 16px;
+  z-index: 2;
+  margin: 0 16px;
+}
+
+.toast .notice {
+  margin: 0;
+}
+
+.toast p {
+  padding: 12px;
+  background: var(--raised);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+}
+
+/* The empty status region stays for screen readers, without showing a box. */
+.toast p:empty {
+  padding: 0;
+  border: 0;
+}
+
+.toast .notice p {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.item {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.item h2 {
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+
+.pic {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: linear-gradient(140deg, #2a2a2a, #161616);
+  font-size: 1.4rem;
+  object-fit: cover;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.side button {
+  min-width: 84px;
+  padding: 0 10px;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.notes {
+  white-space: pre-line;
+}
+
+.store {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--red-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.pips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.pip {
+  width: 18px;
+  height: 8px;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+}
+
+.pip.on {
+  background: var(--accent);
+}
+
+.mine {
+  color: var(--red-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.item.done {
+  opacity: 0.55;
+}
+
+.item.done h2 {
+  text-decoration: line-through;
+}
