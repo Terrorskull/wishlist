@@ -10,6 +10,7 @@ DOCROOT/
   api/
     .htaccess      from api/
     index.php      from api/
+    preview.php    from api/, sends list pages with their title for link previews
     src/           from api/
     config.php     written on the server, never uploaded from your computer
     uploads/       pasted pictures, made by the site. Never delete or overwrite.
@@ -237,7 +238,7 @@ Only if the automatic deploy cannot be used. The server setup above is still nee
 3. File Manager uploads files, not folders. Create `assets/`, `api/` and `api/src/` in `DOCROOT` first (if they are not there) and upload the files into each. Or use SFTP, which copies whole folders.
 4. Upload, replacing files:
    - The **contents** of `web/dist/` (including the hidden `.htaccess`) into `DOCROOT/`.
-   - From `api/`: `index.php` and the hidden `.htaccess` into `DOCROOT/api/`, and the files in `src/` into `DOCROOT/api/src/`.
+   - From `api/`: `index.php` and the hidden `.htaccess` into `DOCROOT/api/` (with `preview.php`), and the files in `src/` into `DOCROOT/api/src/`.
 5. **Never upload your local `api/config.php` or `api/uploads/`, and never overwrite or delete the ones on the server.** Do not delete `DOCROOT/api/` or `DOCROOT/` to "start clean". Keep `.well-known/`, `.user.ini` and `php.ini` too. `vendor/`, `tests/` and `node_modules/` are not needed on the server.
 6. Old files in `DOCROOT/assets/` may be deleted once the new version works.
 

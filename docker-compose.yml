@@ -57,6 +57,7 @@ services:
       - ./web/dist/index.html:/var/www/html/index.html:ro
       - ./web/dist/.htaccess:/var/www/html/.htaccess:ro
       - ./web/dist/assets:/var/www/html/assets:ro
+      - ./web/dist/og.png:/var/www/html/og.png:ro
     environment:
       DB_HOST: db-test
       ADMIN_PASSWORD: testpassword
