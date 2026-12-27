@@ -87,10 +87,11 @@ The first was chosen because it keeps React and runs on the plan already in plac
 ## Local development
 
 - `docker compose up` starts PHP with Apache, plus the database.
-- PHP and database versions are pinned to match Bluehost, including whether the database is MySQL or MariaDB.
+- PHP 8.5, locally and on Bluehost.
+- The database is pinned to match Bluehost, including whether it is MySQL or MariaDB (still to be checked).
 - Vite runs directly on Windows, not in a container, and forwards `/api` requests to PHP.
 - Containers are for local development only. Production gets the built React files and the PHP code.
 
 ## Left to the implementation plan
 
-Database tables, API routes, folder layout, visual design, test tools and how files are uploaded to Bluehost. The PHP and MySQL versions on the hosting plan need checking in cPanel.
+Database tables, API routes, folder layout, visual design, test tools and how files are uploaded to Bluehost. The database type and version on the hosting plan need checking in cPanel.

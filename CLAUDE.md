@@ -7,7 +7,7 @@ The behavior spec is `docs/superpowers/specs/2026-12-26-wishlist-design.md`. Rea
 ## Stack
 
 - Front end: React (Vite, TypeScript), built to static files.
-- Back end: plain PHP JSON API with PDO and MySQL, no large framework.
+- Back end: plain PHP 8.5 JSON API with PDO and MySQL, no large framework.
 - Local development: `docker compose` for PHP with Apache and the database, with versions matched to Bluehost. Vite runs on the host and forwards `/api` to PHP. Containers are not used in production.
 
 ## Hosting limits
