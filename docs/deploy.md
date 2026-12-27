@@ -15,6 +15,55 @@ DOCROOT/
     uploads/       pasted pictures, made by the site. Never delete or overwrite.
 ```
 
+Uploads are automatic (below). The database, `config.php` and the server settings are set up by hand, once.
+
+## Automatic deploy
+
+`.github/workflows/deploy.yml` tests every pull request to `main`. A push to `main` runs the tests, builds, and copies the result into `DOCROOT` with `rsync --delete`: **files in `DOCROOT` that are not in the repository are removed.** These are left alone, wherever noted:
+
+- `api/config.php` and `api/uploads/`
+- `.well-known/`, `cgi-bin/`, `error_log`, `.htaccess.ea4bak`, `.user.ini` and `php.ini` (in any folder)
+
+Nothing is deployed unless `DOCROOT/api/config.php` exists on the server, so a wrong path cannot wipe another site. Once it exists, **every push to `main` deploys for real.** No database changes are ever run.
+
+### SSH key and secrets
+
+1. Make a key used only for deploys. In PowerShell, pressing Enter twice for an empty passphrase:
+
+   ```powershell
+   ssh-keygen -t ed25519 -f "$HOME\.ssh\wishlist_deploy" -C wishlist-deploy
+   ```
+
+2. In cPanel, open **SSH Access > Manage SSH Keys > Import Key**, paste the contents of `wishlist_deploy.pub` as the public key, then **Manage > Authorize** it.
+3. Check the login, which should print the folder:
+
+   ```powershell
+   ssh -i "$HOME\.ssh\wishlist_deploy" -p 22 CPANELUSER@SERVER 'cd DOCROOT && pwd'
+   ```
+
+4. In the GitHub repository, open **Settings > Secrets and variables > Actions** and add:
+
+   | Secret | Value |
+   |---|---|
+   | `SSH_PRIVATE_KEY` | The whole of `wishlist_deploy` (the file without `.pub`), including the BEGIN and END lines |
+   | `SSH_HOST` | The server name |
+   | `SSH_USER` | `CPANELUSER` |
+   | `SSH_PORT` | The SSH port, usually `22` |
+   | `DEPLOY_PATH` | The full path of `DOCROOT`, as `pwd` printed it. Letters, digits, `.`, `-`, `_` and `/` only |
+
+### First deploy
+
+1. Do steps 1 to 4 below, and check `web/public/.htaccess` for handler lines (step 5).
+2. Merge into `main`. The tests run, then the deploy stops with "api/config.php is not on the server". That is expected.
+3. Write `config.php` on the server (step 8; create the `api` folder first).
+4. In GitHub, open **Actions > Deploy to Bluehost > Run workflow** on `main`, leaving **Dry run** ticked. Nothing is changed.
+5. Open the run's **Sync files** step and read the list. Lines starting `*deleting` are files that a real run removes. If any of them should stay, do not go on.
+6. Run the workflow again with **Dry run** unticked, then do steps 9 to 11.
+
+Do not push to `main` between steps 3 and 5: it would deploy without the dry run.
+
+Steps 6 and 7, and "Uploading a new version by hand", are only needed if you upload without GitHub.
+
 ## Before the first upload
 
 ### 1. Subdomain and SSL
@@ -50,7 +99,7 @@ Type a long password that you use nowhere else (it shows as you type) and copy t
 
 ### 5. PHP handler lines
 
-In cPanel's **File Manager**, turn on **Settings > Show Hidden Files**. If `DOCROOT/.htaccess` exists, look for lines cPanel added, such as a block starting `# php -- BEGIN cPanel-generated handler`. Copy those lines into `web/public/.htaccess` on your computer, so that each upload keeps them. MultiPHP INI Editor can add lines there too.
+In cPanel's **File Manager**, turn on **Settings > Show Hidden Files**. If `DOCROOT/.htaccess` exists, look for lines cPanel added, such as a block starting `# php -- BEGIN cPanel-generated handler`. Copy those lines into `web/public/.htaccess` on your computer, so that each upload keeps them. The automatic deploy overwrites `DOCROOT/.htaccess` every time, so commit that change. MultiPHP INI Editor can add lines there too.
 
 ## Build and upload
 
@@ -167,7 +216,7 @@ If every page redirects to itself in a loop, HTTPS ends at a proxy and PHP and A
 4. Try **Get picture** with a Steam store link.
 5. Do one full purchase: make a test person, gift and list, **Copy link**, open it in a private window, mark it bought and undo it. Then archive the test list.
 
-## Uploading a new version
+## Uploading a new version by hand
 
 1. If cPanel changed `DOCROOT/.htaccess`, copy its handler lines into `web/public/.htaccess` first (step 5).
 2. Build (step 6) and upload (step 7) again, replacing files.

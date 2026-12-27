@@ -115,6 +115,7 @@ The first was chosen because it keeps React and runs on the plan already in plac
 - Bluehost shared hosting: PHP and MySQL, no Go or Node at runtime.
 - React (Vite, TypeScript) built to static files, with a plain PHP JSON API using PDO.
 - Local development uses containers (see below).
+- A push to `main` deploys to Bluehost from GitHub Actions, after the tests pass. It never runs database changes, never touches `config.php` or the pasted pictures, and does nothing unless `config.php` is already on the server.
 
 ## Local development
 
@@ -127,4 +128,4 @@ The first was chosen because it keeps React and runs on the plan already in plac
 
 ## Left to the implementation plan
 
-Database tables, API routes, folder layout, visual design, test tools and how files are uploaded to Bluehost.
+Database tables, API routes, folder layout, visual design and test tools.
