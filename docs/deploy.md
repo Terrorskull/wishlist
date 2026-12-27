@@ -53,7 +53,7 @@ Nothing is deployed unless `DOCROOT/api/config.php` exists on the server and men
 
 ### First deploy
 
-1. Do steps 1 to 5 below (subdomain, PHP, database, password hash, handler lines).
+1. Create the subdomain (step 1 below), then the [SSH key and GitHub secrets](#ssh-key-and-secrets) above (the login check needs the folder to exist). Then do steps 2 to 5 (PHP, database, password hash, handler lines).
 2. Merge into `main`. The tests run, then the deploy stops with "Nothing was deployed: DEPLOY_PATH/api/config.php on the server is missing". That is expected. Do not use **Re-run jobs** on this failed run, then or later: it is a push run, so once `config.php` exists it deploys for real. Use **Run workflow** (step 4).
 3. Write `config.php` on the server (step 6).
 4. In GitHub, open **Actions > Deploy to Bluehost > Run workflow** on `main`, leaving **Dry run** ticked. Nothing is changed.
@@ -99,7 +99,7 @@ Type a long password that you use nowhere else (it shows as you type) and copy t
 
 ### 5. PHP handler lines
 
-In cPanel's **File Manager**, turn on **Settings > Show Hidden Files**. If `DOCROOT/.htaccess` exists, look for lines cPanel added, such as a block starting `# php -- BEGIN cPanel-generated handler`. Copy those lines into `web/public/.htaccess` on your computer, so that each upload keeps them. The automatic deploy overwrites `DOCROOT/.htaccess` every time, so commit that change and get it into `main`; a copy that is only on your computer is not deployed. MultiPHP INI Editor can add lines there too.
+In cPanel's **File Manager**, turn on **Settings > Show Hidden Files**. If `DOCROOT/.htaccess` exists, look for lines cPanel added, such as a block starting `# php -- BEGIN cPanel-generated handler`. Copy those lines into `web/public/.htaccess` on your computer, so that each upload keeps them. The automatic deploy overwrites `DOCROOT/.htaccess` every time, so commit that change and get it into `main`; a copy that is only on your computer is not deployed. MultiPHP INI Editor can add lines there too, so after any change made in it, repeat this copy step.
 
 ### 6. Write `config.php` on the server
 
@@ -133,6 +133,14 @@ ssh -i "$HOME\.ssh\wishlist_deploy" -p 22 CPANELUSER@SERVER 'echo $HOME'
 ```
 
 ## Check the server
+
+**Before opening any page, watch for a redirect loop.** If opening the site ends in "too many redirects", HTTPS ends at a proxy and Apache sees plain HTTP. In **both** `web/public/.htaccess` and `api/.htaccess`, add this line directly under `RewriteCond %{HTTPS} !=on`:
+
+```apache
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+```
+
+Commit the change and deploy it, so that the next upload does not undo it. If the loop remains, the proxy does not send that header: ask Bluehost how it marks HTTPS requests.
 
 ### 7. Settings check
 
@@ -176,15 +184,7 @@ Open `https://wishlist.terrorskull.com/check-k3v9.php` and check:
 
 ### 8. Check the site
 
-**First, look for a redirect loop.** If opening the site ends in "too many redirects", HTTPS ends at a proxy and Apache sees plain HTTP. In **both** `web/public/.htaccess` and `api/.htaccess`, add this line directly under `RewriteCond %{HTTPS} !=on`:
-
-```apache
-RewriteCond %{HTTP:X-Forwarded-Proto} !=https
-```
-
-Commit the change and deploy it, so that the next upload does not undo it. If the loop remains, the proxy does not send that header: ask Bluehost how it marks HTTPS requests.
-
-Then, in PowerShell:
+In PowerShell:
 
 ```powershell
 curl.exe -s -D - -o NUL https://wishlist.terrorskull.com/l/abc
@@ -211,7 +211,7 @@ If something fails (for example a `500`, or `Server error` in a reply), read `DO
 ### 9. First use
 
 1. Log in at `https://wishlist.terrorskull.com/admin`.
-2. In **People**, rename **Me** to your name. Recipients see it as "whose wish" on your gifts.
+2. In **People**, rename **Me** to your name. Recipients see it as "whose wish" on your gifts when a list has wishes from more than one person.
 3. **Test pasting a picture now.** Add a gift, copy any picture and paste it into the paste box, save, and check that the picture shows. If it fails, try a small picture. The host's firewall (ModSecurity) may block large request bodies: look in cPanel's error log or ask Bluehost to allow it for `/api/admin/picture/upload`.
 4. Try **Get picture** with a Steam store link.
 5. Do one full purchase. People, gifts and lists cannot be deleted, so make the test list for a real recipient, not a made-up person. Add a test gift to it, **Copy link**, open it in a private window, mark the gift bought and undo it. Then **Remove** the test gift and **Archive** the list.
@@ -236,6 +236,14 @@ Only if the automatic deploy cannot be used. The server setup above is still nee
 6. Old files in `DOCROOT/assets/` may be deleted once the new version works.
 
 Changes to `db/schema.sql` are never applied by an upload, automatic or by hand. Do not import it again over a database in use.
+
+## Updating an existing database
+
+Deploys never change the database. If `db/schema.sql` was imported before gift priority existed, run this in **phpMyAdmin** (select the database, then **SQL**) before the code with priority is deployed:
+
+```sql
+ALTER TABLE gifts ADD COLUMN priority TINYINT NOT NULL DEFAULT 3 AFTER quantity;
+```
 
 ## Backups
 

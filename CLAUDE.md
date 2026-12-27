@@ -44,3 +44,5 @@ docker compose exec -w /srv/app web-test composer install
 | Production build | `npm --prefix web run build` |
 
 In Git Bash, prefix `docker compose exec -w` commands with `MSYS_NO_PATHCONV=1`. Deploy steps are in `docs/deploy.md`.
+
+A push to `main` deploys automatically (`.github/workflows/deploy.yml`) once the server has its config file. See `docs/deploy.md`.
