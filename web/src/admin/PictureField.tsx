@@ -10,8 +10,38 @@ const UPLOAD_FAILED = 'Could not upload the picture. Please try again.'
 const MAX_BYTES = 5 * 1024 * 1024
 /** A phone on a slow connection needs longer than usual to send a picture. */
 const UPLOAD_TIMEOUT_MS = 60_000
+const MAX_SIDE = 800
+const JPEG_QUALITY = 0.85
 
-const toBase64 = (file: File) =>
+/**
+ * Redraws a picture upright, no larger than needed, as a JPEG over white.
+ * Gives the original back when the browser cannot do that.
+ */
+async function redraw(file: File): Promise<Blob> {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+    try {
+      const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+      const context = canvas.getContext('2d')
+      if (!context) return file
+      // JPEG has no transparency, which would otherwise come out black.
+      context.fillStyle = '#fff'
+      context.fillRect(0, 0, canvas.width, canvas.height)
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+      const jpeg = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY))
+      return jpeg ?? file
+    } finally {
+      bitmap.close()
+    }
+  } catch {
+    return file
+  }
+}
+
+const toBase64 = (file: Blob) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve((reader.result as string).replace(/^[^,]*,/, ''))
@@ -75,12 +105,13 @@ export default function PictureField({ storeLink, value, onChange, busy, onBusy 
     const item = Array.from(event.clipboardData.items).find((i) => i.kind === 'file' && i.type.startsWith('image/'))
     const file = item?.getAsFile()
     if (!file || busy) return
-    if (file.size > MAX_BYTES) {
-      setError(TOO_LARGE)
-      return
-    }
     void fetchPicture(
-      async () => api('/admin/picture/upload', { data: await toBase64(file) }, UPLOAD_TIMEOUT_MS),
+      async () => {
+        const picture = await redraw(file)
+        // The limit is on what is sent, so a large photo that shrinks is fine.
+        if (picture.size > MAX_BYTES) throw new ApiError(422, TOO_LARGE)
+        return api('/admin/picture/upload', { data: await toBase64(picture) }, UPLOAD_TIMEOUT_MS)
+      },
       (failure) => (failure instanceof ApiError && failure.status === 422 ? failure.message : UPLOAD_FAILED),
     )
   }
