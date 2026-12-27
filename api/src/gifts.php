@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+// Admin handlers for gifts.
+
+/** Gift rows as present_admin_gift() takes them. Add WHERE and ORDER BY. */
+const ADMIN_GIFT_SELECT = 'SELECT g.*, p.name AS person_name, p.is_owner
+    FROM gifts g JOIN people p ON p.id = g.person_id';
+
+/**
+ * The only place admin gift JSON is built. For the owner's own wishes nothing
+ * about purchases is read, so nothing about them can leak.
+ */
+function present_admin_gift(array $gift): array
+{
+    $json = [
+        'id' => $gift['id'],
+        'personId' => $gift['person_id'],
+        'personName' => $gift['person_name'],
+        'isOwnerWish' => (bool) $gift['is_owner'],
+        'name' => $gift['name'],
+        'quantity' => $gift['quantity'],
+        'url' => $gift['url'],
+        'priceCents' => $gift['price_cents'],
+        'imageUrl' => $gift['image_url'],
+        'notes' => $gift['notes'],
+        'removed' => $gift['removed_at'] !== null,
+    ];
+    if ($json['isOwnerWish']) {
+        return $json;
+    }
+
+    $select = db()->prepare(
+        'SELECT l.id AS listId, l.title, pu.quantity
+         FROM purchases pu JOIN lists l ON l.id = pu.list_id
+         WHERE pu.gift_id = ? AND pu.quantity > 0
+         ORDER BY l.id',
+    );
+    $select->execute([$gift['id']]);
+    $byList = $select->fetchAll();
+
+    return $json + ['bought' => array_sum(array_column($byList, 'quantity')), 'boughtByList' => $byList];
+}
+
+/** The gift with the id from the path, or 404. */
+function find_gift(string $id): array
+{
+    $select = db()->prepare(ADMIN_GIFT_SELECT . ' WHERE g.id = ?');
+    $select->execute([path_id($id)]);
+
+    return $select->fetch() ?: fail(404, 'Not found');
+}
+
+/** The editable columns from the request. Whose wish it is is not one of them. */
+function gift_columns(array $input): array
+{
+    return [
+        'name' => require_text($input, 'name', 200),
+        'quantity' => require_int($input, 'quantity', 1, 99),
+        'url' => optional_url($input, 'url', ['http', 'https']),
+        'price_cents' => optional_int($input, 'priceCents', 0, 10_000_000),
+        'image_url' => optional_url($input, 'imageUrl', ['https']),
+        'notes' => optional_text($input, 'notes', 2000),
+    ];
+}
+
+/** Inserts a gift and returns its id. The keys of $columns are column names set by this file. */
+function insert_gift(array $columns): string
+{
+    $names = implode(', ', array_keys($columns));
+    $marks = implode(', ', array_fill(0, count($columns), '?'));
+    db()->prepare("INSERT INTO gifts ($names) VALUES ($marks)")->execute(array_values($columns));
+
+    return db()->lastInsertId();
+}
+
+/** Active gifts, or with ?removed=1 the removed ones as well. */
+function list_gifts(): never
+{
+    require_admin();
+    $where = ($_GET['removed'] ?? '') === '1' ? '' : ' WHERE g.removed_at IS NULL';
+    $gifts = db()->query(ADMIN_GIFT_SELECT . $where . ' ORDER BY g.id')->fetchAll();
+    respond(array_map(present_admin_gift(...), $gifts));
+}
+
+function create_gift(): never
+{
+    require_admin();
+    $input = body();
+
+    $personId = $input['personId'] ?? null;
+    if (!is_int($personId) || find_person($personId) === null) {
+        fail(422, 'personId must be an existing person');
+    }
+
+    $id = insert_gift(['person_id' => $personId] + gift_columns($input));
+    respond(present_admin_gift(find_gift($id)), 201);
+}
+
+function update_gift(string $id): never
+{
+    require_admin();
+    $giftId = find_gift($id)['id'];
+    $columns = gift_columns(body());
+
+    $set = implode(', ', array_map(fn (string $name): string => "$name = ?", array_keys($columns)));
+    db()->prepare("UPDATE gifts SET $set WHERE id = ?")->execute([...array_values($columns), $giftId]);
+    respond(present_admin_gift(find_gift($id)));
+}
+
+function remove_gift(string $id): never
+{
+    require_admin();
+    $giftId = find_gift($id)['id'];
+    db()->prepare('UPDATE gifts SET removed_at = COALESCE(removed_at, UTC_TIMESTAMP()) WHERE id = ?')
+        ->execute([$giftId]);
+    respond(present_admin_gift(find_gift($id)));
+}
+
+/** A new, active gift with the same details, on no list and with nothing bought. */
+function duplicate_gift(string $id): never
+{
+    require_admin();
+    $gift = find_gift($id);
+    $copied = ['person_id', 'name', 'quantity', 'url', 'price_cents', 'image_url', 'notes'];
+    $copy = insert_gift(array_intersect_key($gift, array_flip($copied)));
+    respond(present_admin_gift(find_gift($copy)), 201);
+}

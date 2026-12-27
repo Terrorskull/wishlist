@@ -58,6 +58,46 @@ abstract class ApiTestCase extends TestCase
         self::assertSame(200, $response['status']);
     }
 
+    /** Creates a gift through the API (the test must be logged in) and returns its JSON. */
+    protected function createGift(int $personId, array $fields = []): array
+    {
+        $response = $this->request('POST', '/admin/gifts', $fields + [
+            'personId' => $personId,
+            'name' => 'Mug',
+            'quantity' => 3,
+        ]);
+        self::assertSame(201, $response['status']);
+
+        return $response['body'];
+    }
+
+    protected function ownerId(): int
+    {
+        return (int) $this->db()->query('SELECT id FROM people WHERE is_owner = 1')->fetchColumn();
+    }
+
+    /** Inserts a person who is not the owner. */
+    protected function addPerson(string $name = 'Grandma'): int
+    {
+        $this->db()->prepare('INSERT INTO people (name) VALUES (?)')->execute([$name]);
+
+        return (int) $this->db()->lastInsertId();
+    }
+
+    /** Puts the gift on a new list and records a purchase through it. Returns the list id. */
+    protected function buy(int $giftId, int $quantity, string $title = 'Christmas'): int
+    {
+        $this->db()->prepare('INSERT INTO lists (title, person_id) VALUES (?, ?)')
+            ->execute([$title, $this->ownerId()]);
+        $listId = (int) $this->db()->lastInsertId();
+        $this->db()->prepare('INSERT INTO list_gifts (list_id, gift_id) VALUES (?, ?)')
+            ->execute([$listId, $giftId]);
+        $this->db()->prepare('INSERT INTO purchases (list_id, gift_id, quantity) VALUES (?, ?, ?)')
+            ->execute([$listId, $giftId, $quantity]);
+
+        return $listId;
+    }
+
     /**
      * A POST without $json sends an empty object, as the front end does.
      *

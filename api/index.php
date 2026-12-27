@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 require __DIR__ . '/src/bootstrap.php';
 require __DIR__ . '/src/auth.php';
+require __DIR__ . '/src/validate.php';
+require __DIR__ . '/src/people.php';
+require __DIR__ . '/src/gifts.php';
 
 install_error_handlers();
 
@@ -26,6 +29,16 @@ route('POST', '/admin/logout', function (): void {
 route('GET', '/admin/session', function (): void {
     respond(['admin' => is_admin()]);
 });
+
+route('GET', '/admin/people', list_people(...));
+route('POST', '/admin/people', create_person(...));
+route('POST', '/admin/people/{id}', rename_person(...));
+
+route('GET', '/admin/gifts', list_gifts(...));
+route('POST', '/admin/gifts', create_gift(...));
+route('POST', '/admin/gifts/{id}', update_gift(...));
+route('POST', '/admin/gifts/{id}/remove', remove_gift(...));
+route('POST', '/admin/gifts/{id}/duplicate', duplicate_gift(...));
 
 // The path below this folder, without the query string.
 $path = explode('?', $_SERVER['REQUEST_URI'], 2)[0];
