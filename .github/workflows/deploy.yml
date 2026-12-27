@@ -111,7 +111,8 @@ jobs:
 
           install -m 700 -d ~/.ssh
           (umask 077; printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key)
-          ssh-keyscan -p "$port" "$host" >> ~/.ssh/known_hosts 2>/dev/null || fail 'Could not reach the server. Check SSH_HOST and SSH_PORT.'
+          # One connection serves the whole job: the host drops several made in quick
+          # succession. The server's key is accepted on first sight, as ssh-keyscan would.
           cat > ~/.ssh/config <<EOF
           Host bluehost
             HostName $host
@@ -120,6 +121,10 @@ jobs:
             IdentityFile ~/.ssh/deploy_key
             IdentitiesOnly yes
             BatchMode yes
+            StrictHostKeyChecking accept-new
+            ControlMaster auto
+            ControlPath ~/.ssh/mux-%C
+            ControlPersist 120
           EOF
 
           # A wrong DEPLOY_PATH would let --delete wipe another site, so the folder
@@ -129,7 +134,7 @@ jobs:
           status=0
           # shellcheck disable=SC2029
           ssh bluehost "grep -qs admin_password_hash '$path/api/config.php'" || status=$?
-          [ "$status" != 255 ] || fail 'SSH login failed. Check SSH_USER and SSH_PRIVATE_KEY, and that the key is authorized in cPanel.'
+          [ "$status" != 255 ] || fail 'Could not connect. The server may be refusing connections for a while; otherwise check SSH_HOST, SSH_PORT, SSH_USER and SSH_PRIVATE_KEY, and that the key is authorized in cPanel.'
           [ "$status" = 0 ] || fail 'Nothing was deployed: DEPLOY_PATH/api/config.php on the server is missing or has no admin_password_hash. See docs/deploy.md.'
           printf '%s' "$path" > "$RUNNER_TEMP/deploy_path"
 
