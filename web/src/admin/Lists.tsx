@@ -12,6 +12,7 @@ export type List = {
   id: number
   title: string
   theme: Theme
+  public: boolean
   /** Who the list is for. */
   personId: number
   personName: string

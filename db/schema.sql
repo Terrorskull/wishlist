@@ -27,6 +27,7 @@ CREATE TABLE lists (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     title VARCHAR(200) NOT NULL,
     theme VARCHAR(20) NOT NULL DEFAULT 'lights', -- one of LIST_THEMES in api/src/bootstrap.php
+    is_public TINYINT(1) NOT NULL DEFAULT 0, -- shown, view only, on the front page
     person_id INT UNSIGNED NOT NULL,
     token CHAR(32) NULL,
     archived_at DATETIME NULL,

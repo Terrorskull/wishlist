@@ -40,12 +40,16 @@ const storeName = (url: string) => {
 type Props = {
   gift: SharedGift
   showWishedBy: boolean
-  closed: boolean
-  disabled: boolean
-  onChange: (mine: number) => void
+  closed?: boolean
+  disabled?: boolean
+  onChange?: (mine: number) => void
+  /** On the public pages: no buttons, and nothing about what is left. */
+  viewOnly?: boolean
 }
 
-export default function GiftCard({ gift, showWishedBy, closed, disabled, onChange }: Props) {
+export default function GiftCard(props: Props) {
+  const { gift, showWishedBy, disabled, viewOnly, onChange = () => {} } = props
+  const closed = props.closed || viewOnly
   const nameId = useId()
 
   const allBought = !gift.removed && gift.left === 0
@@ -77,7 +81,7 @@ export default function GiftCard({ gift, showWishedBy, closed, disabled, onChang
         )}
         {!gift.removed && (
           <div className="count">
-            {gift.wanted <= MAX_BARS && (
+            {!viewOnly && gift.wanted <= MAX_BARS && (
               <span className="pips" aria-hidden="true">
                 {Array.from({ length: gift.wanted }, (_, i) => (
                   <span key={i} className={i < gift.wanted - gift.left ? 'pip on' : 'pip'} />
@@ -85,7 +89,9 @@ export default function GiftCard({ gift, showWishedBy, closed, disabled, onChang
               </span>
             )}
             <span className="meta">
-              {allBought
+              {viewOnly
+                ? `${gift.wanted} wanted`
+                : allBought
                 ? 'all bought'
                 : gift.wanted > 1
                   ? `${gift.wanted} wanted, ${gift.left} left`

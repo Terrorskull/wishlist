@@ -5,6 +5,7 @@ import type { Theme } from '../themes'
 import Banner from './Banner'
 import GiftCard, { type SharedGift } from './GiftCard'
 import NotFound from './NotFound'
+import usePageTheme from './usePageTheme'
 
 type List = { title: string; theme?: Theme; archived: boolean; gifts: SharedGift[] }
 
@@ -49,14 +50,7 @@ function ListPage({ path }: { path: string }) {
   // For list links the server has set this already, so the colors are right while loading.
   const theme = list?.theme ?? (document.documentElement.dataset.theme as Theme | undefined)
 
-  // The colors are on the page itself, so they reach the space around the list.
-  useEffect(() => {
-    if (!list?.theme) return
-    document.documentElement.dataset.theme = list.theme
-    return () => {
-      delete document.documentElement.dataset.theme
-    }
-  }, [list?.theme])
+  usePageTheme(list?.theme)
 
   async function retry() {
     setRetrying(true)

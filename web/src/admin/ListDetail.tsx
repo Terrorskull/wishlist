@@ -30,7 +30,7 @@ export default function ListDetail() {
   )
   const { data, failed, loading, load } = useLoad(fetcher)
   /** What was changed here and not yet saved. Null means: as the server has it. */
-  const [details, setDetails] = useState<{ title: string; personId: number; theme: Theme } | null>(null)
+  const [details, setDetails] = useState<{ title: string; personId: number; theme: Theme; public: boolean } | null>(null)
   const [giftIds, setGiftIds] = useState<number[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -64,12 +64,13 @@ export default function ListDetail() {
   if (!data) return top
   const [list, allGifts, people] = data
 
-  const { title, personId, theme } = details ?? list
-  const detailsUnsaved = title !== list.title || personId !== list.personId || theme !== list.theme
+  const form = details ?? { title: list.title, personId: list.personId, theme: list.theme, public: list.public }
+  const { title, personId, theme } = form
+  const detailsUnsaved = title !== list.title || personId !== list.personId || theme !== list.theme || form.public !== list.public
 
   async function saveDetails(event: FormEvent) {
     event.preventDefault()
-    if (await act('', { title, personId, theme })) setDetails(null)
+    if (await act('', form)) setDetails(null)
   }
 
   // Removed gifts are in neither reply, so they drop out of an unsaved choice too.
@@ -144,7 +145,7 @@ export default function ListDetail() {
             maxLength={200}
             value={title}
             disabled={busy}
-            onChange={(event) => setDetails({ title: event.target.value, personId, theme })}
+            onChange={(event) => setDetails({ ...form, title: event.target.value })}
           />
         </label>
         <label>
@@ -152,7 +153,7 @@ export default function ListDetail() {
           <select
             value={personId}
             disabled={busy}
-            onChange={(event) => setDetails({ title, personId: Number(event.target.value), theme })}
+            onChange={(event) => setDetails({ ...form, personId: Number(event.target.value) })}
           >
             {people.map((person) => (
               <option key={person.id} value={person.id}>
@@ -166,7 +167,7 @@ export default function ListDetail() {
           <select
             value={theme}
             disabled={busy}
-            onChange={(event) => setDetails({ title, personId, theme: event.target.value as Theme })}
+            onChange={(event) => setDetails({ ...form, theme: event.target.value as Theme })}
           >
             {THEMES.map(({ id, label }) => (
               <option key={id} value={id}>
@@ -175,6 +176,16 @@ export default function ListDetail() {
             ))}
           </select>
         </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={form.public}
+            disabled={busy}
+            onChange={(event) => setDetails({ ...form, public: event.target.checked })}
+          />
+          Show on front page
+        </label>
+        {form.public && <p className="meta">Anyone who finds the site can see its gifts and notes.</p>}
         {detailsUnsaved && <p className="mine">Details are not saved.</p>}
         <button type="submit" disabled={busy}>
           Save details

@@ -58,6 +58,10 @@ A list has a title (for example "Christmas 2027, for Grandma"), a recipient, a c
 
 The chosen gifts can be reordered among those of the same priority, and the recipient sees them highest priority first, then in that order. Recipients see whose wish each gift is, unless every gift on their page (including a removed one they bought) is for the same person. The admin area offers "Open" (a new tab) and "Copy link" for each list. Opening a list shows what has been bought, so opening one with the owner's own wishes can spoil the surprise. An archived list is read-only for its recipient: no buying or undoing. Taking a gift off one list behaves like removing it, for that list only.
 
+### Front page
+
+The owner can mark a list "Show on front page" (off by default). The front page lists those that are not archived, each with its title and whose wishes it holds, taken from its gifts. Anyone can open one and see its gifts, prices, store links and notes. It is view only: nothing about purchases is read or shown, so neither a stranger nor the person whose wishes they are can learn or change anything, and the private link is never sent. Marking something bought needs the private link, and the page says to ask for it. Someone buying without the link can therefore buy a duplicate. The pages stay hidden from search engines.
+
 ### Link previews
 
 A shared private link shows a card in chat apps: the list's title, "Open to see the gift ideas" and the picture for its theme. Anyone who sees the message sees the title, and the chat service may keep a copy. The card never names a gift or says anything about purchases. A dead link and every other page get the same generic card, titled "Wishlist". Renaming a list may not change cards already sent.

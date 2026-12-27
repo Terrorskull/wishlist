@@ -35,7 +35,7 @@ final class ListsTest extends ApiTestCase
 
         $list = $this->createList($person, '  Christmas  ');
 
-        self::assertSame(['id', 'title', 'theme', 'personId', 'personName', 'token', 'archived'], array_keys($list));
+        self::assertSame(['id', 'title', 'theme', 'public', 'personId', 'personName', 'token', 'archived'], array_keys($list));
         self::assertSame(['Christmas', $person, 'Grandma', false], [
             $list['title'], $list['personId'], $list['personName'], $list['archived'],
         ]);

@@ -14,6 +14,7 @@ function present_list(array $list): array
         'id' => $list['id'],
         'title' => $list['title'],
         'theme' => $list['theme'],
+        'public' => (bool) $list['is_public'],
         'personId' => $list['person_id'],
         'personName' => $list['person_name'],
         'token' => $list['token'],
@@ -96,9 +97,13 @@ function update_list(string $id): never
     $title = require_text($input, 'title', 200);
     $personId = require_person_id($input);
     $theme = list_theme($input, $list['theme']);
+    $public = array_key_exists('public', $input) ? $input['public'] : (bool) $list['is_public'];
+    if (!is_bool($public)) {
+        fail(422, 'public must be true or false');
+    }
 
-    db()->prepare('UPDATE lists SET title = ?, theme = ?, person_id = ? WHERE id = ?')
-        ->execute([$title, $theme, $personId, $list['id']]);
+    db()->prepare('UPDATE lists SET title = ?, theme = ?, is_public = ?, person_id = ? WHERE id = ?')
+        ->execute([$title, $theme, (int) $public, $personId, $list['id']]);
     respond(present_list(find_list($id)));
 }
 
