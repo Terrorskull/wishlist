@@ -75,15 +75,16 @@ const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', {
 test('loads the list and shows gift details and counts', async () => {
   await showList([gift({ notes: 'Size 10, please' })])
 
-  expect(fetchMock).toHaveBeenCalledWith('/api/list/abc123', undefined)
+  expect(fetchMock.mock.calls[0][0]).toBe('/api/list/abc123')
+  expect(fetchMock.mock.calls[0][1]?.method).toBeUndefined()
   expect(screen.getByText('Wishlist')).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'Wool socks' })).toBeTruthy()
   expect(screen.getByText('Wished by Grandma')).toBeTruthy()
   expect(screen.getByText('$14')).toBeTruthy()
   expect(screen.getByText('Size 10, please')).toBeTruthy()
   expect(screen.getByText('3 wanted, 2 left')).toBeTruthy()
-  expect(button('Bought')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+  expect(button('Bought Wool socks')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /^Undo/ })).toBeNull()
 })
 
 test('shows cents only when there are some', async () => {
@@ -134,7 +135,7 @@ test('shows "all bought" with no buy button when none are left', async () => {
 test('shows what you bought and offers undo', async () => {
   await showList([gift({ mine: 1 })])
   expect(screen.getByText('You bought 1')).toBeTruthy()
-  expect(button('Undo')).toBeTruthy()
+  expect(button('Undo Wool socks')).toBeTruthy()
 })
 
 test('a removed gift shows "you bought this" and only undo', async () => {
@@ -155,7 +156,7 @@ test('buying posts the new and old counts and shows the result', async () => {
   await showList([gift({ mine: 1 })])
   fetchMock.mockResolvedValueOnce(json(list([gift({ mine: 2, left: 1 })])))
 
-  fireEvent.click(button('Bought'))
+  fireEvent.click(button('Bought Wool socks'))
 
   await screen.findByText('You bought 2')
   const [url, init] = fetchMock.mock.calls[1]
@@ -169,7 +170,7 @@ test('undo posts one fewer', async () => {
   await showList([removedGift()])
   fetchMock.mockResolvedValueOnce(json(list([])))
 
-  fireEvent.click(button('Undo'))
+  fireEvent.click(button('Undo Board game'))
 
   await waitFor(() => expect(screen.queryByText('Board game')).toBeNull())
   expect(JSON.parse(fetchMock.mock.calls[1][1]?.body as string)).toEqual({ mine: 0, was: 1 })
@@ -180,7 +181,7 @@ test('buttons are disabled while a change is pending', async () => {
   let reply!: (response: Response) => void
   fetchMock.mockReturnValueOnce(new Promise((resolve) => (reply = resolve)))
   const socks = within(screen.getByRole('article', { name: 'Wool socks' }))
-  const buy = socks.getByRole<HTMLButtonElement>('button', { name: 'Bought' })
+  const buy = socks.getByRole<HTMLButtonElement>('button', { name: 'Bought Wool socks' })
 
   fireEvent.click(buy)
   fireEvent.click(buy)
@@ -191,7 +192,7 @@ test('buttons are disabled while a change is pending', async () => {
 
   reply(json(list([gift({ mine: 2, left: 1 })])))
   await screen.findByText('You bought 2')
-  expect(button('Bought').disabled).toBe(false)
+  expect(button('Bought Wool socks').disabled).toBe(false)
 })
 
 test('a 409 reloads the list and says someone else updated it', async () => {
@@ -200,7 +201,7 @@ test('a 409 reloads the list and says someone else updated it', async () => {
     .mockResolvedValueOnce(json({ error: 'Stale' }, 409))
     .mockResolvedValueOnce(json(list([gift({ left: 0 })])))
 
-  fireEvent.click(button('Bought'))
+  fireEvent.click(button('Bought Wool socks'))
 
   await screen.findByText('all bought')
   expect(screen.getByRole('status').textContent).toBe('Someone else just updated this. Here is the latest.')
@@ -213,7 +214,7 @@ test('a 409 because the list was archived shows that it is closed', async () => 
     .mockResolvedValueOnce(json({ error: 'Closed' }, 409))
     .mockResolvedValueOnce(json(list([gift()], { archived: true })))
 
-  fireEvent.click(button('Bought'))
+  fireEvent.click(button('Bought Wool socks'))
 
   await screen.findByText('This list is closed')
   expect(screen.queryByText(/Someone else/)).toBeNull()
@@ -231,7 +232,7 @@ test('a link turned off while buying shows the not-available message', async () 
     .mockResolvedValueOnce(json({ error: 'Not found' }, 404))
     .mockResolvedValueOnce(json({ error: 'Not found' }, 404))
 
-  fireEvent.click(button('Bought'))
+  fireEvent.click(button('Bought Wool socks'))
 
   expect(await screen.findByText('This link is not available')).toBeTruthy()
 })
@@ -249,12 +250,16 @@ test('a failed load can be retried', async () => {
 
 test('a failed change keeps the list and says it was not saved', async () => {
   await showList()
-  fetchMock.mockResolvedValueOnce(new Response('<html>Server error</html>', { status: 500 }))
+  fetchMock
+    .mockResolvedValueOnce(new Response('<html>Server error</html>', { status: 500 }))
+    .mockResolvedValueOnce(json(list([gift({ left: 1 })])))
 
-  fireEvent.click(button('Bought'))
+  fireEvent.click(button('Bought Wool socks'))
 
   expect((await screen.findByRole('alert')).textContent).toBe('That did not save. Please try again.')
-  expect(button('Bought').disabled).toBe(false)
+  expect(screen.getByText('3 wanted, 1 left')).toBeTruthy()
+  expect(fetchMock.mock.calls[2][0]).toBe('/api/list/abc123')
+  expect(button('Bought Wool socks').disabled).toBe(false)
 })
 
 test('markup in names and notes renders as text', async () => {
@@ -262,4 +267,61 @@ test('markup in names and notes renders as text', async () => {
   expect(screen.getByRole('heading', { name: "Nana's <b>mug</b> 🎄" })).toBeTruthy()
   expect(screen.getByText('<i>blue</i>')).toBeTruthy()
   expect(container.querySelector('b, i')).toBeNull()
+})
+
+test('a failed reload after a 409 claims nothing and keeps buttons off until a retry works', async () => {
+  await showList([gift({ mine: 1 })])
+  fetchMock
+    .mockResolvedValueOnce(json({ error: 'Stale' }, 409))
+    .mockRejectedValueOnce(new TypeError('offline'))
+
+  fireEvent.click(button('Bought Wool socks'))
+
+  expect((await screen.findByRole('alert')).textContent).toContain('Could not load this list.')
+  expect(screen.queryByText(/Here is the latest/)).toBeNull()
+  expect(button('Bought Wool socks').disabled).toBe(true)
+  expect(button('Undo Wool socks').disabled).toBe(true)
+
+  let reply!: (response: Response) => void
+  fetchMock.mockReturnValueOnce(new Promise((resolve) => (reply = resolve)))
+  fireEvent.click(button('Try again'))
+  expect(button('Bought Wool socks').disabled).toBe(true)
+
+  reply(json(list([gift({ mine: 1, left: 1 })])))
+  await screen.findByText('3 wanted, 1 left')
+  expect(button('Bought Wool socks').disabled).toBe(false)
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('messages come after the gifts, so they never cover the last one', async () => {
+  const { container } = await showList()
+  const last = container.querySelector('article')!
+  const toast = container.querySelector('.toast')!
+  expect(last.compareDocumentPosition(toast) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+test('the status region is there before it has anything to say', async () => {
+  await showList()
+  const status = screen.getByRole('status')
+  expect(status.textContent).toBe('')
+  fetchMock
+    .mockResolvedValueOnce(json({ error: 'Stale' }, 409))
+    .mockResolvedValueOnce(json(list()))
+
+  fireEvent.click(button('Bought Wool socks'))
+
+  await waitFor(() => expect(status.textContent).toMatch(/Here is the latest/))
+  expect(screen.getByRole('status')).toBe(status)
+})
+
+test('requests give up after 15 seconds', async () => {
+  const timeout = vi.spyOn(AbortSignal, 'timeout')
+  await showList()
+  fetchMock.mockResolvedValueOnce(json(list()))
+  fireEvent.click(button('Bought Wool socks'))
+  await waitFor(() => expect(button('Bought Wool socks').disabled).toBe(false))
+
+  expect(timeout.mock.calls).toEqual([[15000], [15000]])
+  expect(fetchMock.mock.calls.map(([, init]) => init?.signal)).toEqual(timeout.mock.results.map((r) => r.value))
+  timeout.mockRestore()
 })

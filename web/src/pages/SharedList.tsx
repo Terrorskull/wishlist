@@ -26,13 +26,17 @@ function ListPage({ path }: { path: string }) {
   const [stale, setStale] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
 
+  /** True when the list on screen is now the latest. */
   const load = useCallback(async () => {
-    setLoadFailed(false)
     try {
       setList(await api<List>(path))
+      // Cleared only on success, so the buttons stay off while a retry is in flight.
+      setLoadFailed(false)
+      return true
     } catch (error) {
       if (isStatus(error, 404)) setMissing(true)
       else setLoadFailed(true)
+      return false
     }
   }, [path])
 
@@ -47,51 +51,53 @@ function ListPage({ path }: { path: string }) {
     try {
       setList(await api<List>(`${path}/gifts/${gift.id}`, { mine, was: gift.mine }))
     } catch (error) {
-      // 404 can mean only this gift is gone. Reloading tells that apart from a dead link.
-      if (isStatus(error, 409) || isStatus(error, 404)) {
-        await load()
-        setStale(true)
-      } else {
-        setSaveFailed(true)
-      }
+      // Reload whatever went wrong: the change may have been saved, and a 404 can
+      // mean only this gift is gone rather than the whole link.
+      const reloaded = await load()
+      if (isStatus(error, 409) || isStatus(error, 404)) setStale(reloaded)
+      else setSaveFailed(true)
     }
     setPending(false)
   }
 
   if (missing) return <NotFound />
 
+  const loadError = loadFailed && (
+    <div className="notice" role="alert">
+      <p>Could not load this list.</p>
+      <button type="button" onClick={() => void load()}>
+        Try again
+      </button>
+    </div>
+  )
+
   return (
     <>
       <header className="bar">Wishlist</header>
       <main className="page">
-        {loadFailed && (
-          <div className="notice" role="alert">
-            <p>Could not load this list.</p>
-            <button type="button" onClick={() => void load()}>
-              Try again
-            </button>
-          </div>
-        )}
+        {!list && loadError}
         {!list && !loadFailed && <p className="notice">Loading...</p>}
         {list && (
           <>
             <h1 className="title">{list.title}</h1>
             {list.archived && <p className="notice">This list is closed</p>}
-            {/* Stays in view, as the button pressed may be far down the list. */}
-            <div className="toast">
-              {stale && !list.archived && <p role="status">{STALE}</p>}
-              {saveFailed && <p role="alert">{NOT_SAVED}</p>}
-            </div>
             {list.gifts.length === 0 && <p className="notice">No gifts on this list yet.</p>}
             {list.gifts.map((gift) => (
               <GiftCard
                 key={gift.id}
                 gift={gift}
                 closed={list.archived}
-                pending={pending}
+                disabled={pending || loadFailed}
                 onChange={(mine) => void change(gift, mine)}
               />
             ))}
+            {/* Sticks to the bottom of the screen, as the button pressed may be far down
+                the list. Coming after the gifts, it never covers the last one. */}
+            <div className="toast">
+              <p role="status">{stale && !list.archived ? STALE : ''}</p>
+              {saveFailed && <p role="alert">{NOT_SAVED}</p>}
+              {loadError}
+            </div>
           </>
         )}
       </main>

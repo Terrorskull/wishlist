@@ -28,11 +28,11 @@ const price = (cents: number) =>
 type Props = {
   gift: SharedGift
   closed: boolean
-  pending: boolean
+  disabled: boolean
   onChange: (mine: number) => void
 }
 
-export default function GiftCard({ gift, closed, pending, onChange }: Props) {
+export default function GiftCard({ gift, closed, disabled, onChange }: Props) {
   const nameId = useId()
   const [brokenImage, setBrokenImage] = useState<string | null>(null)
 
@@ -94,8 +94,8 @@ export default function GiftCard({ gift, closed, pending, onChange }: Props) {
           {canBuy && (
             <button
               type="button"
-              disabled={pending}
-              aria-describedby={nameId}
+              disabled={disabled}
+              aria-label={`Bought ${gift.name}`}
               onClick={() => onChange(gift.mine + 1)}
             >
               Bought
@@ -105,8 +105,8 @@ export default function GiftCard({ gift, closed, pending, onChange }: Props) {
             <button
               type="button"
               className="undo"
-              disabled={pending}
-              aria-describedby={nameId}
+              disabled={disabled}
+              aria-label={`Undo ${gift.name}`}
               onClick={() => onChange(gift.mine - 1)}
             >
               Undo

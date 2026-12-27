@@ -8,15 +8,20 @@ export class ApiError extends Error {
   }
 }
 
+const TIMEOUT_MS = 15_000
+
 /**
  * Calls the API under /api: GET without a body, POST with one (pass {} when there
  * is nothing to send). Any failure throws ApiError; status 0 means no answer.
  */
 export async function api<T>(path: string, body?: object): Promise<T> {
-  const init: RequestInit | undefined = body && {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+  const init: RequestInit = {
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+    ...(body && {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
   }
 
   let response: Response
