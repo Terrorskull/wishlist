@@ -256,7 +256,9 @@ test('a failed change keeps the list and says it was not saved', async () => {
 
   fireEvent.click(button('Bought Wool socks'))
 
-  expect((await screen.findByRole('alert')).textContent).toBe('That did not save. Please try again.')
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'That may not have saved. Check the list before trying again.',
+  )
   expect(screen.getByText('3 wanted, 1 left')).toBeTruthy()
   expect(fetchMock.mock.calls[2][0]).toBe('/api/list/abc123')
   expect(button('Bought Wool socks').disabled).toBe(false)
@@ -324,4 +326,21 @@ test('requests give up after 15 seconds', async () => {
   expect(timeout.mock.calls).toEqual([[15000], [15000]])
   expect(fetchMock.mock.calls.map(([, init]) => init?.signal)).toEqual(timeout.mock.results.map((r) => r.value))
   timeout.mockRestore()
+})
+
+test('"Try again" shows that it is loading and cannot be tapped twice', async () => {
+  fetchMock.mockRejectedValueOnce(new TypeError('offline'))
+  show()
+  await screen.findByRole('alert')
+  let reply!: (response: Response) => void
+  fetchMock.mockReturnValueOnce(new Promise((resolve) => (reply = resolve)))
+
+  fireEvent.click(button('Try again'))
+  expect(button('Loading...').disabled).toBe(true)
+  fireEvent.click(button('Loading...'))
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+
+  reply(json({ error: 'Down' }, 500))
+  await screen.findByRole('button', { name: 'Try again' })
+  expect(button('Try again').disabled).toBe(false)
 })

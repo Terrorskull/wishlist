@@ -7,7 +7,7 @@ import NotFound from './NotFound'
 type List = { title: string; archived: boolean; gifts: SharedGift[] }
 
 const STALE = 'Someone else just updated this. Here is the latest.'
-const NOT_SAVED = 'That did not save. Please try again.'
+const NOT_SAVED = 'That may not have saved. Check the list before trying again.'
 
 const isStatus = (error: unknown, status: number) =>
   error instanceof ApiError && error.status === status
@@ -22,6 +22,7 @@ function ListPage({ path }: { path: string }) {
   const [list, setList] = useState<List | null>(null)
   const [missing, setMissing] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
+  const [retrying, setRetrying] = useState(false)
   const [pending, setPending] = useState(false)
   const [stale, setStale] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
@@ -44,6 +45,12 @@ function ListPage({ path }: { path: string }) {
     void load()
   }, [load])
 
+  async function retry() {
+    setRetrying(true)
+    await load()
+    setRetrying(false)
+  }
+
   async function change(gift: SharedGift, mine: number) {
     setPending(true)
     setStale(false)
@@ -65,8 +72,8 @@ function ListPage({ path }: { path: string }) {
   const loadError = loadFailed && (
     <div className="notice" role="alert">
       <p>Could not load this list.</p>
-      <button type="button" onClick={() => void load()}>
-        Try again
+      <button type="button" disabled={retrying} onClick={() => void retry()}>
+        {retrying ? 'Loading...' : 'Try again'}
       </button>
     </div>
   )
