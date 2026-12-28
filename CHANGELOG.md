@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/Terrorskull/wishlist/compare/v1.0.0...v1.0.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* keep the footer at the bottom of short pages ([763952f](https://github.com/Terrorskull/wishlist/commit/763952f156a7807ef5d85e38dd353599a4e24fcc))
+
 ## 1.0.0 (2026-12-28)
 
 
