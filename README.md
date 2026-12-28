@@ -54,3 +54,7 @@ In Git Bash, put `MSYS_NO_PATHCONV=1` before `docker compose exec -w` commands.
 See [docs/deploy.md](docs/deploy.md). A push to `main` runs the tests and then deploys.
 
 This is a personal project. To run your own copy, replace `wishlist.terrorskull.com` (the preview image address in `web/index.html`, among other places) with your domain, and set up your own server and deploy secrets.
+
+## License
+
+[MIT](LICENSE)
