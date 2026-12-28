@@ -31,4 +31,4 @@ Ask the user what the theme should feel like, and show them the banner and color
 
 ## Verify
 
-Build, run both test suites, then pick the theme on a list in the admin area and look at the page at phone and desktop width.
+Build, run the front-end and API tests (commands in `CLAUDE.md`), then pick the theme on a list in the admin area and look at the page at phone and desktop width. Commit a new theme as `feat:`.
