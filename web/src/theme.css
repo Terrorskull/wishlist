@@ -125,6 +125,14 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* A page is at least as tall as the window, so the footer is never partway up it. */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
 h1,
 h2,
 button {
@@ -198,6 +206,7 @@ button {
 }
 
 .page {
+  width: 100%;
   max-width: var(--page-width);
   margin: 0 auto;
   padding-bottom: var(--space-l);
@@ -589,6 +598,7 @@ button.thumb {
 }
 
 .footer {
+  margin-top: auto;
   display: flex;
   justify-content: center;
   align-items: center;
