@@ -8,6 +8,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { adminRoutes } from './admin/AdminLayout'
+import Footer from './Footer'
 import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 import PublicList from './pages/PublicList'
@@ -24,6 +25,7 @@ createRoot(document.getElementById('root')!).render(
         {adminRoutes}
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <Footer />
     </BrowserRouter>
   </StrictMode>,
 )

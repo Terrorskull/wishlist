@@ -588,6 +588,35 @@ button.thumb {
   opacity: 0.4;
 }
 
+.footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-s) var(--gutter);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.footer a {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: inherit;
+}
+
+.footer a:hover {
+  color: var(--link);
+}
+
+.footer svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
 /* The front page. */
 .public-list {
   display: block;
