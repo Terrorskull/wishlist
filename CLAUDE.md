@@ -46,3 +46,13 @@ docker compose exec -w /srv/app web-test composer install
 In Git Bash, prefix `docker compose exec -w` commands with `MSYS_NO_PATHCONV=1`. Deploy steps are in `docs/deploy.md`.
 
 A push to `main` deploys automatically (`.github/workflows/deploy.yml`) once the server has its config file. See `docs/deploy.md`.
+
+## Versioning and commit style
+
+release-please manages the version (`.github/workflows/release-please.yml`). Do not edit `version.txt`, `.release-please-manifest.json` or `CHANGELOG.md` by hand. Each push to `main` updates one release pull request. Merging it tags `vX.Y.Z`, and that merge deploys like any other push, so the footer shows the new number from then on.
+
+Commit messages and PR titles use Conventional Commits, `type: summary`:
+
+- `feat:` raises the minor number. `fix:` and `perf:` raise the patch number. `feat!:` or a `BREAKING CHANGE:` footer raises the major number.
+- `chore:`, `docs:`, `ci:`, `test:`, `refactor:` and `style:` release nothing.
+- A commit without a prefix, including a merge commit, is ignored.
