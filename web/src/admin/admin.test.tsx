@@ -78,6 +78,13 @@ beforeEach(() => {
   on('GET /admin/session', json({ admin: true }))
   on('GET /admin/people', json(people))
   on('GET /admin/gifts', json([ownerGift(), otherGift()]))
+  on(
+    'GET /admin/lists',
+    json([
+      { id: 4, title: 'Last year', theme: 'lights', public: false, personId: 2, personName: 'Grandma', token: null, archived: true },
+      { id: 5, title: 'For Dad', theme: 'lights', public: false, personId: 2, personName: 'Grandma', token: null, archived: false },
+    ]),
+  )
 })
 
 afterEach(() => {
@@ -782,4 +789,53 @@ test('the filter is kept after editing a gift', async () => {
   fireEvent.click(button('Cancel'))
   expect(field('Search gifts').value).toBe('sock')
   expect(articles()).toEqual(['Wool socks'])
+})
+
+test('a new gift can be put on lists', async () => {
+  on('POST /admin/gifts', json(ownerGift({ id: 12 }), 201))
+  await openAdd()
+  expect(screen.getByRole('group', { name: 'Add to lists' })).toBeTruthy()
+  expect(screen.queryByRole('checkbox', { name: 'Last year' })).toBeNull()
+
+  type('Name', 'Kite')
+  fireEvent.click(screen.getByRole('checkbox', { name: 'For Dad' }))
+  fireEvent.click(button('Save'))
+  await screen.findByRole('button', { name: 'Add a gift' })
+  expect(posts('/admin/gifts')[0].body.listIds).toEqual([5])
+
+  fireEvent.click(button('Add a gift'))
+  type('Name', 'Ball')
+  fireEvent.click(screen.getByRole('checkbox', { name: 'For Dad' }))
+  fireEvent.click(screen.getByRole('checkbox', { name: 'For Dad' }))
+  fireEvent.click(button('Save'))
+  await screen.findByRole('button', { name: 'Add a gift' })
+  expect(posts('/admin/gifts')[1].body).not.toHaveProperty('listIds')
+})
+
+test('editing offers no lists', async () => {
+  await openEdit('Headphones')
+  expect(screen.queryByRole('checkbox', { name: 'For Dad' })).toBeNull()
+})
+
+test('a refused list keeps what was typed', async () => {
+  on('POST /admin/gifts', json({ error: 'listIds must be lists that are not archived' }, 422))
+  await openAdd()
+  type('Name', 'Kite')
+  fireEvent.click(screen.getByRole('checkbox', { name: 'For Dad' }))
+  fireEvent.click(button('Save'))
+
+  expect((await screen.findByRole('alert')).textContent).toBe('listIds must be lists that are not archived')
+  expect(field('Name').value).toBe('Kite')
+  expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'For Dad' }).checked).toBe(true)
+})
+
+test('adding a gift clears the filter', async () => {
+  on('POST /admin/gifts', json(ownerGift({ id: 12 }), 201))
+  await showGifts()
+  type('Search gifts', 'sock')
+  fireEvent.click(button('Add a gift'))
+  type('Name', 'Kite')
+  fireEvent.click(button('Save'))
+  await screen.findByRole('button', { name: 'Add a gift' })
+  expect(field('Search gifts').value).toBe('')
 })

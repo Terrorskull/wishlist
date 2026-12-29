@@ -2,6 +2,7 @@ import { type FormEvent, useContext, useRef, useState } from 'react'
 import { api } from '../api'
 import { DEFAULT_PRIORITY, PRIORITIES } from '../priority'
 import type { Gift, Person } from './Gifts'
+import type { List } from './Lists'
 import { fromCents, toCents } from './money'
 import PictureField from './PictureField'
 import { SessionContext, saveError } from './session'
@@ -12,9 +13,9 @@ const LOOKUP_TIMEOUT_MS = 20_000
 
 type Found = { name?: unknown; priceCents?: unknown; imageUrl?: unknown }
 
-type Props = { gift: Gift | null; people: Person[]; onSaved: () => void; onCancel: () => void }
+type Props = { gift: Gift | null; people: Person[]; lists: List[]; onSaved: () => void; onCancel: () => void }
 
-export default function GiftForm({ gift, people, onSaved, onCancel }: Props) {
+export default function GiftForm({ gift, people, lists, onSaved, onCancel }: Props) {
   const { loggedOut } = useContext(SessionContext)
   const [personId, setPersonId] = useState(people[0]?.id)
   const [name, setName] = useState(gift?.name ?? '')
@@ -25,6 +26,8 @@ export default function GiftForm({ gift, people, onSaved, onCancel }: Props) {
   const [notes, setNotes] = useState(gift?.notes ?? '')
   const [imageUrl, setImageUrl] = useState(gift?.imageUrl ?? '')
   const [pictureBusy, setPictureBusy] = useState(false)
+  /** The lists ticked for a new gift. */
+  const [ticked, setTicked] = useState<number[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [looking, setLooking] = useState(false)
@@ -62,6 +65,8 @@ export default function GiftForm({ gift, people, onSaved, onCancel }: Props) {
 
   const empty = [!name.trim() && 'name', !price.trim() && 'price', !imageUrl.trim() && 'picture'].filter(Boolean)
 
+  const active = lists.filter((list) => !list.archived)
+
   async function save(event: FormEvent) {
     event.preventDefault()
     const priceCents = toCents(price)
@@ -83,7 +88,11 @@ export default function GiftForm({ gift, people, onSaved, onCancel }: Props) {
     }
     try {
       if (gift) await api(`/admin/gifts/${gift.id}`, fields)
-      else await api('/admin/gifts', { personId, ...fields })
+      else {
+        // Only lists that are still shown, so that none is sent that cannot be unticked.
+        const listIds = active.filter((list) => ticked.includes(list.id)).map((list) => list.id)
+        await api('/admin/gifts', { personId, ...fields, ...(listIds.length > 0 && { listIds }) })
+      }
       onSaved()
     } catch (failure) {
       if (!loggedOut(failure)) setError(saveError(failure))
@@ -149,6 +158,23 @@ export default function GiftForm({ gift, people, onSaved, onCancel }: Props) {
         <textarea rows={3} maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} />
       </label>
       <PictureField storeLink={url} value={imageUrl} onChange={setImageUrl} busy={pictureBusy} onBusy={setPictureBusy} />
+      {!gift && active.length > 0 && (
+        <fieldset>
+          <legend>Add to lists</legend>
+          {active.map((list) => (
+            <label key={list.id} className="check">
+              <input
+                type="checkbox"
+                checked={ticked.includes(list.id)}
+                onChange={(event) =>
+                  setTicked((ids) => (event.target.checked ? [...ids, list.id] : ids.filter((id) => id !== list.id)))
+                }
+              />
+              {list.title}
+            </label>
+          ))}
+        </fieldset>
+      )}
       {error && <p role="alert">{error}</p>}
       <div className="actions">
         <button type="submit" disabled={saving || pictureBusy || looking}>

@@ -5,6 +5,7 @@ import BoughtCounts from './BoughtCounts'
 import GiftFilter, { NO_FILTER, matches } from './GiftFilter'
 import GiftForm from './GiftForm'
 import LoadStatus from './LoadStatus'
+import type { List } from './Lists'
 import { fromCents } from './money'
 import { SessionContext, saveError } from './session'
 import { useLoad } from './useLoad'
@@ -41,6 +42,7 @@ export default function Gifts() {
       Promise.all([
         api<Gift[]>(showRemoved ? '/admin/gifts?removed=1' : '/admin/gifts'),
         api<Person[]>('/admin/people'),
+        api<List[]>('/admin/lists'),
       ]),
     [showRemoved],
   )
@@ -70,7 +72,7 @@ export default function Gifts() {
   const status = <LoadStatus hasData={data !== null} failed={failed} loading={loading} retry={() => void load()} />
 
   if (!data) return status
-  const [gifts, people] = data
+  const [gifts, people, lists] = data
   const found = gifts.filter((gift) => matches(gift, filter))
 
   if (editing) {
@@ -78,8 +80,11 @@ export default function Gifts() {
       <GiftForm
         gift={editing === 'new' ? null : editing}
         people={people}
+        lists={lists}
         onCancel={() => setEditing(null)}
         onSaved={() => {
+          // So that a new gift is not hidden by what was searched for before.
+          if (editing === 'new') setFilter(NO_FILTER)
           setEditing(null)
           void load()
         }}
