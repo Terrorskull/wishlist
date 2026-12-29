@@ -257,6 +257,28 @@ test('a change made after the login ran out is not kept', async () => {
   expect(chosen()).toEqual(['Headphones', 'Wool socks'])
 })
 
+test('after logging in again, gift buttons stay off until the reload returns', async () => {
+  const reload = deferred()
+  const expired = json({ error: 'Login required' }, 401)
+  on('GET /admin/lists/5', json(detail()), expired, reload.promise)
+  on('POST /admin/lists/5/gifts', expired)
+  on('POST /admin/login', json({ admin: true }))
+  await showList()
+  fireEvent.click(button('Add Kite'))
+
+  await screen.findByLabelText('Password')
+  type('Password', 'right')
+  fireEvent.click(button('Log in'))
+  await waitFor(() => expect(screen.queryByLabelText('Password')).toBeNull())
+
+  const names = ['Add Kite', 'Take Headphones off', 'Move Headphones down', 'Move Wool socks up']
+  for (const name of names) expect([name, button(name).disabled]).toEqual([name, true])
+
+  reload.resolve(json(detail()))
+  await waitFor(() => expect(button('Add Kite').disabled).toBe(false))
+  for (const name of names) expect([name, button(name).disabled]).toEqual([name, false])
+})
+
 test('gifts of your own show no counts, others do', async () => {
   await showList()
   expect(card('Wool socks').getByText('2 of 3 bought')).toBeTruthy()

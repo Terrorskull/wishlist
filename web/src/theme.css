@@ -707,12 +707,12 @@ button.thumb {
 }
 
 /* The box beside its title, not above it as other fields are. */
-.form fieldset .check {
+.form .check {
   flex-direction: row;
   overflow-wrap: anywhere;
 }
 
-.form fieldset .check input {
+.form .check input {
   flex: none;
 }
 
@@ -843,7 +843,8 @@ textarea:focus-visible,
 }
 
 /* The form's own space is already above the first list. */
-.form + .list-row {
+.form + .list-row,
+.form + .gift {
   margin-top: var(--space-m);
 }
 

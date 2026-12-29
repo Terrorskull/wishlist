@@ -231,7 +231,7 @@ function ListPage({ id }: { id: string }) {
                 type="button"
                 className="undo"
                 aria-label={`Move ${gift.name} up`}
-                disabled={busy || failed || chosen[index - 1]?.priority !== gift.priority}
+                disabled={busy || failed || loading || chosen[index - 1]?.priority !== gift.priority}
                 onClick={() => move(index, -1)}
               >
                 Up
@@ -240,7 +240,7 @@ function ListPage({ id }: { id: string }) {
                 type="button"
                 className="undo"
                 aria-label={`Move ${gift.name} down`}
-                disabled={busy || failed || chosen[index + 1]?.priority !== gift.priority}
+                disabled={busy || failed || loading || chosen[index + 1]?.priority !== gift.priority}
                 onClick={() => move(index, 1)}
               >
                 Down
@@ -249,7 +249,7 @@ function ListPage({ id }: { id: string }) {
                 type="button"
                 className="undo"
                 aria-label={`Take ${gift.name} off`}
-                disabled={busy || failed}
+                disabled={busy || failed || loading}
                 onClick={() => saveGifts(ids.filter((giftId) => giftId !== gift.id))}
               >
                 Take off
@@ -282,7 +282,7 @@ function ListPage({ id }: { id: string }) {
               type="button"
               className="undo"
               aria-label={`Add ${gift.name}`}
-              disabled={busy || failed}
+              disabled={busy || failed || loading}
               onClick={() => saveGifts(byPriority([...chosen, gift]).map((added) => added.id))}
             >
               Add
