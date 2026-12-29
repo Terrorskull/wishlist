@@ -64,6 +64,9 @@ services:
       - ./web/dist/og-snow.png:/var/www/html/og-snow.png:ro
       - ./web/dist/og-birthday.png:/var/www/html/og-birthday.png:ro
       - ./web/dist/og-anniversary.png:/var/www/html/og-anniversary.png:ro
+      - ./web/dist/og-spring.png:/var/www/html/og-spring.png:ro
+      - ./web/dist/og-summer.png:/var/www/html/og-summer.png:ro
+      - ./web/dist/og-fall.png:/var/www/html/og-fall.png:ro
     environment:
       DB_HOST: db-test
       ADMIN_PASSWORD: testpassword
