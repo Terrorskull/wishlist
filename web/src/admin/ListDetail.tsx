@@ -1,5 +1,5 @@
 import { type FormEvent, useCallback, useContext, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api'
 import { priorityLabel } from '../priority'
 import { THEMES, type Theme } from '../themes'
@@ -15,9 +15,15 @@ type Detail = List & { gifts: Gift[] }
 
 const CONFIRM_REPLACE = 'Replace the link? The old link will stop working.'
 const CONFIRM_OFF = 'Turn off the link? It will stop working.'
+const CONFIRM_COPY = 'Copy this list? Its gifts are copied too, with nothing marked as bought.'
 
 export default function ListDetail() {
-  const { id } = useParams()
+  const { id = '' } = useParams()
+  // Another list starts from nothing, so nothing carries over from the one before.
+  return <ListPage key={id} id={id} />
+}
+
+function ListPage({ id }: { id: string }) {
   const { loggedOut } = useContext(SessionContext)
   const fetcher = useCallback(
     () =>
@@ -33,6 +39,20 @@ export default function ListDetail() {
   const [details, setDetails] = useState<{ title: string; personId: number; theme: Theme; public: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const navigate = useNavigate()
+
+  async function copyList() {
+    if (!window.confirm(CONFIRM_COPY)) return
+    setBusy(true)
+    setError('')
+    try {
+      const copy = await api<List>(`/admin/lists/${id}/copy`, {})
+      void navigate(`/admin/lists/${copy.id}`)
+    } catch (failure) {
+      if (!loggedOut(failure)) setError(saveError(failure))
+      setBusy(false)
+    }
+  }
 
   /** True when the save worked and the page shows the result. */
   async function act(path: string, body: object) {
@@ -121,6 +141,9 @@ export default function ListDetail() {
               </button>
             </>
           )}
+          <button type="button" className="undo" disabled={busy} onClick={() => void copyList()}>
+            Copy list
+          </button>
           <button
             type="button"
             className="undo"

@@ -19,6 +19,7 @@ final class ListsTest extends ApiTestCase
             ['POST', '/admin/lists/1/gifts'],
             ['POST', '/admin/lists/1/archive'],
             ['POST', '/admin/lists/1/link'],
+            ['POST', '/admin/lists/1/copy'],
         ];
     }
 
@@ -102,6 +103,7 @@ final class ListsTest extends ApiTestCase
             self::assertSame(404, $this->request('POST', "/admin/lists/$id/gifts", ['giftIds' => []])['status']);
             self::assertSame(404, $this->request('POST', "/admin/lists/$id/archive", ['archived' => true])['status']);
             self::assertSame(404, $this->request('POST', "/admin/lists/$id/link", ['action' => 'off'])['status']);
+            self::assertSame(404, $this->request('POST', "/admin/lists/$id/copy")['status']);
         }
     }
 
@@ -237,6 +239,64 @@ final class ListsTest extends ApiTestCase
             [['list_id' => $listId, 'gift_id' => $gift, 'quantity' => 2]],
             $this->db()->query('SELECT * FROM purchases')->fetchAll(),
         );
+    }
+
+    public function testCopyMakesANewListWithFreshGifts(): void
+    {
+        $this->login();
+        $person = $this->addPerson();
+        $gifts = [$this->addGift(2, 'Kite', $person, 3), $this->addGift(1, 'Mug', $person, 5), $this->addGift(1, 'Gone', $person)];
+        $source = $this->addList($gifts, 'Christmas');
+        $this->setMine($source, $gifts[0], 2);
+        $this->request('POST', "/admin/gifts/{$gifts[2]}/remove");
+        $this->db()->exec("UPDATE lists SET theme = 'snow', is_public = 1, archived_at = UTC_TIMESTAMP()");
+
+        $response = $this->request('POST', "/admin/lists/{$source['id']}/copy");
+
+        self::assertSame(201, $response['status']);
+        $copy = $response['body'];
+        self::assertSame(['Copy of Christmas', 'snow', false, false], [$copy['title'], $copy['theme'], $copy['public'], $copy['archived']]);
+        self::assertNotSame($source['token'], $copy['token']);
+        $copied = $this->request('GET', "/admin/lists/{$copy['id']}")['body']['gifts'];
+        self::assertSame(['Mug', 'Kite'], array_column($copied, 'name'));
+        self::assertSame([], array_intersect($gifts, array_column($copied, 'id')));
+        self::assertSame([0, 0], array_column($copied, 'bought'));
+        self::assertSame('2', (string) $this->db()->query('SELECT SUM(quantity) FROM purchases')->fetchColumn());
+    }
+
+    public function testCopyShowsNothingAboutPurchasesOfYourOwnWishes(): void
+    {
+        $this->login();
+        $bought = $this->addGift(2);
+        $sources = [$this->addList([$bought]), $this->addList([$this->addGift(2)])];
+        self::assertSame(200, $this->setMine($sources[0], $bought, 1)['status']);
+
+        $seen = [];
+        foreach ($sources as $source) {
+            $reply = $this->request('POST', "/admin/lists/{$source['id']}/copy");
+            $detail = $this->request('GET', "/admin/lists/{$reply['body']['id']}")['body'];
+            unset($reply['body']['id'], $reply['body']['token'], $detail['id'], $detail['token']);
+            foreach ($detail['gifts'] as &$gift) {
+                unset($gift['id'], $gift['token']);
+            }
+            unset($gift);
+            $seen[] = [$reply['status'], $reply['body'], $detail];
+        }
+
+        self::assertSame(201, $seen[0][0]);
+        self::assertCount(1, $seen[0][2]['gifts']);
+        self::assertSame($seen[0], $seen[1]);
+    }
+
+    public function testCopyCutsALongTitle(): void
+    {
+        $this->login();
+        $source = $this->addList([], str_repeat('é', 200));
+
+        $title = $this->request('POST', "/admin/lists/{$source['id']}/copy")['body']['title'];
+
+        self::assertSame(200, mb_strlen($title));
+        self::assertStringStartsWith('Copy of é', $title);
     }
 
     private function createList(int $personId, string $title = 'Christmas'): array

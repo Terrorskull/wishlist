@@ -158,6 +158,35 @@ function archive_list(string $id): never
     respond(present_list(find_list($id)));
 }
 
+/**
+ * A new list for the same person, with fresh copies of the gifts that are not removed.
+ * It has its own link, is off the front page and is not archived.
+ */
+function copy_list(string $id): never
+{
+    require_admin();
+    $list = find_list($id);
+
+    db()->beginTransaction();
+    db()->prepare('INSERT INTO lists (title, theme, person_id, token) VALUES (?, ?, ?, ?)')
+        ->execute([mb_substr("Copy of {$list['title']}", 0, 200), $list['theme'], $list['person_id'], new_token()]);
+    $copyId = db()->lastInsertId();
+
+    $gifts = db()->prepare(
+        'SELECT g.* FROM gifts g JOIN list_gifts lg ON lg.gift_id = g.id
+         WHERE lg.list_id = ? AND g.removed_at IS NULL
+         ORDER BY g.priority DESC, lg.position, g.id',
+    );
+    $gifts->execute([$list['id']]);
+    $insert = db()->prepare('INSERT INTO list_gifts (list_id, gift_id, position) VALUES (?, ?, ?)');
+    foreach ($gifts->fetchAll() as $position => $gift) {
+        $insert->execute([$copyId, copy_gift($gift), $position]);
+    }
+    db()->commit();
+
+    respond(present_list(find_list($copyId)), 201);
+}
+
 /** "replace" gives the list a new private link and "off" leaves it with none. */
 function change_list_link(string $id): never
 {

@@ -53,6 +53,7 @@ route('POST', '/admin/lists/{id}', update_list(...));
 route('POST', '/admin/lists/{id}/gifts', set_list_gifts(...));
 route('POST', '/admin/lists/{id}/archive', archive_list(...));
 route('POST', '/admin/lists/{id}/link', change_list_link(...));
+route('POST', '/admin/lists/{id}/copy', copy_list(...));
 
 route('POST', '/admin/details', details_from_link(...));
 route('POST', '/admin/picture/upload', picture_upload(...));

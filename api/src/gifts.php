@@ -117,12 +117,18 @@ function remove_gift(string $id): never
     respond(present_admin_gift(find_gift($id)));
 }
 
+/** Inserts a new, active gift with the same details as this gifts row and returns its id. */
+function copy_gift(array $gift): string
+{
+    $copied = ['person_id', 'name', 'quantity', 'priority', 'url', 'price_cents', 'image_url', 'notes'];
+
+    return insert_gift(array_intersect_key($gift, array_flip($copied)));
+}
+
 /** A new, active gift with the same details, on no list and with nothing bought. */
 function duplicate_gift(string $id): never
 {
     require_admin();
-    $gift = find_gift($id);
-    $copied = ['person_id', 'name', 'quantity', 'priority', 'url', 'price_cents', 'image_url', 'notes'];
-    $copy = insert_gift(array_intersect_key($gift, array_flip($copied)));
+    $copy = copy_gift(find_gift($id));
     respond(present_admin_gift(find_gift($copy)), 201);
 }

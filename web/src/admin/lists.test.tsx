@@ -354,6 +354,7 @@ test('nothing else can be changed while a save is on its way', async () => {
     'Move Wool socks up',
     'Take Headphones off',
     'Archive list',
+    'Copy list',
     'Replace link',
     'Turn off link',
     'Save details',
@@ -505,4 +506,35 @@ test('a list is put on the front page from its own page', async () => {
 
   await waitFor(() => expect(screen.queryByText('Details are not saved.')).toBeNull())
   expect(posts('/admin/lists/5')[0].body).toMatchObject({ public: true })
+})
+
+test('"Copy list" asks first, then opens the copy', async () => {
+  const confirm = vi.fn(() => false)
+  vi.stubGlobal('confirm', confirm)
+  const copy = list({ id: 6, title: 'Copy of For Dad', token: 'def456' })
+  on('POST /admin/lists/5/copy', json(copy, 201))
+  const reply = deferred()
+  on('GET /admin/lists/6', reply.promise)
+  await showList()
+
+  fireEvent.click(button('Copy list'))
+  expect(confirm).toHaveBeenCalledWith('Copy this list? Its gifts are copied too, with nothing marked as bought.')
+  expect(allPosts()).toHaveLength(0)
+
+  confirm.mockReturnValue(true)
+  fireEvent.click(button('Copy list'))
+  // Nothing of the old list shows while the copy loads.
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'For Dad' })).toBeNull())
+  reply.resolve(json({ ...copy, gifts: [] }))
+  expect(await screen.findByRole('heading', { name: 'Copy of For Dad' })).toBeTruthy()
+})
+
+test('a copy that may not have saved says so and stays on the list', async () => {
+  vi.stubGlobal('confirm', () => true)
+  await showList()
+  fireEvent.click(button('Copy list'))
+
+  expect((await screen.findByRole('alert')).textContent).toBe('That may not have saved. Check the list before trying again.')
+  expect(screen.getByRole('heading', { name: 'For Dad' })).toBeTruthy()
+  expect(button('Copy list').disabled).toBe(false)
 })
