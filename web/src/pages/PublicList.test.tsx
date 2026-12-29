@@ -52,4 +52,6 @@ test('a public list shows its gifts with nothing to buy or undo', async () => {
 test('a list that is not public is not available', async () => {
   show('/lists/9', { error: 'Not found' }, 404)
   expect(await screen.findByText('This link is not available')).toBeTruthy()
+  expect(screen.getByText('Ask whoever sent it for a new one.')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'See the public lists' }).getAttribute('href')).toBe('/')
 })

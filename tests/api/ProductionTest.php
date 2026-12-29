@@ -79,6 +79,24 @@ final class ProductionTest extends TestCase
         $this->assertPrivacyHeaders($response['headers']);
     }
 
+    public static function icons(): array
+    {
+        return [['/favicon.svg', 'image/svg+xml'], ['/apple-touch-icon.png', 'image/png']];
+    }
+
+    #[DataProvider('icons')]
+    public function testIconsAreServedAsImages(string $path, string $type): void
+    {
+        $response = $this->get($path);
+
+        self::assertSame(200, $response['status']);
+        self::assertSame($type, $response['headers']['content-type']);
+        self::assertStringContainsString("href=\"$path\"", file_get_contents('/var/www/html/index.html'));
+        if ($type === 'image/png') {
+            self::assertSame([180, 180], array_slice(getimagesizefromstring($response['body']), 0, 2));
+        }
+    }
+
     public static function appAddresses(): array
     {
         return [['/'], ['/index.html'], ['/l/abc'], ['/admin']];
