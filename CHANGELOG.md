@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/Terrorskull/wishlist/compare/v1.2.0...v1.3.0) (2026-12-29)
+
+
+### Features
+
+* add spring, summer and fall list themes ([5962a37](https://github.com/Terrorskull/wishlist/commit/5962a37d8e9a4c895bd409c7543c9c940ff4f834))
+
 ## [1.2.0](https://github.com/Terrorskull/wishlist/compare/v1.1.0...v1.2.0) (2026-12-29)
 
 
