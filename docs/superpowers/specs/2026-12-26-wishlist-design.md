@@ -72,6 +72,10 @@ The owner can mark a list "Show on front page" (off by default). The front page 
 
 A shared private link shows a card in chat apps: the list's title, "Open to see the gift ideas" and the picture for its theme. Anyone who sees the message sees the title, and the chat service may keep a copy. The card never names a gift or says anything about purchases. A dead link and every other page get the same generic card, titled "Wishlist". Renaming a list may not change cards already sent.
 
+### Dead links
+
+A link that leads nowhere (replaced or turned off, or a list that is no longer public) says "This link is not available", asks the reader to get a new one from whoever sent it, and links to the public lists.
+
 ### Buying
 
 A recipient marks how many of a gift they bought, up to the number left. They can undo their own purchases. Others see only the number left, never who bought.
@@ -81,6 +85,8 @@ A recipient marks how many of a gift they bought, up to the number left. They ca
 ### Sync
 
 Counts belong to the gift, not the list, so every list showing that gift reflects a purchase on its next load. Two simultaneous purchases cannot exceed the quantity wanted.
+
+An open list page fetches the list again when it comes back into view, such as after visiting a store in another tab, unless a purchase or a retry is still under way. A reply overtaken by a newer request is ignored. If the fetch fails, nothing on screen changes; if the link no longer works, the page says so.
 
 ### Surprise rule
 
@@ -105,11 +111,13 @@ For gifts that are another person's wishes, the admin area shows how many have b
 
 ## Look and feel
 
-Each list has a theme, chosen on its page in the admin area: String lights (the default), Gift wrap, Snowy day, Birthday or Anniversary. A theme changes the banner picture and the colors of the list page, not its layout. Its link preview uses a matching picture. The admin area and pages that belong to no list use String lights, whose colors are the ones below.
+Each list has a theme, chosen on its page in the admin area: String lights (the default), Gift wrap, Snowy day, Birthday or Anniversary. A theme changes the banner picture and the colors of the list page, not its layout. Its link preview uses a matching picture. On the front page, which is in String lights, each list is a card in its own theme's colors with a strip of that theme's picture above the list's title and whose wishes it holds. The admin area and pages that belong to no list use String lights, whose colors are the ones below.
 
 The site lives on its own subdomain, `wishlist.terrorskull.com`, separate from the main site. It has its own warm evening look, the String lights theme, keeping the fonts of terrorskull.com but not its logo or name. A list page opens with a banner of string lights carrying the list title and how many gift ideas there are. The admin area uses the same colors under a plain "Wishlist" header. Design for phones first, for both list pages and the admin area.
 
 Every page ends with a small footer: the site's version and the GitHub mark, linking to the source. It sits at the bottom of the window on a short page and after the content on a long one, and never floats over it. See `2026-12-28-footer-and-releases-design.md` for how versions are set.
+
+Browser tabs show the drawn gift box as the site's icon. A page added to a phone's home screen shows the same box on the page background color.
 
 The list page uses compact checklist rows (picture, name, price, store link, button) with a bar for each one wanted, filled as they are bought. See layout B, with the bars from layout A, in `docs/mockups/layouts.html`. Details can be adjusted later. Each row has the priority above its buttons and the price below them, in a column on the right. On a phone they sit in a row under the gift: priority, buttons, price. Pictures are 128px, or 96px on a phone, and a gift without one shows a drawn gift box. The design is in `docs/mockups/redesign.html` (B). Each gift is a card with a gap between cards, on the list page and in the admin area, with a left edge and a bordered priority label in its priority color (Highest `#ff8787`, High `#ffa94d`, Medium `#8ce99a`, Low `#91d5ff`, Lowest `#c9c3cf`). A removed gift on the list page shows no priority and has a neutral edge, and an all bought card is darker, with its name, picture and bars dimmed. Tapping a picture opens the whole of it over a dark backdrop, closed with its Close button, Escape, or a tap outside the picture. The store link names the store's domain, such as "View at amazon.com". Buying or undoing moves nothing: a card that can change keeps room for the buttons and the "You bought" line it does not show yet.
 

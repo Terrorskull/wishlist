@@ -63,13 +63,14 @@ const list = (gifts: object[] = [gift()], over: object = {}) => ({
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
-const show = () =>
+const show = ({ strict = false } = {}) =>
   render(
     <MemoryRouter initialEntries={['/l/abc123']}>
       <Routes>
         <Route path="/l/:token" element={<SharedList />} />
       </Routes>
     </MemoryRouter>,
+    { reactStrictMode: strict },
   )
 
 /** Renders the page with these gifts and waits for it to load. */
@@ -539,4 +540,203 @@ test('the page takes the theme of its list, and gives it back on leaving', async
 
   view.unmount()
   expect(document.documentElement.dataset.theme).toBeUndefined()
+})
+
+const comeBack = () => fireEvent(document, new Event('visibilitychange'))
+
+/** A reply that arrives when the test says so. */
+function held() {
+  let resolve!: (response: Response) => void
+  fetchMock.mockReturnValueOnce(new Promise<Response>((done) => (resolve = done)))
+  // Read without a stream, so that everything it leads to has happened when act returns.
+  return (body: unknown, status = 200) =>
+    act(async () =>
+      resolve({ ok: status < 400, status, json: () => Promise.resolve(body) } as Response),
+    )
+}
+
+/** A loaded list whose purchase failed, and whose reload after that failed too. */
+async function showStuckList() {
+  await showList([gift({ mine: 1 })])
+  fetchMock
+    .mockResolvedValueOnce(json({ error: 'Stale' }, 409))
+    .mockRejectedValueOnce(new TypeError('offline'))
+  fireEvent.click(button('Bought Wool socks'))
+  await screen.findByRole('alert')
+}
+
+test('coming back to the page shows the latest counts', async () => {
+  await showList()
+  fetchMock.mockResolvedValueOnce(json(list([gift({ left: 0 })])))
+
+  comeBack()
+
+  expect(await screen.findByText('all bought')).toBeTruthy()
+  expect(fetchMock.mock.calls[1][0]).toBe('/api/list/abc123')
+  expect(fetchMock.mock.calls[1][1]?.method).toBeUndefined()
+})
+
+test('a hidden page does not refresh', async () => {
+  await showList()
+  const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+
+  comeBack()
+
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+  hidden.mockRestore()
+})
+
+test('a refresh that fails changes nothing', async () => {
+  await showList()
+  fetchMock.mockRejectedValueOnce(new TypeError('offline'))
+
+  comeBack()
+  await act(() => new Promise((done) => setTimeout(done)))
+
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.getByText('3 wanted, 2 left')).toBeTruthy()
+  expect(button('Bought Wool socks').disabled).toBe(false)
+})
+
+test('no refresh while a purchase is in flight', async () => {
+  await showList()
+  const bought = held()
+  fireEvent.click(button('Bought Wool socks'))
+
+  comeBack()
+
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  await bought(list([gift({ mine: 1, left: 1 })]))
+
+  // And again once it is done.
+  fetchMock.mockResolvedValueOnce(json(list([gift({ mine: 1, left: 0 })])))
+  comeBack()
+  expect(await screen.findByText('all bought')).toBeTruthy()
+})
+
+test('a slow refresh does not undo a purchase', async () => {
+  await showList()
+  const refreshed = held()
+  comeBack()
+
+  fetchMock.mockResolvedValueOnce(json(list([gift({ mine: 1, left: 1 })])))
+  fireEvent.click(button('Bought Wool socks'))
+  await screen.findByText('You bought 1')
+  await refreshed(list())
+
+  expect(screen.getByText('You bought 1')).toBeTruthy()
+})
+
+test('a slow refresh cannot say a link is gone after a newer reply', async () => {
+  await showList()
+  const first = held()
+  comeBack()
+  fetchMock.mockResolvedValueOnce(json(list([gift({ left: 1 })])))
+  comeBack()
+  await screen.findByText('3 wanted, 1 left')
+
+  await first({ error: 'Not found' }, 404)
+
+  expect(screen.getByRole('heading', { name: 'Wool socks' })).toBeTruthy()
+})
+
+test('a link turned off meanwhile shows as not available', async () => {
+  await showList(undefined, { theme: 'snow' })
+  expect(document.documentElement.dataset.theme).toBe('snow')
+  fetchMock.mockResolvedValueOnce(json({ error: 'Not found' }, 404))
+
+  comeBack()
+
+  expect(await screen.findByText('This link is not available')).toBeTruthy()
+  await waitFor(() => expect(document.documentElement.dataset.theme).toBeUndefined())
+  comeBack()
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+})
+
+test('a dead link drops the colors the server put on the page', async () => {
+  document.documentElement.dataset.theme = 'snow'
+  fetchMock.mockResolvedValueOnce(json({ error: 'Not found' }, 404))
+  show()
+
+  expect(await screen.findByText('This link is not available')).toBeTruthy()
+  await waitFor(() => expect(document.documentElement.dataset.theme).toBeUndefined())
+})
+
+test('nothing is refreshed before the list has loaded', async () => {
+  const loaded = held()
+  show()
+  comeBack()
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+
+  await loaded({ error: 'Down' }, 500)
+  comeBack()
+
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+  expect(button('Try again').disabled).toBe(false)
+})
+
+test('a refresh that works clears a failed reload', async () => {
+  await showStuckList()
+  fetchMock.mockResolvedValueOnce(json(list([gift({ mine: 1, left: 1 })])))
+
+  comeBack()
+
+  await screen.findByText('3 wanted, 1 left')
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(button('Bought Wool socks').disabled).toBe(false)
+})
+
+test('a retry overtakes a refresh that started before it', async () => {
+  await showStuckList()
+  const refreshed = held()
+  comeBack()
+  const retried = held()
+  fireEvent.click(button('Try again'))
+
+  await retried(list([gift({ mine: 1, left: 1 })]))
+  await refreshed(list([gift({ mine: 1, left: 0 })]))
+
+  expect(screen.getByText('3 wanted, 1 left')).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('no refresh overtakes a retry, so its answer is not lost', async () => {
+  await showStuckList()
+  const retried = held()
+  fireEvent.click(button('Try again'))
+
+  comeBack()
+  expect(fetchMock).toHaveBeenCalledTimes(4)
+  await retried(list([gift({ mine: 1, left: 1 })]))
+
+  expect(screen.getByText('3 wanted, 1 left')).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+
+  // Once the retry is over, coming back refreshes again.
+  fetchMock.mockResolvedValueOnce(json(list([gift({ mine: 1, left: 0 })])))
+  comeBack()
+  expect(await screen.findByText('all bought')).toBeTruthy()
+  expect(fetchMock).toHaveBeenCalledTimes(5)
+})
+
+test('under StrictMode only the second of the two first loads counts', async () => {
+  const first = held()
+  const second = held()
+  const view = show({ strict: true })
+
+  await second(list())
+  await first({ error: 'Not found' }, 404)
+
+  expect(screen.getByRole('heading', { name: 'Wool socks' })).toBeTruthy()
+
+  fetchMock.mockResolvedValueOnce(json(list([gift({ left: 0 })])))
+  comeBack()
+  expect(await screen.findByText('all bought')).toBeTruthy()
+  // One listener, not one for each time the effect ran.
+  expect(fetchMock).toHaveBeenCalledTimes(3)
+
+  view.unmount()
+  comeBack()
+  expect(fetchMock).toHaveBeenCalledTimes(3)
 })

@@ -16,7 +16,7 @@ Ask the user what the theme should feel like, and show them the banner and color
 | `api/src/bootstrap.php` | Add the id to `LIST_THEMES` |
 | `web/src/themes.ts` | Add `{ id, label }` to `THEMES` |
 | `web/src/pages/Banner.tsx` | Draw the art with `Art` and add it to `ART` |
-| `web/src/theme.css` | Add `:root[data-theme='<id>']` colors |
+| `web/src/theme.css` | Add `[data-theme='<id>']` colors |
 | `web/public/og-<id>.png` | New 1200x630 link preview picture |
 | `docker-compose.yml` | Mount `og-<id>.png` under `web-test` |
 | `tests/api/PreviewTest.php` | Add the pair to `themes()` |

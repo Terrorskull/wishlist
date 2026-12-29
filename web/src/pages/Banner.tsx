@@ -223,14 +223,19 @@ const ART: Record<Theme, () => ReactNode> = {
   anniversary: Anniversary,
 }
 
+/** A theme's picture on its own. An unknown theme gets the lights. */
+export function ThemeArt({ theme }: { theme?: Theme }) {
+  const Picture = ART[theme ?? 'lights'] ?? Lights
+  return <Picture />
+}
+
 type Props = { title: string; theme?: Theme; children?: ReactNode }
 
 /** The top of a recipient's page: the art, with the list's title over it. */
 export default function Banner({ title, theme, children }: Props) {
-  const Picture = ART[theme ?? 'lights'] ?? Lights
   return (
     <header className="banner">
-      <Picture />
+      <ThemeArt theme={theme} />
       <div className="banner-text">
         <h1>{title}</h1>
         {children && <p>{children}</p>}

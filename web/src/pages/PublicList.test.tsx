@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import Home from './Home'
@@ -34,6 +34,19 @@ test('the front page links to each public list and says whose wishes it holds', 
   expect(link.textContent).toContain('Wishes of Tim and Sam')
 })
 
+test('each front page card carries its list\'s theme and art', async () => {
+  show('/', [
+    { ...summary, id: 4, title: 'Winter', theme: 'snow' },
+    { ...summary, id: 5, title: 'Evening', theme: 'lights' },
+  ])
+  for (const [name, theme] of [['Winter', 'snow'], ['Evening', 'lights']]) {
+    const link = await screen.findByRole('link', { name: new RegExp(name) })
+    expect(link.dataset.theme).toBe(theme)
+    expect(link.querySelector('svg')).toBeTruthy()
+  }
+  expect(document.documentElement.dataset.theme).toBeUndefined()
+})
+
 test('the front page says when there is nothing to show', async () => {
   show('/', [])
   expect(await screen.findByText('No public lists right now.')).toBeTruthy()
@@ -46,10 +59,12 @@ test('a public list shows its gifts with nothing to buy or undo', async () => {
   expect(screen.queryByRole('button', { name: /Bought|Undo/ })).toBeNull()
   expect(screen.queryByText(/left|bought [0-9]/)).toBeNull()
   expect(screen.getByRole('link', { name: 'View at shop.example' })).toBeTruthy()
-  expect(document.documentElement.dataset.theme).toBe('birthday')
+  await waitFor(() => expect(document.documentElement.dataset.theme).toBe('birthday'))
 })
 
 test('a list that is not public is not available', async () => {
   show('/lists/9', { error: 'Not found' }, 404)
   expect(await screen.findByText('This link is not available')).toBeTruthy()
+  expect(screen.getByText('Ask whoever sent it for a new one.')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'See the public lists' }).getAttribute('href')).toBe('/')
 })

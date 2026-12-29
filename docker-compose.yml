@@ -57,6 +57,8 @@ services:
       - ./web/dist/index.html:/var/www/html/index.html:ro
       - ./web/dist/.htaccess:/var/www/html/.htaccess:ro
       - ./web/dist/assets:/var/www/html/assets:ro
+      - ./web/dist/favicon.svg:/var/www/html/favicon.svg:ro
+      - ./web/dist/apple-touch-icon.png:/var/www/html/apple-touch-icon.png:ro
       - ./web/dist/og.png:/var/www/html/og.png:ro
       - ./web/dist/og-wrap.png:/var/www/html/og-wrap.png:ro
       - ./web/dist/og-snow.png:/var/www/html/og-snow.png:ro
