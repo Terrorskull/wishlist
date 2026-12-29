@@ -109,7 +109,7 @@ For gifts that are another person's wishes, the admin area shows how many have b
 
 ## Look and feel
 
-Each list has a theme, chosen on its page in the admin area: String lights (the default), Gift wrap, Snowy day, Birthday or Anniversary. A theme changes the banner picture and the colors of the list page, not its layout. On the front page, which is in String lights, each list is a card in its own theme's colors with a strip of that theme's picture above the title and whose wishes it holds. Its link preview uses a matching picture. The admin area and pages that belong to no list use String lights, whose colors are the ones below.
+Each list has a theme, chosen on its page in the admin area: String lights (the default), Gift wrap, Snowy day, Birthday or Anniversary. A theme changes the banner picture and the colors of the list page, not its layout. Its link preview uses a matching picture. On the front page, which is in String lights, each list is a card in its own theme's colors with a strip of that theme's picture above the list's title and whose wishes it holds. The admin area and pages that belong to no list use String lights, whose colors are the ones below.
 
 The site lives on its own subdomain, `wishlist.terrorskull.com`, separate from the main site. It has its own warm evening look, the String lights theme, keeping the fonts of terrorskull.com but not its logo or name. A list page opens with a banner of string lights carrying the list title and how many gift ideas there are. The admin area uses the same colors under a plain "Wishlist" header. Design for phones first, for both list pages and the admin area.
 
