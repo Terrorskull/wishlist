@@ -204,9 +204,9 @@ test('the title and person can be changed', async () => {
   expect(posts('/admin/lists/5')[0].body).toEqual({ title: 'New', personId: 1, theme: 'lights', public: false })
 })
 
-test('choosing gifts posts ids in the shown order', async () => {
-  on('GET /admin/lists/5', json(detail()), json(detail({ gifts: [kite, headphones] })))
-  on('POST /admin/lists/5/gifts', json(detail({ gifts: [kite, headphones] })))
+test('each gift change is saved at once, in the shown order', async () => {
+  on('GET /admin/lists/5', json(detail()), json(detail({ gifts: [headphones, socks, kite] })))
+  on('POST /admin/lists/5/gifts', json(detail({ gifts: [headphones, socks, kite] })))
   await showList()
   expect(chosen()).toEqual(['Headphones', 'Wool socks'])
   expect(queryButton('Save gifts')).toBeNull()
@@ -214,55 +214,72 @@ test('choosing gifts posts ids in the shown order', async () => {
   expect(button('Move Wool socks down').disabled).toBe(true)
 
   fireEvent.click(button('Add Kite'))
-  expect(queryButton('Add Kite')).toBeNull()
-  fireEvent.click(button('Move Kite up'))
-  fireEvent.click(button('Move Kite up'))
-  fireEvent.click(button('Take Wool socks off'))
-  expect(chosen()).toEqual(['Kite', 'Headphones'])
-  expect(button('Add Wool socks')).toBeTruthy()
-  expect(allPosts()).toHaveLength(0)
+  expect(queryButton('Save gifts')).toBeNull()
 
-  fireEvent.click(button('Save gifts'))
-
-  await waitFor(() => expect(queryButton('Save gifts')).toBeNull())
-  expect(posts('/admin/lists/5/gifts')[0].body).toEqual({ giftIds: [12, 10] })
-  expect(chosen()).toEqual(['Kite', 'Headphones'])
-})
-
-test('moving down reorders, and moving back leaves nothing to save', async () => {
-  await showList()
-  fireEvent.click(button('Move Headphones down'))
-  expect(chosen()).toEqual(['Wool socks', 'Headphones'])
-  fireEvent.click(button('Move Headphones up'))
+  await waitFor(() => expect(chosen()).toEqual(['Headphones', 'Wool socks', 'Kite']))
+  expect(allPosts()).toHaveLength(1)
+  expect(posts('/admin/lists/5/gifts')[0].body).toEqual({ giftIds: [10, 11, 12] })
   expect(queryButton('Save gifts')).toBeNull()
 })
 
-test('a refused gift choice drops the gift that is gone and keeps the rest of the choice', async () => {
+test('moving down saves the new order', async () => {
+  on('GET /admin/lists/5', json(detail()), json(detail({ gifts: [socks, headphones] })))
+  on('POST /admin/lists/5/gifts', json(detail({ gifts: [socks, headphones] })))
+  await showList()
+  fireEvent.click(button('Move Headphones down'))
+
+  await waitFor(() => expect(chosen()).toEqual(['Wool socks', 'Headphones']))
+  expect(posts('/admin/lists/5/gifts')[0].body).toEqual({ giftIds: [11, 10] })
+})
+
+test('a refused gift change shows why and what the server has', async () => {
   on('GET /admin/gifts', json([headphones, socks, kite]), json([headphones, kite]))
   on('GET /admin/lists/5', json(detail()), json(detail({ gifts: [headphones] })))
   on('POST /admin/lists/5/gifts', json({ error: 'Unknown or removed gift' }, 422))
   await showList()
   fireEvent.click(button('Add Kite'))
-  fireEvent.click(button('Save gifts'))
 
   expect((await screen.findByRole('alert')).textContent).toBe('Unknown or removed gift')
-  await waitFor(() => expect(chosen()).toEqual(['Headphones', 'Kite']))
-  expect(button('Save gifts').disabled).toBe(false)
+  await waitFor(() => expect(chosen()).toEqual(['Headphones']))
 })
 
-test('the gift choice survives logging in again', async () => {
+test('a change made after the login ran out is not kept', async () => {
   on('POST /admin/lists/5/gifts', json({ error: 'Login required' }, 401))
   on('POST /admin/login', json({ admin: true }))
   await showList()
   fireEvent.click(button('Add Kite'))
-  fireEvent.click(button('Save gifts'))
 
   await screen.findByLabelText('Password')
   type('Password', 'right')
   fireEvent.click(button('Log in'))
 
   await waitFor(() => expect(screen.queryByLabelText('Password')).toBeNull())
-  expect(chosen()).toEqual(['Headphones', 'Wool socks', 'Kite'])
+  expect(chosen()).toEqual(['Headphones', 'Wool socks'])
+})
+
+test('after logging in again, gift buttons stay off until the reload returns', async () => {
+  const reload = deferred()
+  const expired = json({ error: 'Login required' }, 401)
+  on('GET /admin/lists/5', json(detail()), expired, reload.promise)
+  on('POST /admin/lists/5/gifts', expired)
+  on('POST /admin/login', json({ admin: true }))
+  await showList()
+  fireEvent.click(button('Add Kite'))
+
+  await screen.findByLabelText('Password')
+  type('Password', 'right')
+  fireEvent.click(button('Log in'))
+  await waitFor(() => expect(screen.queryByLabelText('Password')).toBeNull())
+
+  const names = ['Add Kite', 'Take Headphones off', 'Move Headphones down', 'Move Wool socks up']
+  // The reload starts just after the page first draws, so the buttons are waited for.
+  await waitFor(() => {
+    for (const name of names) expect([name, button(name).disabled]).toEqual([name, true])
+  })
+
+  reload.resolve(json(detail()))
+  await waitFor(() => expect(button('Add Kite').disabled).toBe(false))
+  for (const name of names) expect([name, button(name).disabled]).toEqual([name, false])
 })
 
 test('gifts of your own show no counts, others do', async () => {
@@ -339,18 +356,16 @@ function deferred() {
   return { promise, resolve }
 }
 
-test('unsaved gift and title changes survive another action', async () => {
+test('an unsaved title survives another action', async () => {
   on('GET /admin/lists/5', json(detail()), json(detail({ archived: true })))
   on('POST /admin/lists/5/archive', json(list({ archived: true })))
   await showList()
-  fireEvent.click(button('Add Kite'))
   type('Title', 'Typed')
 
   fireEvent.click(button('Archive list'))
   await screen.findByRole('button', { name: 'Bring back from archive' })
   await waitFor(() => expect(button('Bring back from archive').disabled).toBe(false))
 
-  expect(chosen()).toEqual(['Headphones', 'Wool socks', 'Kite'])
   expect(field('Title').value).toBe('Typed')
 })
 
@@ -358,15 +373,13 @@ test('nothing else can be changed while a save is on its way', async () => {
   const reply = deferred()
   on('POST /admin/lists/5/gifts', reply.promise)
   await showList()
-  fireEvent.click(button('Add Kite'))
-  fireEvent.click(button('Take Headphones off'))
   const names = [
-    'Save gifts',
-    'Add Headphones',
-    'Move Wool socks down',
-    'Move Kite up',
-    'Take Kite off',
+    'Add Kite',
+    'Move Headphones down',
+    'Move Wool socks up',
+    'Take Headphones off',
     'Archive list',
+    'Copy list',
     'Replace link',
     'Turn off link',
     'Save details',
@@ -374,11 +387,24 @@ test('nothing else can be changed while a save is on its way', async () => {
   ]
   for (const name of names) expect([name, button(name).disabled]).toEqual([name, false])
 
-  fireEvent.click(button('Save gifts'))
+  fireEvent.click(button('Add Kite'))
 
   for (const name of names) expect([name, button(name).disabled]).toEqual([name, true])
   reply.resolve(json(detail()))
   await waitFor(() => expect(button('Archive list').disabled).toBe(false))
+})
+
+test('after a reload fails, gift buttons stay off until it works', async () => {
+  on('GET /admin/lists/5', json(detail()), json({ error: 'down' }, 500), json(detail()))
+  on('POST /admin/lists/5/gifts', json(detail()))
+  await showList()
+  fireEvent.click(button('Add Kite'))
+  await screen.findByRole('button', { name: 'Try again' })
+  for (const name of ['Add Kite', 'Take Headphones off', 'Move Headphones down']) {
+    expect([name, button(name).disabled]).toEqual([name, true])
+  }
+  fireEvent.click(button('Try again'))
+  await waitFor(() => expect(button('Add Kite').disabled).toBe(false))
 })
 
 test.each([
@@ -444,15 +470,13 @@ test('an added gift joins its priority group, and is saved there', async () => {
   const high = { ...kite, priority: 4 }
   const low = { ...socks, priority: 2 }
   on('GET /admin/gifts', json([high, headphones, low]))
-  on('GET /admin/lists/5', json(detail({ gifts: [headphones, low] })))
+  on('GET /admin/lists/5', json(detail({ gifts: [headphones, low] })), json(detail({ gifts: [high, headphones, low] })))
   on('POST /admin/lists/5/gifts', json(detail({ gifts: [high, headphones, low] })))
   await showList()
 
   fireEvent.click(button('Add Kite'))
-  expect(chosen()).toEqual(['Kite', 'Headphones', 'Wool socks'])
-  fireEvent.click(button('Save gifts'))
 
-  await waitFor(() => expect(posts('/admin/lists/5/gifts')).toHaveLength(1))
+  await waitFor(() => expect(chosen()).toEqual(['Kite', 'Headphones', 'Wool socks']))
   expect(posts('/admin/lists/5/gifts')[0].body).toEqual({ giftIds: [12, 10, 11] })
 })
 
@@ -507,4 +531,44 @@ test('a list is put on the front page from its own page', async () => {
 
   await waitFor(() => expect(screen.queryByText('Details are not saved.')).toBeNull())
   expect(posts('/admin/lists/5')[0].body).toMatchObject({ public: true })
+})
+
+test('"Copy list" asks first, then opens the copy', async () => {
+  const confirm = vi.fn(() => false)
+  vi.stubGlobal('confirm', confirm)
+  const copy = list({ id: 6, title: 'Copy of For Dad', token: 'def456' })
+  on('POST /admin/lists/5/copy', json(copy, 201))
+  const reply = deferred()
+  on('GET /admin/lists/6', reply.promise)
+  await showList()
+
+  fireEvent.click(button('Copy list'))
+  expect(confirm).toHaveBeenCalledWith('Copy this list? Its gifts are copied too, with nothing marked as bought.')
+  expect(allPosts()).toHaveLength(0)
+
+  confirm.mockReturnValue(true)
+  fireEvent.click(button('Copy list'))
+  // Nothing of the old list shows while the copy loads.
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'For Dad' })).toBeNull())
+  reply.resolve(json({ ...copy, gifts: [] }))
+  expect(await screen.findByRole('heading', { name: 'Copy of For Dad' })).toBeTruthy()
+})
+
+test('a copy that may not have saved says so and stays on the list', async () => {
+  vi.stubGlobal('confirm', () => true)
+  await showList()
+  fireEvent.click(button('Copy list'))
+
+  expect((await screen.findByRole('alert')).textContent).toBe('That may not have saved. Check the list before trying again.')
+  expect(screen.getByRole('heading', { name: 'For Dad' })).toBeTruthy()
+  expect(button('Copy list').disabled).toBe(false)
+})
+
+test('"Add gifts" can be searched', async () => {
+  await showList()
+  expect(button('Add Kite')).toBeTruthy()
+  type('Search gifts', 'zzz')
+  expect(queryButton('Add Kite')).toBeNull()
+  expect(within(region('Add gifts')).getByText('No gifts match.')).toBeTruthy()
+  expect(chosen()).toEqual(['Headphones', 'Wool socks'])
 })

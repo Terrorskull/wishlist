@@ -217,6 +217,73 @@ final class GiftsTest extends ApiTestCase
         self::assertSame(0, (int) $onLists->fetchColumn());
     }
 
+    public function testANewGiftCanGoOnLists(): void
+    {
+        $this->login();
+        $used = $this->addList([$this->addGift()], 'Used')['id'];
+        $empty = $this->addList([], 'Empty')['id'];
+
+        $gift = $this->createGift($this->ownerId(), ['listIds' => [$used, $empty]]);
+
+        $rows = $this->db()->prepare('SELECT list_id, position FROM list_gifts WHERE gift_id = ? ORDER BY list_id');
+        $rows->execute([$gift['id']]);
+        self::assertSame(
+            [['list_id' => $used, 'position' => 1], ['list_id' => $empty, 'position' => 0]],
+            $rows->fetchAll(),
+        );
+    }
+
+    public static function badListIds(): array
+    {
+        return [
+            'unknown' => [[999999]],
+            'archived' => ['archived'],
+            'repeated' => ['repeated'],
+            'text' => [['1']],
+            'not a list' => [['a' => 1]],
+        ];
+    }
+
+    #[DataProvider('badListIds')]
+    public function testBadListIdsCreateNothing(array|string $listIds): void
+    {
+        $this->login();
+        $list = $this->addList([])['id'];
+        if ($listIds === 'archived') {
+            $this->db()->exec("UPDATE lists SET archived_at = UTC_TIMESTAMP() WHERE id = $list");
+            $listIds = [$list];
+        } elseif ($listIds === 'repeated') {
+            $listIds = [$list, $list];
+        }
+
+        $response = $this->request('POST', '/admin/gifts', [
+            'personId' => $this->ownerId(),
+            'name' => 'Mug',
+            'quantity' => 1,
+            'listIds' => $listIds,
+        ]);
+
+        self::assertSame(422, $response['status']);
+        self::assertSame(['error' => 'listIds must be lists that are not archived'], $response['body']);
+        self::assertSame(0, (int) $this->db()->query('SELECT COUNT(*) FROM gifts')->fetchColumn());
+    }
+
+    public function testEditingIgnoresListIds(): void
+    {
+        $this->login();
+        $gift = $this->createGift($this->ownerId());
+        $list = $this->addList([])['id'];
+
+        $updated = $this->request('POST', "/admin/gifts/{$gift['id']}", [
+            'name' => 'Cup',
+            'quantity' => 1,
+            'listIds' => [$list],
+        ]);
+
+        self::assertSame(200, $updated['status']);
+        self::assertSame(0, (int) $this->db()->query('SELECT COUNT(*) FROM list_gifts')->fetchColumn());
+    }
+
     public function testUnknownGiftIs404(): void
     {
         $this->login();

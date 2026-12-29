@@ -88,12 +88,49 @@ function list_gifts(): never
     respond(array_map(present_admin_gift(...), $gifts));
 }
 
+/** The lists a new gift goes on: different ids of lists that are not archived. None when not sent. */
+function new_gift_list_ids(array $input): array
+{
+    $message = 'listIds must be lists that are not archived';
+    $listIds = $input['listIds'] ?? [];
+    if (!is_array($listIds) || !array_is_list($listIds)) {
+        fail(422, $message);
+    }
+    $active = db()->prepare('SELECT 1 FROM lists WHERE id = ? AND archived_at IS NULL');
+    $seen = [];
+    foreach ($listIds as $listId) {
+        if (!is_int($listId) || isset($seen[$listId])) {
+            fail(422, $message);
+        }
+        $seen[$listId] = true;
+        $active->execute([$listId]);
+        if ($active->fetchColumn() === false) {
+            fail(422, $message);
+        }
+    }
+
+    return $listIds;
+}
+
+/** Adds the gift, and puts it last on each of the lists asked for. */
 function create_gift(): never
 {
     require_admin();
     $input = body();
+    $columns = ['person_id' => require_person_id($input)] + gift_columns($input);
+    $listIds = new_gift_list_ids($input);
 
-    $id = insert_gift(['person_id' => require_person_id($input)] + gift_columns($input));
+    db()->beginTransaction();
+    $id = insert_gift($columns);
+    $append = db()->prepare(
+        'INSERT INTO list_gifts (list_id, gift_id, position)
+         SELECT ?, ?, COALESCE(MAX(position), -1) + 1 FROM list_gifts WHERE list_id = ?',
+    );
+    foreach ($listIds as $listId) {
+        $append->execute([$listId, $id, $listId]);
+    }
+    db()->commit();
+
     respond(present_admin_gift(find_gift($id)), 201);
 }
 
@@ -117,12 +154,18 @@ function remove_gift(string $id): never
     respond(present_admin_gift(find_gift($id)));
 }
 
+/** Inserts a new, active gift with the same details as this gifts row and returns its id. */
+function copy_gift(array $gift): string
+{
+    $copied = ['person_id', 'name', 'quantity', 'priority', 'url', 'price_cents', 'image_url', 'notes'];
+
+    return insert_gift(array_intersect_key($gift, array_flip($copied)));
+}
+
 /** A new, active gift with the same details, on no list and with nothing bought. */
 function duplicate_gift(string $id): never
 {
     require_admin();
-    $gift = find_gift($id);
-    $copied = ['person_id', 'name', 'quantity', 'priority', 'url', 'price_cents', 'image_url', 'notes'];
-    $copy = insert_gift(array_intersect_key($gift, array_flip($copied)));
+    $copy = copy_gift(find_gift($id));
     respond(present_admin_gift(find_gift($copy)), 201);
 }

@@ -2,8 +2,10 @@ import { useCallback, useContext, useState } from 'react'
 import { api } from '../api'
 import { priorityLabel } from '../priority'
 import BoughtCounts from './BoughtCounts'
+import GiftFilter, { NO_FILTER, matches } from './GiftFilter'
 import GiftForm from './GiftForm'
 import LoadStatus from './LoadStatus'
+import type { List } from './Lists'
 import { fromCents } from './money'
 import { SessionContext, saveError } from './session'
 import { useLoad } from './useLoad'
@@ -40,6 +42,7 @@ export default function Gifts() {
       Promise.all([
         api<Gift[]>(showRemoved ? '/admin/gifts?removed=1' : '/admin/gifts'),
         api<Person[]>('/admin/people'),
+        api<List[]>('/admin/lists'),
       ]),
     [showRemoved],
   )
@@ -48,6 +51,7 @@ export default function Gifts() {
   const [editing, setEditing] = useState<Gift | 'new' | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [filter, setFilter] = useState(NO_FILTER)
 
   async function act(path: string) {
     setBusy(true)
@@ -68,15 +72,19 @@ export default function Gifts() {
   const status = <LoadStatus hasData={data !== null} failed={failed} loading={loading} retry={() => void load()} />
 
   if (!data) return status
-  const [gifts, people] = data
+  const [gifts, people, lists] = data
+  const found = gifts.filter((gift) => matches(gift, filter))
 
   if (editing) {
     return (
       <GiftForm
         gift={editing === 'new' ? null : editing}
         people={people}
+        lists={lists}
         onCancel={() => setEditing(null)}
         onSaved={() => {
+          // So that a new gift is not hidden by what was searched for before.
+          if (editing === 'new') setFilter(NO_FILTER)
           setEditing(null)
           void load()
         }}
@@ -108,8 +116,15 @@ export default function Gifts() {
         </label>
       </div>
       {status}
-      {gifts.length === 0 && <p className="notice">No gifts yet.</p>}
-      {gifts.map((gift) => (
+      {gifts.length === 0 ? (
+        <p className="notice">No gifts yet.</p>
+      ) : (
+        <>
+          <GiftFilter people={people} value={filter} onChange={setFilter} />
+          {found.length === 0 && <p className="notice">No gifts match.</p>}
+        </>
+      )}
+      {found.map((gift) => (
         <article key={gift.id} className="row gift compact" data-priority={gift.priority} aria-label={gift.name}>
           <div className="text">
             <h2>{gift.name}</h2>

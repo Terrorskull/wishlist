@@ -697,6 +697,25 @@ button.thumb {
   gap: var(--space-xs);
 }
 
+.form fieldset {
+  margin: 0;
+  padding: var(--space-xs) var(--space-s);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  /* A fieldset is otherwise never narrower than its longest word. */
+  min-width: 0;
+}
+
+/* The box beside its title, not above it as other fields are. */
+.form .check {
+  flex-direction: row;
+  overflow-wrap: anywhere;
+}
+
+.form .check input {
+  flex: none;
+}
+
 /* Sets a form apart from the list that follows it. */
 .form:has(+ .row),
 .form:has(+ section) {
@@ -824,7 +843,8 @@ textarea:focus-visible,
 }
 
 /* The form's own space is already above the first list. */
-.form + .list-row {
+.form + .list-row,
+.form + .gift {
   margin-top: var(--space-m);
 }
 
@@ -894,18 +914,6 @@ textarea:focus-visible,
 
 .copy {
   margin-top: var(--space-s);
-}
-
-.savebar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-s);
-}
-
-.toast .savebar button {
-  margin-top: 0;
 }
 
 /* Buttons that would otherwise stretch the whole width of a desktop form. */

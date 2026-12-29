@@ -38,6 +38,10 @@ A gift has a name, whose wish it is (the owner or another person), a quantity wa
 
 Whose wish a gift is cannot be changed after it is created, as moving it from the owner to someone else would reveal purchases. Remove it and create it again instead.
 
+The admin area's Gifts page, and "Add gifts" on a list's page, can be narrowed by part of a name (ignoring case) and by whose wish it is. What is on a list is always shown in full. The choice is kept while editing a gift, and starts empty when the page is opened again. Adding a gift from the Gifts page empties it too, so that the new gift is not hidden.
+
+The form for a new gift can also put it on any lists that are not archived. It goes last on each, though highest priority still comes first. If one of the chosen lists cannot take it (it has been archived since, for example), no gift is added and what was typed is kept. Editing a gift does not change which lists it is on.
+
 ### Priority
 
 A gift's priority is Highest, High, Medium (the default), Low or Lowest, as on an Amazon wish list. It belongs to the gift, so it is the same on every list, and a duplicate keeps it.
@@ -54,7 +58,9 @@ A direct picture address is the normal route. As a fallback, for when a store bl
 
 ### Lists
 
-A list has a title (for example "Christmas 2027, for Grandma"), a recipient, a chosen set of gifts and a private link. A list can be archived, and its link can be replaced or turned off. The title is the only way holidays are organized: there is no separate grouping by occasion.
+A list has a title (for example "Christmas 2027, for Grandma"), a recipient, a chosen set of gifts and a private link. A list can be archived, and its link can be replaced or turned off. Adding a gift to a list, taking one off and reordering are saved at once; the title, recipient, theme and front page setting are saved with "Save details". The title is the only way holidays are organized: there is no separate grouping by occasion.
+
+"Copy list" on a list's page asks first, then makes a new list and opens it, for reuse another year. The copy is titled "Copy of" and the old title (cut to 200 characters), and keeps the recipient and theme. It has its own private link, is not on the front page and is not archived. Each gift that is not removed is duplicated, so the copy starts with nothing marked as bought, and the old list and its gifts are left as they were.
 
 The chosen gifts can be reordered among those of the same priority, and the recipient sees them highest priority first, then in that order. Recipients see whose wish each gift is, unless every gift on their page (including a removed one they bought) is for the same person. The admin area offers "Open" (a new tab) and "Copy link" for each list. Opening a list shows what has been bought, so opening one with the owner's own wishes can spoil the surprise. An archived list is read-only for its recipient: no buying or undoing. Taking a gift off one list behaves like removing it, for that list only.
 
