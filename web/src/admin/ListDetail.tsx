@@ -31,7 +31,6 @@ export default function ListDetail() {
   const { data, failed, loading, load } = useLoad(fetcher)
   /** What was changed here and not yet saved. Null means: as the server has it. */
   const [details, setDetails] = useState<{ title: string; personId: number; theme: Theme; public: boolean } | null>(null)
-  const [giftIds, setGiftIds] = useState<number[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -73,25 +72,20 @@ export default function ListDetail() {
     if (await act('', form)) setDetails(null)
   }
 
-  // Removed gifts are in neither reply, so they drop out of an unsaved choice too.
-  const known = new Map([...allGifts, ...list.gifts].map((gift) => [gift.id, gift]))
-  const saved = list.gifts.map((gift) => gift.id)
-  // Highest priority first, as the server has it. The sort keeps the chosen order within a priority.
-  const chosen = (giftIds ?? saved)
-    .flatMap((giftId) => known.get(giftId) ?? [])
-    .sort((a, b) => b.priority - a.priority)
+  // Highest priority first. The sort keeps the given order within a priority.
+  const byPriority = (gifts: Gift[]) => [...gifts].sort((a, b) => b.priority - a.priority)
+  const chosen = byPriority(list.gifts)
   const ids = chosen.map((gift) => gift.id)
-  const unsaved = ids.join() !== saved.join()
   const others = allGifts.filter((gift) => !ids.includes(gift.id))
 
   function move(index: number, by: -1 | 1) {
     const next = [...ids]
     ;[next[index], next[index + by]] = [next[index + by], next[index]]
-    setGiftIds(next)
+    saveGifts(next)
   }
 
-  async function saveGifts() {
-    if (await act('/gifts', { giftIds: ids })) setGiftIds(null)
+  function saveGifts(giftIds: number[]) {
+    void act('/gifts', { giftIds })
   }
 
   function changeLink(action: 'replace' | 'off', question?: string) {
@@ -211,7 +205,7 @@ export default function ListDetail() {
                 type="button"
                 className="undo"
                 aria-label={`Move ${gift.name} up`}
-                disabled={busy || chosen[index - 1]?.priority !== gift.priority}
+                disabled={busy || failed || chosen[index - 1]?.priority !== gift.priority}
                 onClick={() => move(index, -1)}
               >
                 Up
@@ -220,7 +214,7 @@ export default function ListDetail() {
                 type="button"
                 className="undo"
                 aria-label={`Move ${gift.name} down`}
-                disabled={busy || chosen[index + 1]?.priority !== gift.priority}
+                disabled={busy || failed || chosen[index + 1]?.priority !== gift.priority}
                 onClick={() => move(index, 1)}
               >
                 Down
@@ -229,8 +223,8 @@ export default function ListDetail() {
                 type="button"
                 className="undo"
                 aria-label={`Take ${gift.name} off`}
-                disabled={busy}
-                onClick={() => setGiftIds(ids.filter((giftId) => giftId !== gift.id))}
+                disabled={busy || failed}
+                onClick={() => saveGifts(ids.filter((giftId) => giftId !== gift.id))}
               >
                 Take off
               </button>
@@ -255,8 +249,8 @@ export default function ListDetail() {
               type="button"
               className="undo"
               aria-label={`Add ${gift.name}`}
-              disabled={busy}
-              onClick={() => setGiftIds([...ids, gift.id])}
+              disabled={busy || failed}
+              onClick={() => saveGifts(byPriority([...chosen, gift]).map((added) => added.id))}
             >
               Add
             </button>
@@ -264,18 +258,7 @@ export default function ListDetail() {
         ))}
       </section>
 
-      {/* Sticks to the bottom of the screen, so saving is in reach wherever the list was changed. */}
-      <div className="toast">
-        {error && <p role="alert">{error}</p>}
-        {unsaved && (
-          <div className="notice savebar">
-            <span>Gift changes are not saved.</span>
-            <button type="button" disabled={busy} onClick={() => void saveGifts()}>
-              Save gifts
-            </button>
-          </div>
-        )}
-      </div>
+      <div className="toast">{error && <p role="alert">{error}</p>}</div>
     </>
   )
 }

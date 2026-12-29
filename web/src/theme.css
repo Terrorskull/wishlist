@@ -896,18 +896,6 @@ textarea:focus-visible,
   margin-top: var(--space-s);
 }
 
-.savebar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-s);
-}
-
-.toast .savebar button {
-  margin-top: 0;
-}
-
 /* Buttons that would otherwise stretch the whole width of a desktop form. */
 @media (min-width: 700px) {
   .form > button {
