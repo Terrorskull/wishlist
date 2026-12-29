@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.0](https://github.com/Terrorskull/wishlist/compare/v1.3.0...v1.4.0) (2026-12-29)
+
+
+### Features
+
+* add an admin link and a show purchases button ([ead8a68](https://github.com/Terrorskull/wishlist/commit/ead8a68945e9d45429c5a4b2a68c72c5422b9346))
+* hide purchases from the admin on private list pages ([ceb4d53](https://github.com/Terrorskull/wishlist/commit/ceb4d5301edc6b2d70116fd95b8927e275dfd268))
+
 ## [1.3.0](https://github.com/Terrorskull/wishlist/compare/v1.2.0...v1.3.0) (2026-12-29)
 
 
