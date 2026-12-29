@@ -740,3 +740,55 @@ test('under StrictMode only the second of the two first loads counts', async () 
   comeBack()
   expect(fetchMock).toHaveBeenCalledTimes(3)
 })
+
+/** A gift as the server sends it to the admin who has not asked to see purchases. */
+const hiddenGift = (over: object = {}) => {
+  const { left: _left, mine: _mine, ...rest } = gift(over)
+  return rest
+}
+
+const hiddenList = () => list([hiddenGift()], { hidden: true })
+
+test('hidden purchases leave no counts or buttons', async () => {
+  fetchMock.mockResolvedValueOnce(json(hiddenList()))
+  const { container } = show()
+
+  await screen.findByRole('heading', { name: 'Wool socks' })
+  expect(screen.getByText('3 wanted')).toBeTruthy()
+  expect(screen.getByText(/Purchases are hidden/)).toBeTruthy()
+  expect(screen.getByText('1 gift idea.')).toBeTruthy()
+  expect(container.querySelector('.pip')).toBeNull()
+  expect(screen.queryByText(/You bought/)).toBeNull()
+  expect(screen.queryByRole('button', { name: /^(Bought|Undo)/ })).toBeNull()
+})
+
+test('Show purchases asks for them, and buying keeps them showing', async () => {
+  fetchMock.mockResolvedValueOnce(json(hiddenList())).mockResolvedValueOnce(json(list()))
+  show()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Show purchases' }))
+
+  expect(await screen.findByText('3 wanted, 2 left')).toBeTruthy()
+  expect(fetchMock.mock.calls[1][0]).toBe('/api/list/abc123?reveal=1')
+  expect(screen.queryByRole('button', { name: 'Show purchases' })).toBeNull()
+
+  fetchMock.mockResolvedValueOnce(json(list([gift({ left: 1, mine: 1 })])))
+  fireEvent.click(button('Bought Wool socks'))
+
+  expect(await screen.findByText('You bought 1')).toBeTruthy()
+  expect(fetchMock.mock.calls[2][0]).toBe('/api/list/abc123/gifts/7?reveal=1')
+})
+
+test('opening the page again hides purchases again', async () => {
+  fetchMock.mockResolvedValueOnce(json(hiddenList())).mockResolvedValueOnce(json(list()))
+  show()
+  fireEvent.click(await screen.findByRole('button', { name: 'Show purchases' }))
+  await screen.findByText('3 wanted, 2 left')
+
+  cleanup()
+  fetchMock.mockResolvedValueOnce(json(hiddenList()))
+  show()
+
+  await screen.findByRole('button', { name: 'Show purchases' })
+  expect(fetchMock.mock.calls[2][0]).toBe('/api/list/abc123')
+})

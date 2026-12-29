@@ -117,16 +117,16 @@ abstract class ApiTestCase extends TestCase
         return ['id' => $listId, 'token' => $token];
     }
 
-    /** Records a purchase through a recipient's link. */
+    /** Records a purchase through a recipient's link. Reveals, as the test may be logged in. */
     protected function setMine(array $list, int $giftId, int $mine, int $was = 0): array
     {
-        return $this->request('POST', "/list/{$list['token']}/gifts/$giftId", ['mine' => $mine, 'was' => $was]);
+        return $this->request('POST', "/list/{$list['token']}/gifts/$giftId?reveal=1", ['mine' => $mine, 'was' => $was]);
     }
 
-    /** The gifts a recipient sees. */
+    /** The gifts a recipient sees. Reveals, as the test may be logged in. */
     protected function sharedGifts(array $list): array
     {
-        $response = $this->request('GET', "/list/{$list['token']}");
+        $response = $this->request('GET', "/list/{$list['token']}?reveal=1");
         self::assertSame(200, $response['status']);
 
         return $response['body']['gifts'];

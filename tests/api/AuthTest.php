@@ -27,7 +27,7 @@ final class AuthTest extends ApiTestCase
     {
         self::assertArrayHasKey('set-cookie', $response['headers']);
 
-        $cookies = explode("\n", $response['headers']['set-cookie']);
+        $cookies = preg_grep('/^wishlist=/', explode("\n", $response['headers']['set-cookie']));
 
         return explode(';', end($cookies))[0];
     }

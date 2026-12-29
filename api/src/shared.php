@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-// Recipient handlers, reached through a list's private link. No login and no session.
-// Nothing sent from here says which other list bought anything.
+// Recipient handlers, reached through a list's private link. No login is needed: one is only
+// looked for to keep purchases from the admin. Nothing sent from here says which other list
+// bought anything.
 
 /** The list behind a private link, or 404. */
 function find_shared_list(string $token): array
@@ -14,11 +15,18 @@ function find_shared_list(string $token): array
     return $select->fetch() ?: fail(404, 'Not found');
 }
 
+/** True when the reply must say nothing about purchases: the admin has not asked to see them. */
+function hides_purchases(): bool
+{
+    return !isset($_GET['reveal']) && is_owner_browser();
+}
+
 /**
  * The list as its recipient sees it. Gifts are the ones on the list plus the ones
- * bought through it, as saving a list drops the gifts taken off it.
+ * bought through it, as saving a list drops the gifts taken off it. When hiding, only
+ * the gifts on the list are sent, without counts.
  */
-function shared_list(array $list): array
+function shared_list(array $list, bool $hide): array
 {
     $select = db()->prepare(
         'SELECT g.id, g.name, p.name AS wished_by, g.url, g.price_cents, g.image_url, g.notes, g.quantity, g.priority,
@@ -38,7 +46,8 @@ function shared_list(array $list): array
     foreach ($select->fetchAll() as $row) {
         // A gift that is no longer offered is only shown to whoever bought it.
         $mine = (int) $row['mine'];
-        if (!$row['active'] && $mine === 0) {
+        // Showing it at all would say that it was bought.
+        if (!$row['active'] && ($hide || $mine === 0)) {
             continue;
         }
         $gift = [
@@ -54,17 +63,24 @@ function shared_list(array $list): array
         ];
         if ($row['active']) {
             $gift['wanted'] = $row['quantity'];
-            $gift['left'] = max(0, $row['quantity'] - (int) $row['bought']);
         }
-        $gifts[] = $gift + ['mine' => $mine];
+        if (!$hide) {
+            if ($row['active']) {
+                $gift['left'] = max(0, $row['quantity'] - (int) $row['bought']);
+            }
+            $gift['mine'] = $mine;
+        }
+        $gifts[] = $gift;
     }
 
-    return ['title' => $list['title'], 'theme' => $list['theme'], 'archived' => $list['archived_at'] !== null, 'gifts' => $gifts];
+    $shared = ['title' => $list['title'], 'theme' => $list['theme'], 'archived' => $list['archived_at'] !== null, 'gifts' => $gifts];
+
+    return $hide ? $shared + ['hidden' => true] : $shared;
 }
 
 function show_shared_list(string $token): never
 {
-    respond(shared_list(find_shared_list($token)));
+    respond(shared_list(find_shared_list($token), hides_purchases()));
 }
 
 /**
@@ -131,5 +147,5 @@ function buy_gift(string $token, string $giftId): never
     )->execute([$list['id'], $id, $mine]);
     db()->commit();
 
-    respond(shared_list($list));
+    respond(shared_list($list, hides_purchases()));
 }
