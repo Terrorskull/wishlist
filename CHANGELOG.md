@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.2.0](https://github.com/Terrorskull/wishlist/compare/v1.1.0...v1.2.0) (2026-12-29)
+
+
+### Features
+
+* add a site icon and help on the dead-link page ([34de130](https://github.com/Terrorskull/wishlist/commit/34de130befe2cc1ba65d719d1483c74b60f07731))
+* refresh a list when its page is shown again ([1b55668](https://github.com/Terrorskull/wishlist/commit/1b556685a9f6be17c52d3b59423b0fb1e7524366))
+* show each list's theme on the front page ([c266593](https://github.com/Terrorskull/wishlist/commit/c266593fcc31fa6ae448ba8f381dd65058b8fab6))
+
+
+### Bug Fixes
+
+* drop the list's colors on the dead-link page ([e6ffcb8](https://github.com/Terrorskull/wishlist/commit/e6ffcb865985e4632d21f4368f91181db8458cc7))
+
 ## [1.1.0](https://github.com/Terrorskull/wishlist/compare/v1.0.1...v1.1.0) (2026-12-29)
 
 
