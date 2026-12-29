@@ -62,7 +62,7 @@ A list has a title (for example "Christmas 2027, for Grandma"), a recipient, a c
 
 "Copy list" on a list's page asks first, then makes a new list and opens it, for reuse another year. The copy is titled "Copy of" and the old title (cut to 200 characters), and keeps the recipient and theme. It has its own private link, is not on the front page and is not archived. Each gift that is not removed is duplicated, so the copy starts with nothing marked as bought, and the old list and its gifts are left as they were.
 
-The chosen gifts can be reordered among those of the same priority, and the recipient sees them highest priority first, then in that order. Recipients see whose wish each gift is, unless every gift on their page (including a removed one they bought) is for the same person. The admin area offers "Open" (a new tab) and "Copy link" for each list. Opening a list shows what has been bought, so opening one with the owner's own wishes can spoil the surprise. An archived list is read-only for its recipient: no buying or undoing. Taking a gift off one list behaves like removing it, for that list only.
+The chosen gifts can be reordered among those of the same priority, and the recipient sees them highest priority first, then in that order. Recipients see whose wish each gift is, unless every gift on their page (including a removed one they bought) is for the same person. The admin area offers "Open" (a new tab) and "Copy link" for each list. Opened in the owner's browser, a list hides what has been bought until asked (see "Owner's browser"); anywhere else it shows it. An archived list is read-only for its recipient: no buying or undoing. Taking a gift off one list behaves like removing it, for that list only.
 
 ### Front page
 
@@ -94,6 +94,12 @@ For gifts that are the owner's wishes, the admin area never shows purchase count
 
 For gifts that are another person's wishes, the admin area shows how many have been bought and through which list.
 
+### Owner's browser
+
+A private list page opened in the owner's browser says nothing about purchases, on any list: each gift shows how many are wanted, with no bars, counts, "all bought", "You bought" or buttons, and gifts that are no longer offered are left out. A notice says so, with a "Show purchases" button that brings back the normal page, buying and undoing included, until the owner leaves or reloads it. The server leaves the purchases out, so they are not sent at all.
+
+The owner's browser is one they are logged in on, or have logged in on within a year without pressing "Log out". Logging in sets a mark for that, which grants no access to the admin area.
+
 ### Editing and removing
 
 - A fully bought gift stays on its lists, marked "all bought". Nothing is removed automatically.
@@ -106,6 +112,7 @@ For gifts that are another person's wishes, the admin area shows how many have b
 
 - The admin area is protected by one password, stored hashed.
 - Login locks for 15 minutes after 5 failures from one address. Records of failures are deleted after a day.
+- The mark left on the owner's browser can only hide purchases.
 - Pages load only what the site itself serves (fonts included), apart from store pictures, cannot be shown inside another page, and are reached only over HTTPS.
 - Private list pages are hidden from search engines and do not pass the link on to store sites.
 
@@ -115,7 +122,7 @@ Each list has a theme, chosen on its page in the admin area: String lights (the 
 
 The site lives on its own subdomain, `wishlist.terrorskull.com`, separate from the main site. It has its own warm evening look, the String lights theme, keeping the fonts of terrorskull.com but not its logo or name. A list page opens with a banner of string lights carrying the list title and how many gift ideas there are. The admin area uses the same colors under a plain "Wishlist" header. Design for phones first, for both list pages and the admin area.
 
-Every page ends with a small footer: the site's version and the GitHub mark, linking to the source. It sits at the bottom of the window on a short page and after the content on a long one, and never floats over it. See `2026-12-28-footer-and-releases-design.md` for how versions are set.
+Every page ends with a small footer: the site's version and the GitHub mark, linking to the source. Outside the admin area it also has an "Admin" link to the login. It sits at the bottom of the window on a short page and after the content on a long one, and never floats over it. See `2026-12-28-footer-and-releases-design.md` for how versions are set.
 
 Browser tabs show the drawn gift box as the site's icon. A page added to a phone's home screen shows the same box on the page background color.
 
@@ -133,7 +140,7 @@ The list page uses compact checklist rows (picture, name, price, store link, but
 
 ## Known limit
 
-Hiding applies to the admin screens only. Opening a recipient's link, or looking in the database, would reveal purchases.
+Hiding covers the admin screens and the owner's browser only. Opening a recipient's link in another browser or a private window, or looking in the database, would reveal purchases.
 
 ## Approaches
 

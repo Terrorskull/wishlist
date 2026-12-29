@@ -1,9 +1,14 @@
+import { Link, useMatch } from 'react-router'
+
 const repository = 'https://github.com/Terrorskull/wishlist'
 
 export default function Footer() {
+  const inAdmin = useMatch('/admin/*')
+
   return (
     <footer className="footer">
       <span>v{__APP_VERSION__}</span>
+      {!inAdmin && <Link to="/admin">Admin</Link>}
       <a href={repository} target="_blank" rel="noopener noreferrer" aria-label="Source on GitHub">
         {/* GitHub's mark, from Octicons. Drawn here so nothing is loaded from another site. */}
         <svg viewBox="0 0 16 16" aria-hidden="true">

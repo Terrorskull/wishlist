@@ -7,7 +7,8 @@ import GiftCard, { type SharedGift } from './GiftCard'
 import NotFound from './NotFound'
 import usePageTheme from './usePageTheme'
 
-type List = { title: string; theme?: Theme; archived: boolean; gifts: SharedGift[] }
+/** When hidden, the gifts come without what is left or what was bought here. */
+type List = { title: string; theme?: Theme; archived: boolean; hidden?: boolean; gifts: SharedGift[] }
 
 const STALE = 'Someone else just updated this. Here is the latest.'
 
@@ -28,6 +29,9 @@ function ListPage({ path }: { path: string }) {
   const [pending, setPending] = useState(false)
   const [stale, setStale] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
+  // The admin asked to see purchases. Gone on leaving or reloading the page.
+  const [reveal, setReveal] = useState(false)
+  const query = reveal ? '?reveal=1' : ''
 
   // Every fetch and purchase takes a number, and only the latest one's reply counts.
   const latest = useRef(0)
@@ -46,7 +50,7 @@ function ListPage({ path }: { path: string }) {
     async (quiet = false) => {
       const turn = ++latest.current
       try {
-        const next = await api<List>(path)
+        const next = await api<List>(`${path}${query}`)
         if (turn !== latest.current) return false
         showList(next)
         // Cleared only on success, so the buttons stay off while a retry is in flight.
@@ -61,7 +65,7 @@ function ListPage({ path }: { path: string }) {
         return false
       }
     },
-    [path, showList],
+    [path, query, showList],
   )
 
   useEffect(() => {
@@ -103,7 +107,7 @@ function ListPage({ path }: { path: string }) {
     setSaveFailed(false)
     const turn = ++latest.current
     try {
-      const next = await api<List>(`${path}/gifts/${gift.id}`, { mine, was: gift.mine })
+      const next = await api<List>(`${path}/gifts/${gift.id}${query}`, { mine, was: gift.mine })
       if (turn === latest.current) showList(next)
     } catch (error) {
       // Reload whatever went wrong: the change may have been saved, and a 404 can
@@ -124,7 +128,7 @@ function ListPage({ path }: { path: string }) {
   const ideas = list?.gifts.filter((gift) => !gift.removed).length ?? 0
   const summary =
     ideas > 0 &&
-    `${ideas} gift idea${ideas === 1 ? '' : 's'}.${list?.archived ? '' : ' Mark what you buy so nobody doubles up.'}`
+    `${ideas} gift idea${ideas === 1 ? '' : 's'}.${list?.archived || list?.hidden ? '' : ' Mark what you buy so nobody doubles up.'}`
 
   const loadError = loadFailed && (
     <div className="notice" role="alert">
@@ -144,11 +148,21 @@ function ListPage({ path }: { path: string }) {
         {list && (
           <>
             {list.archived && <p className="notice">This list is closed</p>}
+            {list.hidden && (
+              <div className="notice">
+                <p>Purchases are hidden, as this is the admin's browser.</p>
+                <button type="button" disabled={reveal && !loadFailed} onClick={() => setReveal(true)}>
+                  Show purchases
+                </button>
+              </div>
+            )}
             {list.gifts.length === 0 && <p className="notice">No gifts on this list yet.</p>}
             {list.gifts.map((gift) => (
               <GiftCard
                 key={gift.id}
-                gift={gift}
+                // Hidden gifts are drawn view only, so these stand-ins show nothing.
+                gift={list.hidden && !gift.removed ? { ...gift, left: gift.wanted, mine: 0 } : gift}
+                viewOnly={list.hidden}
                 showWishedBy={mixed}
                 closed={list.archived}
                 disabled={pending || loadFailed}
