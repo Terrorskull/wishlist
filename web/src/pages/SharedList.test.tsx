@@ -642,14 +642,25 @@ test('a slow refresh cannot say a link is gone after a newer reply', async () =>
 })
 
 test('a link turned off meanwhile shows as not available', async () => {
-  await showList()
+  await showList(undefined, { theme: 'snow' })
+  expect(document.documentElement.dataset.theme).toBe('snow')
   fetchMock.mockResolvedValueOnce(json({ error: 'Not found' }, 404))
 
   comeBack()
 
   expect(await screen.findByText('This link is not available')).toBeTruthy()
+  await waitFor(() => expect(document.documentElement.dataset.theme).toBeUndefined())
   comeBack()
   expect(fetchMock).toHaveBeenCalledTimes(2)
+})
+
+test('a dead link drops the colors the server put on the page', async () => {
+  document.documentElement.dataset.theme = 'snow'
+  fetchMock.mockResolvedValueOnce(json({ error: 'Not found' }, 404))
+  show()
+
+  expect(await screen.findByText('This link is not available')).toBeTruthy()
+  await waitFor(() => expect(document.documentElement.dataset.theme).toBeUndefined())
 })
 
 test('nothing is refreshed before the list has loaded', async () => {
@@ -701,6 +712,12 @@ test('no refresh overtakes a retry, so its answer is not lost', async () => {
 
   expect(screen.getByText('3 wanted, 1 left')).toBeTruthy()
   expect(screen.queryByRole('alert')).toBeNull()
+
+  // Once the retry is over, coming back refreshes again.
+  fetchMock.mockResolvedValueOnce(json(list([gift({ mine: 1, left: 0 })])))
+  comeBack()
+  expect(await screen.findByText('all bought')).toBeTruthy()
+  expect(fetchMock).toHaveBeenCalledTimes(5)
 })
 
 test('under StrictMode only the second of the two first loads counts', async () => {

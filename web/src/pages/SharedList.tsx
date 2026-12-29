@@ -81,7 +81,12 @@ function ListPage({ path }: { path: string }) {
   // For list links the server has set this already, so the colors are right while loading.
   const theme = list?.theme ?? (document.documentElement.dataset.theme as Theme | undefined)
 
-  usePageTheme(list?.theme)
+  usePageTheme(missing ? undefined : list?.theme)
+
+  // The not-available page has its own colors, and the server's may still be on the page.
+  useEffect(() => {
+    if (missing) delete document.documentElement.dataset.theme
+  }, [missing])
 
   async function retry() {
     busy.current = true
