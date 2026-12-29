@@ -272,7 +272,10 @@ test('after logging in again, gift buttons stay off until the reload returns', a
   await waitFor(() => expect(screen.queryByLabelText('Password')).toBeNull())
 
   const names = ['Add Kite', 'Take Headphones off', 'Move Headphones down', 'Move Wool socks up']
-  for (const name of names) expect([name, button(name).disabled]).toEqual([name, true])
+  // The reload starts just after the page first draws, so the buttons are waited for.
+  await waitFor(() => {
+    for (const name of names) expect([name, button(name).disabled]).toEqual([name, true])
+  })
 
   reload.resolve(json(detail()))
   await waitFor(() => expect(button('Add Kite').disabled).toBe(false))
