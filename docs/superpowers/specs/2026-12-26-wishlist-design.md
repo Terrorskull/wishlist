@@ -86,6 +86,8 @@ A recipient marks how many of a gift they bought, up to the number left. They ca
 
 Counts belong to the gift, not the list, so every list showing that gift reflects a purchase on its next load. Two simultaneous purchases cannot exceed the quantity wanted.
 
+An open list page fetches the list again when it comes back into view, such as after visiting a store in another tab, unless a purchase or a retry is still under way. A reply overtaken by a newer request is ignored. If the fetch fails, nothing on screen changes; if the link no longer works, the page says so.
+
 ### Surprise rule
 
 For gifts that are the owner's wishes, the admin area never shows purchase counts or hints of them, including in warnings when editing or deleting.

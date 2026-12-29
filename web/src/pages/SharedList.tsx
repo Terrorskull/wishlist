@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { ApiError, NOT_SAVED, api } from '../api'
 import type { Theme } from '../themes'
@@ -29,22 +29,53 @@ function ListPage({ path }: { path: string }) {
   const [stale, setStale] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
 
-  /** True when the list on screen is now the latest. */
-  const load = useCallback(async () => {
-    try {
-      setList(await api<List>(path))
-      // Cleared only on success, so the buttons stay off while a retry is in flight.
-      setLoadFailed(false)
-      return true
-    } catch (error) {
-      if (isStatus(error, 404)) setMissing(true)
-      else setLoadFailed(true)
-      return false
-    }
-  }, [path])
+  // Every fetch and purchase takes a number, and only the latest one's reply counts.
+  const latest = useRef(0)
+  // Set while there is a list to keep up to date.
+  const loaded = useRef(false)
+  // Set while a purchase or a retry is in flight, which a refresh must not overtake.
+  const busy = useRef(false)
+
+  const showList = useCallback((next: List) => {
+    loaded.current = true
+    setList(next)
+  }, [])
+
+  /** True when the list on screen is now the latest. A quiet load reports no failure. */
+  const load = useCallback(
+    async (quiet = false) => {
+      const turn = ++latest.current
+      try {
+        const next = await api<List>(path)
+        if (turn !== latest.current) return false
+        showList(next)
+        // Cleared only on success, so the buttons stay off while a retry is in flight.
+        setLoadFailed(false)
+        return true
+      } catch (error) {
+        if (turn !== latest.current) return false
+        if (isStatus(error, 404)) {
+          loaded.current = false
+          setMissing(true)
+        } else if (!quiet) setLoadFailed(true)
+        return false
+      }
+    },
+    [path, showList],
+  )
 
   useEffect(() => {
     void load()
+  }, [load])
+
+  // People often leave the page open while shopping, so catch up when they return.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState !== 'visible' || !loaded.current || busy.current) return
+      void load(true)
+    }
+    document.addEventListener('visibilitychange', refresh)
+    return () => document.removeEventListener('visibilitychange', refresh)
   }, [load])
 
   // For list links the server has set this already, so the colors are right while loading.
@@ -53,17 +84,22 @@ function ListPage({ path }: { path: string }) {
   usePageTheme(list?.theme)
 
   async function retry() {
+    busy.current = true
     setRetrying(true)
     await load()
     setRetrying(false)
+    busy.current = false
   }
 
   async function change(gift: SharedGift, mine: number) {
+    busy.current = true
     setPending(true)
     setStale(false)
     setSaveFailed(false)
+    const turn = ++latest.current
     try {
-      setList(await api<List>(`${path}/gifts/${gift.id}`, { mine, was: gift.mine }))
+      const next = await api<List>(`${path}/gifts/${gift.id}`, { mine, was: gift.mine })
+      if (turn === latest.current) showList(next)
     } catch (error) {
       // Reload whatever went wrong: the change may have been saved, and a 404 can
       // mean only this gift is gone rather than the whole link.
@@ -72,6 +108,7 @@ function ListPage({ path }: { path: string }) {
       else setSaveFailed(true)
     }
     setPending(false)
+    busy.current = false
   }
 
   if (missing) return <NotFound />
