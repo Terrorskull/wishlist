@@ -538,3 +538,12 @@ test('a copy that may not have saved says so and stays on the list', async () =>
   expect(screen.getByRole('heading', { name: 'For Dad' })).toBeTruthy()
   expect(button('Copy list').disabled).toBe(false)
 })
+
+test('"Add gifts" can be searched', async () => {
+  await showList()
+  expect(button('Add Kite')).toBeTruthy()
+  type('Search gifts', 'zzz')
+  expect(queryButton('Add Kite')).toBeNull()
+  expect(within(region('Add gifts')).getByText('No gifts match.')).toBeTruthy()
+  expect(chosen()).toEqual(['Headphones', 'Wool socks'])
+})

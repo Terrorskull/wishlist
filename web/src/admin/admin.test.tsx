@@ -760,3 +760,26 @@ test('each gift in the list carries its priority for coloring', async () => {
   expect(screen.getByRole('article', { name: 'Headphones' }).dataset.priority).toBe('5')
   expect(screen.getByRole('article', { name: 'Wool socks' }).dataset.priority).toBe('1')
 })
+
+const articles = () => screen.queryAllByRole('article').map((a) => a.getAttribute('aria-label'))
+
+test('gifts can be found by name or person', async () => {
+  await showGifts()
+  type('Search gifts', ' SOCK ')
+  expect(articles()).toEqual(['Wool socks'])
+  type('Search gifts', '')
+  type('Wished by', '1')
+  expect(articles()).toEqual(['Headphones'])
+  type('Search gifts', 'sock')
+  expect(articles()).toEqual([])
+  expect(screen.getByText('No gifts match.')).toBeTruthy()
+})
+
+test('the filter is kept after editing a gift', async () => {
+  await showGifts()
+  type('Search gifts', 'sock')
+  fireEvent.click(button('Edit Wool socks'))
+  fireEvent.click(button('Cancel'))
+  expect(field('Search gifts').value).toBe('sock')
+  expect(articles()).toEqual(['Wool socks'])
+})

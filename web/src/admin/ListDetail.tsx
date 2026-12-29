@@ -5,6 +5,7 @@ import { priorityLabel } from '../priority'
 import { THEMES, type Theme } from '../themes'
 import BoughtCounts from './BoughtCounts'
 import CopyLink from './CopyLink'
+import GiftFilter, { NO_FILTER, matches } from './GiftFilter'
 import type { Gift, Person } from './Gifts'
 import type { List } from './Lists'
 import LoadStatus from './LoadStatus'
@@ -39,6 +40,7 @@ function ListPage({ id }: { id: string }) {
   const [details, setDetails] = useState<{ title: string; personId: number; theme: Theme; public: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [filter, setFilter] = useState(NO_FILTER)
   const navigate = useNavigate()
 
   async function copyList() {
@@ -97,6 +99,7 @@ function ListPage({ id }: { id: string }) {
   const chosen = byPriority(list.gifts)
   const ids = chosen.map((gift) => gift.id)
   const others = allGifts.filter((gift) => !ids.includes(gift.id))
+  const found = others.filter((gift) => matches(gift, filter))
 
   function move(index: number, by: -1 | 1) {
     const next = [...ids]
@@ -258,8 +261,15 @@ function ListPage({ id }: { id: string }) {
 
       <section aria-label="Add gifts">
         <h2 className="section">Add gifts</h2>
-        {others.length === 0 && <p className="notice">No other gifts to add.</p>}
-        {others.map((gift) => (
+        {others.length === 0 ? (
+          <p className="notice">No other gifts to add.</p>
+        ) : (
+          <>
+            <GiftFilter people={people} value={filter} onChange={setFilter} />
+            {found.length === 0 && <p className="notice">No gifts match.</p>}
+          </>
+        )}
+        {found.map((gift) => (
           <div key={gift.id} className="row person gift" data-priority={gift.priority}>
             <div>
               <h3>{gift.name}</h3>

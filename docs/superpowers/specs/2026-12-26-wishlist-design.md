@@ -38,6 +38,8 @@ A gift has a name, whose wish it is (the owner or another person), a quantity wa
 
 Whose wish a gift is cannot be changed after it is created, as moving it from the owner to someone else would reveal purchases. Remove it and create it again instead.
 
+The admin area's Gifts page, and "Add gifts" on a list's page, can be narrowed by part of a name (ignoring case) and by whose wish it is. What is on a list is always shown in full. The choice is kept while editing a gift, and starts empty when the page is opened again.
+
 ### Priority
 
 A gift's priority is Highest, High, Medium (the default), Low or Lowest, as on an Amazon wish list. It belongs to the gift, so it is the same on every list, and a duplicate keeps it.
