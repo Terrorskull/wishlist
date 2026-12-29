@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import { api } from '../api'
 import { useLoad } from '../admin/useLoad'
 import type { Theme } from '../themes'
-import Banner from './Banner'
+import Banner, { ThemeArt } from './Banner'
 
 export type PublicSummary = { id: number; title: string; theme: Theme; wishers: string[] }
 
@@ -29,9 +29,14 @@ export default function Home() {
         )}
         {data?.length === 0 && <p className="notice">No public lists right now.</p>}
         {data?.map((list) => (
-          <Link key={list.id} className="item public-list" to={`/lists/${list.id}`}>
-            <h2>{list.title}</h2>
-            <p className="meta">{wishesOf(list.wishers)}</p>
+          <Link key={list.id} className="public-list" data-theme={list.theme} to={`/lists/${list.id}`}>
+            <div className="art">
+              <ThemeArt theme={list.theme} />
+            </div>
+            <div className="about">
+              <h2>{list.title}</h2>
+              <p className="meta">{wishesOf(list.wishers)}</p>
+            </div>
           </Link>
         ))}
       </main>
