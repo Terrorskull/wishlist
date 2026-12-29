@@ -7,6 +7,9 @@ declare(strict_types=1);
 const SESSION_NAME = 'wishlist';
 const SESSION_SECONDS = 8 * 60 * 60;
 const MAX_LOGIN_FAILURES = 5;
+// Marks a browser the admin has logged in on. It only hides purchases, and grants nothing.
+const OWNER_COOKIE = 'wishlist_owner';
+const OWNER_SECONDS = 365 * 24 * 60 * 60;
 
 /**
  * The settings for session_start(). Creates the configured session folder if it is
@@ -64,6 +67,23 @@ function is_admin(): bool
     return $admin;
 }
 
+/** True in the admin's own browser, also after the login has ended. */
+function is_owner_browser(): bool
+{
+    return isset($_COOKIE[OWNER_COOKIE]) || is_admin();
+}
+
+function set_owner_cookie(string $value, int $expires): void
+{
+    setcookie(OWNER_COOKIE, $value, [
+        'expires' => $expires,
+        'path' => '/',
+        'secure' => config()['cookie_secure'],
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+}
+
 function require_admin(): void
 {
     if (!is_admin()) {
@@ -105,6 +125,8 @@ function log_in(string $password): void
     }
 
     $forget->execute([$attempt]);
+    // Ahead of the session, so the session cookie stays the last one sent.
+    set_owner_cookie('1', time() + OWNER_SECONDS);
     start_session();
     session_regenerate_id(true);
     $_SESSION['wishlist_admin'] = true;
@@ -112,6 +134,8 @@ function log_in(string $password): void
 
 function log_out(): void
 {
+    // Also when the login has already ended, so a page left open can still remove it.
+    set_owner_cookie('', 1);
     if (!isset($_COOKIE[SESSION_NAME])) {
         return;
     }
