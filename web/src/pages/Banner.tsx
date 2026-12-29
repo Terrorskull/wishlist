@@ -215,12 +215,134 @@ function Anniversary() {
   )
 }
 
+const BLOSSOM = ['#f7a8c4', '#ffd1e0', '#ffffff']
+
+/** A blossoming branch and drifting petals over tulips. The tulips stand clear of the title. */
+function Spring() {
+  return (
+    <Art>
+      <Sky id="blossomsky" stops={[[0, '#b5dcf2'], [1, '#e9f5ea']]} />
+      <path d="M0 200C280 140 560 175 820 205s520-10 780-55v130H0z" fill="#b9dcae" />
+      <g fill="none" stroke="#6b4a3a" strokeLinecap="round">
+        <path d="M1620 18C1420 60 1180 20 980 52S760 66 690 40" strokeWidth="11" />
+        <path d="M1330 42q-50 50-120 58M1090 40q-40 40-100 46M880 57q-30 30-80 30" strokeWidth="5" />
+      </g>
+      {range(90).map((i) => {
+        // Blossoms sit close to the branch, thinning toward its tip.
+        const x = 690 + scatter(i + 1, 900)
+        const y = 22 + scatter(i * 7 + 3, 70)
+        const r = 5 + scatter(i * 3 + 5, 6)
+        return (
+          <g key={i} transform={`translate(${x} ${y})`} fill={BLOSSOM[i % BLOSSOM.length]}>
+            {range(5).map((petal) => (
+              <circle key={petal} cy={-r * 0.8} r={r * 0.7} transform={`rotate(${petal * 72})`} />
+            ))}
+            <circle r={r * 0.45} fill="#f2c14e" />
+          </g>
+        )
+      })}
+      {range(60).map((i) => (
+        <ellipse
+          key={i}
+          rx="7"
+          ry="4"
+          fill="#f29bbb"
+          opacity="0.8"
+          transform={`translate(${scatter(i + 41, WIDTH)} ${60 + scatter(i * 11 + 2, 160)}) rotate(${scatter(i + 17, 180)})`}
+        />
+      ))}
+      <path d="M0 240C320 200 640 250 960 232s420-30 640-6v54H0z" fill="#eef6ee" />
+      {range(12).map((i) => {
+        const x = 1060 + i * 46 + scatter(i + 8, 20)
+        const y = 196 + scatter(i * 5 + 1, 34)
+        return (
+          <g key={i}>
+            <path d={`M${x} ${y}v44M${x} ${y + 40}q-4-20-18-24M${x} ${y + 40}q4-20 18-24`} fill="none" stroke="#3f7d4a" strokeWidth="4" />
+            <path d={`M${x - 13} ${y - 22}l7 9 6-13 6 13 7-9v14a13 13 0 01-26 0z`} fill={['#d6336c', '#f08c2e', '#8e5bd1'][i % 3]} />
+          </g>
+        )
+      })}
+    </Art>
+  )
+}
+
+/** A sun over the sea, with a beach umbrella and ball on the sand. */
+function Summer() {
+  return (
+    <Art>
+      <Sky id="summersky" stops={[[0, '#7cc6ee'], [1, '#fdf0d0']]} />
+      <circle cx="990" cy="72" r="70" fill="#ffe08a" opacity="0.5" />
+      <circle cx="990" cy="72" r="46" fill="#ffc83d" />
+      {[[260, 60], [700, 42], [1380, 76]].map(([x, y]) => (
+        <path key={x} d={`M${x} ${y}a22 22 0 0140-12 28 28 0 0150 6 18 18 0 01-4 34h-78a15 15 0 01-8-28z`} fill="#fff" opacity="0.85" />
+      ))}
+      <path d="M0 160h1600v120H0z" fill="#5fb6cf" />
+      {[[176, '#86cbdc'], [198, '#a9dbe4']].map(([y, color]) => (
+        <path
+          key={y}
+          d={`M0 ${y}${range(16)
+            .map((i) => ` q50 ${i % 2 ? 14 : -14} 100 0`)
+            .join('')}V280H0z`}
+          fill={color as string}
+        />
+      ))}
+      <path d="M0 232C300 206 640 240 960 222s440-26 640-2v60H0z" fill="#f7efe0" />
+      <g transform="translate(-60 0)">
+      <path d="M1180 122l26 122" stroke="#8a5a3b" strokeWidth="6" strokeLinecap="round" />
+      <path d="M1080 142c6-92 176-118 204-26-20-10-34-6-48 6-16-14-36-12-52 4-14-12-34-8-48 10-16-10-36-8-56 6z" fill="#e8504f" />
+      <path d="M1180 66c-30 14-48 42-48 70 14-18 34-22 48-10z M1180 66c28 8 50 30 56 56-16-14-36-12-52 4z" fill="#fff" opacity="0.9" />
+      </g>
+      <g transform="translate(1210 228)">
+        <circle r="24" fill="#fff" />
+        <path d="M0-24a24 24 0 0121 36L0 0z" fill="#e8504f" />
+        <path d="M0 0l-21 12A24 24 0 01-21-12z" fill="#0a6c96" />
+        <path d="M0 0l21 12A24 24 0 010 24z" fill="#ffc83d" />
+      </g>
+    </Art>
+  )
+}
+
+const LEAVES = ['#e8702a', '#c8401f', '#f2a93b', '#9a5b1e']
+
+/** Falling leaves over pumpkins at dusk. */
+function Fall() {
+  return (
+    <Art>
+      <Sky id="autumnsky" stops={[[0, '#8a4524'], [0.6, '#5a2e1c'], [1, '#22160f']]} />
+      {range(85).map((i) => (
+        <path
+          key={i}
+          d="M0-18C10-12 16-2 8 8 5 12 2 13 0 14c-2-1-5-2-8-6-8-10-2-20 8-26zM0-10V22"
+          fill={LEAVES[i % LEAVES.length]}
+          stroke={LEAVES[i % LEAVES.length]}
+          strokeWidth="1.5"
+          opacity={0.45 + scatter(i + 60, 0.5)}
+          transform={`translate(${scatter(i + 5, WIDTH)} ${scatter(i * 9 + 4, 210)}) rotate(${scatter(i + 33, 360)}) scale(${0.45 + scatter(i + 77, 0.6)})`}
+        />
+      ))}
+      <path d="M0 232C300 190 620 245 940 218s440-30 660 4v58H0z" fill="#3a2314" />
+      {[[1075, 222, 0.6], [1170, 214, 1], [1262, 228, 0.7], [1400, 208, 0.85], [1500, 218, 0.6]].map(([x, y, size]) => (
+        <g key={x} transform={`translate(${x} ${y}) scale(${size})`}>
+          <path d="M-3-30q0-16 14-20l5 8q-10 3-9 13z" fill="#5d7a2e" />
+          <ellipse cx="-20" rx="24" ry="30" fill="#d9651f" />
+          <ellipse cx="20" rx="24" ry="30" fill="#d9651f" />
+          <ellipse rx="24" ry="33" fill="#f08c2e" />
+        </g>
+      ))}
+      <path d="M0 252C320 232 680 268 1000 250s400-14 600 0v30H0z" fill="#22160f" />
+    </Art>
+  )
+}
+
 const ART: Record<Theme, () => ReactNode> = {
   lights: Lights,
   wrap: GiftWrap,
   snow: Snow,
   birthday: Birthday,
   anniversary: Anniversary,
+  spring: Spring,
+  summer: Summer,
+  fall: Fall,
 }
 
 /** A theme's picture on its own. An unknown theme gets the lights. */

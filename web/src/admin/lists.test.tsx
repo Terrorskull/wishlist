@@ -510,7 +510,7 @@ test('a theme is chosen on the list page and saved with its details', async () =
   show('/admin/lists/5')
   const select = await screen.findByRole<HTMLSelectElement>('combobox', { name: 'Theme' })
   expect([...select.options].map((option) => option.text)).toEqual([
-    'String lights', 'Gift wrap', 'Snowy day', 'Birthday', 'Anniversary',
+    'String lights', 'Gift wrap', 'Snowy day', 'Birthday', 'Anniversary', 'Spring', 'Summer', 'Fall',
   ])
 
   fireEvent.change(select, { target: { value: 'birthday' } })

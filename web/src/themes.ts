@@ -5,6 +5,9 @@ export const THEMES = [
   { id: 'snow', label: 'Snowy day' },
   { id: 'birthday', label: 'Birthday' },
   { id: 'anniversary', label: 'Anniversary' },
+  { id: 'spring', label: 'Spring' },
+  { id: 'summer', label: 'Summer' },
+  { id: 'fall', label: 'Fall' },
 ] as const
 
 export type Theme = (typeof THEMES)[number]['id']

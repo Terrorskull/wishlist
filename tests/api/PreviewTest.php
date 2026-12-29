@@ -82,7 +82,8 @@ final class PreviewTest extends ApiTestCase
     public static function themes(): array
     {
         return [['lights', '/og.png'], ['birthday', '/og-birthday.png'], ['wrap', '/og-wrap.png'],
-            ['snow', '/og-snow.png'], ['anniversary', '/og-anniversary.png']];
+            ['snow', '/og-snow.png'], ['anniversary', '/og-anniversary.png'],
+            ['spring', '/og-spring.png'], ['summer', '/og-summer.png'], ['fall', '/og-fall.png']];
     }
 
     #[DataProvider('themes')]
