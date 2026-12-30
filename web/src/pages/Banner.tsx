@@ -334,6 +334,76 @@ function Fall() {
   )
 }
 
+/** The side of one square in the pixel art. */
+const PX = 8
+
+/** A small figure drawn from rows of letters, one square each. A dot is left clear. */
+function Sprite({ x, y, rows, colors }: { x: number; y: number; rows: string[]; colors: Record<string, string> }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      {rows.flatMap((row, r) =>
+        [...row].map((key, c) =>
+          key === '.' ? null : <rect key={`${r}-${c}`} x={c * PX} y={r * PX} width={PX} height={PX} fill={colors[key]} />,
+        ),
+      )}
+    </g>
+  )
+}
+
+const COIN = ['.gg.', 'glgg', 'glgg', 'glgg', 'glgg', '.gg.']
+const HERO = ['..hhhh..', '.hhhhhh.', '.hssese.', '..ssss..', '.tttttt.', 'sttyytts', '..tttt..', '..b..b..', '.bb..bb.']
+const SLIME = ['..mmmm..', '.mmmmmm.', 'mwemmwem', 'mmmmmmmm', 'mmmmmmmm', 'm.mm.mm.']
+
+/** A night level from a video game: ledges, coins, a hero and a slime. The figures stand clear of the title. */
+function Pixel() {
+  return (
+    <Art>
+      <g shapeRendering="crispEdges">
+        <Sky id="pixelsky" stops={[[0, '#2d2a6e'], [1, '#14132b']]} />
+        {range(70).map((i) => (
+          <rect
+            key={i}
+            x={Math.floor(scatter(i + 4, WIDTH) / PX) * PX}
+            y={Math.floor(scatter(i + 610, 180) / PX) * PX}
+            width={i % 9 ? 4 : 8}
+            height={i % 9 ? 4 : 8}
+            fill="#fff"
+            opacity={0.3 + scatter(i + 25, 0.5)}
+          />
+        ))}
+        <g transform="translate(-1140 0)">
+        <path d="M1456 24h48v8h16v16h8v48h-8v16h-16v8h-48v-8h-16V96h-8V48h8V32h16z" fill="#e8e6ff" />
+        <path d="M1464 48h16v16h-16zM1488 80h16v16h-16zM1448 88h8v8h-8z" fill="#c4c1ee" />
+        </g>
+        {/* Stepped hills, the far ones first. */}
+        <path d="M0 208h120v-24h80v-24h120v24h80v24h240v-16h96v-24h112v24h96v16h72v-40h88v-32h112v32h88v32h144v-24h152v104H0z" fill="#25245a" />
+        <path d="M0 232h240v-16h160v16h480v-24h80v-16h96v16h80v24h464v48H0z" fill="#1d4a52" />
+        <pattern id="ground" width="32" height="32" patternUnits="userSpaceOnUse" y="264">
+          <rect width="32" height="32" fill="#7a3f2a" />
+          <path d="M0 14h32v2H0zM0 30h32v2H0zM14 0h2v14h-2zM30 16h2v14h-2z" fill="#4a2318" />
+        </pattern>
+        <rect y="264" width={WIDTH} height="16" fill="url(#ground)" />
+        <rect y="264" width={WIDTH} height="6" fill="#63c25a" />
+        {/* Brick ledges. The one in the middle is what a phone shows. */}
+        {[[640, 64, 3], [920, 112, 3], [1224, 144, 4]].map(([x, y, count]) =>
+          range(count).map((i) => (
+            <g key={`${x}-${i}`} transform={`translate(${x + i * 40} ${y})`}>
+              <rect width="40" height="24" fill="#c8693a" />
+              <path d="M0 0h40v4H0z" fill="#eb9560" />
+              <path d="M0 20h40v4H0zM36 4h4v16h-4zM18 4h4v8h-4zM0 12h40v3H0z" fill="#7a3720" />
+            </g>
+          )),
+        )}
+        {[[656, 8], [696, 8], [736, 8], [936, 56], [1000, 56], [1244, 88], [1348, 88]].map(([x, y]) => (
+          <Sprite key={x} x={x} y={y} rows={COIN} colors={{ g: '#ffc83d', l: '#fff0b0' }} />
+        ))}
+        <Sprite x={1112} y={192} rows={HERO} colors={{ h: '#c9a0ff', s: '#ffd3a8', e: '#2a1f33', t: '#2ec4a6', y: '#ffc83d', b: '#e8e6ff' }} />
+        <Sprite x={1304} y={216} rows={SLIME} colors={{ m: '#7be07b', w: '#fff', e: '#14132b' }} />
+      </g>
+    </Art>
+  )
+}
+
 const ART: Record<Theme, () => ReactNode> = {
   lights: Lights,
   wrap: GiftWrap,
@@ -343,6 +413,7 @@ const ART: Record<Theme, () => ReactNode> = {
   spring: Spring,
   summer: Summer,
   fall: Fall,
+  pixel: Pixel,
 }
 
 /** A theme's picture on its own. An unknown theme gets the lights. */
