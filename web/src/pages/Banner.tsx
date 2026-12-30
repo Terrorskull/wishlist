@@ -418,6 +418,198 @@ function Pixel() {
   )
 }
 
+const BEAMS: [number, number, string][] = [
+  [330, 190, '#ff4fa0'],
+  [640, 760, '#35c9d6'],
+  [900, 830, '#ff9f1c'],
+  [1130, 1040, '#8f6bff'],
+  [1390, 1280, '#ff9f1c'],
+]
+
+/**
+ * A club stage: colored spotlights, with a bass guitar leaning by its amp. The stage is its own
+ * picture, so that a wide box keeps it. The bass is where a phone shows it, clear of the title.
+ */
+function Bass() {
+  return (
+    <>
+    <Art>
+      <Sky id="clubsky" stops={[[0, '#241a3a'], [1, '#0e0c14']]} />
+      {BEAMS.map(([from, to, color], i) => (
+        <g key={from}>
+          <linearGradient id={`beam${i}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={color} stopOpacity="0.6" />
+            <stop offset="1" stopColor={color} stopOpacity="0.05" />
+          </linearGradient>
+          <path d={`M${from - 9} 34h18L${to + 75} 280h-150z`} fill={`url(#beam${i})`} />
+        </g>
+      ))}
+      <path d={`M0 8h1600M0 28h1600M0 28${range(40).map(() => 'l20-20 20 20').join('')}`} fill="none" stroke="#4b4658" strokeWidth="3" />
+      {BEAMS.map(([from, , color]) => (
+        <g key={from}>
+          <path d={`M${from - 10} 22h20l5 18h-30z`} fill="#2f2b39" />
+          <ellipse cx={from} cy="40" rx="13" ry="4" fill={color} />
+        </g>
+      ))}
+      {range(22).map((i) => (
+        <g
+          key={i}
+          fill="#ffe2b8"
+          opacity={0.25 + scatter(i + 12, 0.45)}
+          transform={`translate(${i * 73 + scatter(i + 3, 40)} ${65 + scatter(i * 7 + 2, 110)}) rotate(${scatter(i + 30, 30) - 15}) scale(${0.7 + scatter(i + 50, 0.5)})`}
+        >
+          <ellipse rx="8" ry="6" transform="rotate(-20)" />
+          <path d="M5-2v-30q14 4 14 18-4-9-11-9v21z" />
+        </g>
+      ))}
+    </Art>
+    <Art bottom>
+      <path d="M0 240h1600v40H0z" fill="#2b2029" />
+      <path d="M0 240h1600v4H0z" fill="#ff9f1c" opacity="0.7" />
+      <path d="M0 262h1600M180 244v18M520 262v18M860 244v18M1240 262v18M1470 244v18" stroke="#170f16" strokeWidth="2" />
+
+      {/* The amp: a head on a cabinet of four speakers. */}
+      <g>
+        <rect x="1070" y="122" width="132" height="36" rx="5" fill="#191720" stroke="#6a6478" strokeWidth="2" />
+        <rect x="1078" y="130" width="116" height="20" rx="2" fill="#c9c3cf" />
+        {range(6).map((i) => (
+          <circle key={i} cx={1090 + i * 17} cy="140" r="5" fill="#191720" />
+        ))}
+        <circle cx="1188" cy="140" r="3" fill="#ff5a4f" />
+        <rect x="1064" y="160" width="144" height="92" rx="6" fill="#191720" stroke="#6a6478" strokeWidth="2" />
+        <rect x="1073" y="169" width="126" height="74" rx="3" fill="#2a2731" />
+        {[[1105, 188], [1167, 188], [1105, 224], [1167, 224]].map(([x, y]) => (
+          <g key={`${x}-${y}`}>
+            <circle cx={x} cy={y} r="17" fill="#121116" stroke="#4b4658" strokeWidth="2" />
+            <circle cx={x} cy={y} r="6" fill="#4b4658" />
+          </g>
+        ))}
+      </g>
+
+      {/* A pedal, and its cable to the bass and on to the amp. */}
+      <path d="M916 252c-40 22 30 30 60 12s30-14 40-20M928 244c30-30 10 30 80 22s40-24 58-30" fill="none" stroke="#08070a" strokeWidth="3" />
+      <rect x="896" y="236" width="36" height="18" rx="3" fill="#35c9d6" />
+      <circle cx="906" cy="242" r="3" fill="#121116" />
+      <circle cx="922" cy="242" r="3" fill="#121116" />
+      <rect x="908" y="247" width="12" height="4" fill="#e6e2ea" />
+
+      {/* The bass, drawn upright from the bottom of its body, then leaned toward the amp. */}
+      <g transform="translate(1008 253) rotate(11) scale(0.8)">
+        <path d="M0 0C-24 0-34-11-32-26c1-9 11-12 11-19 0-9-12-17-9-30 3-10 14-4 20 9h20c5-9 14-12 17-4 3 9-8 17-8 25s13 9 13 22C32-8 20 0 0 0z" fill="#e8504f" stroke="#ffb3a8" strokeWidth="1.5" />
+        <path d="M-14-58h24c-2 12 12 20 10 34-2 10-18 8-22 0s-18-12-12-34z" fill="#f7efe0" />
+        <path d="M-5-58h10v-86H-5z" fill="#d9a066" />
+        <path d="M-3.500-58h7v-86h-7z" fill="#5a3a2a" />
+        <path d={range(9).map((i) => `M-3.500 ${-64 - i * 9}h7`).join('')} stroke="#d6d2da" strokeWidth="1" />
+        <path d="M-5-142l-6-10v-22q0-8 9-8t8 10l-1 30z" fill="#d9a066" />
+        {range(4).map((i) => (
+          <g key={i} fill="#e6e2ea">
+            <path d={`M-10 ${-174 + i * 8}h-7`} stroke="#e6e2ea" strokeWidth="2" />
+            <circle cx="-19" cy={-174 + i * 8} r="3.500" />
+          </g>
+        ))}
+        <path d="M-10-44h20v7h-20zM-10-30h20v7h-20z" fill="#191720" />
+        <path d="M-9-15h18v6H-9z" fill="#c9c3cf" />
+        <path d="M-3-12v-136M-1-12v-144M1-12v-152M3-12v-160" stroke="#fff" strokeWidth="0.7" opacity="0.85" />
+      </g>
+    </Art>
+    </>
+  )
+}
+
+const PRINTS = ['#f2a65a', '#6fb3d2', '#8fbf7f', '#c58bc9', '#e8766a']
+
+/**
+ * A mirrorless camera on a tripod at sunset, under a line of drying prints. It is four pictures on
+ * top of each other, so that a wide box keeps the ground, with the prints behind the camera. The
+ * camera is where a phone shows it, clear of the title.
+ */
+function Photo() {
+  return (
+    <>
+    <Art>
+      <Sky id="goldenhour" stops={[[0, '#1f2f4a'], [0.55, '#8a4f62'], [1, '#e8894f']]} />
+    </Art>
+    <Art bottom>
+      <circle cx="740" cy="196" r="66" fill="#ffd27a" opacity="0.3" />
+      <circle cx="740" cy="196" r="42" fill="#ffd27a" />
+      <path d="M0 216l150-74 110 52 130-82 170 108 120-44 130 46 190-108 150 92 140-58 130 62 180-70v150H0z" fill="#4d3a55" />
+      <path d="M0 240l200-52 170 38 210-44 220 50 190-36 230 40 200-48 180 30v62H0z" fill="#2b2a3d" />
+      <path d="M0 254C300 232 640 262 940 248s420-20 660 2v30H0z" fill="#161a24" />
+    </Art>
+    <Art>
+      <path
+        d={`M0 14${range(WIDTH / SWAG)
+          .map((i) => ` Q${i * SWAG + SWAG / 2} 40 ${(i + 1) * SWAG} 14`)
+          .join('')}`}
+        fill="none"
+        stroke="#e8edf1"
+        strokeWidth="2"
+        opacity="0.7"
+      />
+      {range((WIDTH / SWAG) * 2).map((i) => {
+        // Two prints hang from each swag of the line.
+        const t = i % 2 ? 0.72 : 0.28
+        const x = Math.floor(i / 2) * SWAG + t * SWAG
+        const y = 14 + 52 * t * (1 - t)
+        return (
+          <g key={i} transform={`translate(${x} ${y}) rotate(${scatter(i + 14, 14) - 7})`}>
+            <rect x="-25" y="2" width="50" height="58" rx="2" fill="#f7f3ea" />
+            <rect x="-20" y="7" width="40" height="38" fill={PRINTS[i % PRINTS.length]} />
+            <circle cx={scatter(i + 8, 20) - 10} cy="18" r="5" fill="#fff3c4" />
+            <path d="M-20 45v-8l13-14 10 11 7-7 10 11v7z" fill="#2b3a4a" />
+            <rect x="-4" y="-4" width="8" height="13" rx="2" fill="#d9a066" />
+          </g>
+        )
+      })}
+    </Art>
+    <Art bottom>
+      <g stroke="#0c0e13" strokeWidth="7" strokeLinecap="round">
+        <path d="M990 204l-44 62M990 204l44 62M990 204v60" />
+      </g>
+      <rect x="974" y="196" width="32" height="12" rx="3" fill="#0c0e13" />
+
+      {/* The camera from the front: grip, viewfinder in the middle, orange ring at the lens mount. */}
+      <g>
+        <path d="M966 132l8-16h32l8 16z" fill="#1d2027" stroke="#5d7080" strokeWidth="1.500" />
+        <rect x="978" y="110" width="24" height="6" rx="1" fill="#5d7080" />
+        <rect x="934" y="123" width="22" height="9" rx="2" fill="#3b424d" />
+        <rect x="1022" y="123" width="26" height="9" rx="2" fill="#3b424d" />
+        <rect x="922" y="131" width="136" height="68" rx="9" fill="#1d2027" stroke="#5d7080" strokeWidth="1.500" />
+        <rect x="922" y="131" width="30" height="68" rx="9" fill="#12141a" />
+        <circle cx="937" cy="139" r="4" fill="#c9d2da" />
+        <circle cx="996" cy="165" r="39" fill="#f26b21" />
+        <circle cx="996" cy="165" r="35" fill="#0c0e13" />
+        <circle cx="996" cy="165" r="28" fill="#20252e" stroke="#4a535f" strokeWidth="2" />
+        <circle cx="996" cy="165" r="18" fill="#17304a" />
+        <circle cx="996" cy="165" r="9" fill="#0a1522" />
+        <ellipse cx="988" cy="156" rx="7" ry="4" fill="#cfe8ff" opacity="0.8" transform="rotate(-40 988 156)" />
+      </g>
+
+      {/* Studio lights for wider screens: a beauty dish and a softbox, both turned to the camera. */}
+      <g stroke="#0c0e13" strokeWidth="5" strokeLinecap="round" fill="none">
+        <path d="M1160 150v108M1160 230l-28 30M1160 230l28 30" />
+        <path d="M1290 160v98M1290 230l-28 30M1290 230l28 30" />
+      </g>
+      <g>
+        <path d="M1128 146L1070 104v100z" fill="#fff3d6" opacity="0.14" />
+        {/* The dish: a shallow bowl on its flash head, with the small round reflector in front. */}
+        <rect x="1152" y="134" width="30" height="24" rx="5" fill="#1d2027" stroke="#5d7080" strokeWidth="1.500" />
+        <path d="M1132 108Q1166 122 1166 146T1132 184z" fill="#3b424d" stroke="#8a9aa8" strokeWidth="2" />
+        <ellipse cx="1132" cy="146" rx="15" ry="38" fill="#f7f3ea" stroke="#c9d2da" strokeWidth="3" />
+        <path d="M1132 146h-18" stroke="#8a9aa8" strokeWidth="3" />
+        <ellipse cx="1112" cy="146" rx="5" ry="13" fill="#c9d2da" stroke="#5d7080" strokeWidth="2" />
+      </g>
+      <g>
+        <path d="M1244 112L1200 100v130l44-28z" fill="#fff3d6" opacity="0.14" />
+        <path d="M1244 112l46 30v30l-46 30z" fill="#1d2027" stroke="#5d7080" strokeWidth="1.500" />
+        <rect x="1284" y="144" width="24" height="26" rx="5" fill="#12141a" stroke="#5d7080" strokeWidth="1.500" />
+        <path d="M1236 108l12 4v90l-12 4z" fill="#fffaf0" />
+      </g>
+    </Art>
+    </>
+  )
+}
+
 const ART: Record<Theme, () => ReactNode> = {
   lights: Lights,
   wrap: GiftWrap,
@@ -428,6 +620,8 @@ const ART: Record<Theme, () => ReactNode> = {
   summer: Summer,
   fall: Fall,
   pixel: Pixel,
+  bass: Bass,
+  photo: Photo,
 }
 
 /** A theme's picture on its own. An unknown theme gets the lights. */
