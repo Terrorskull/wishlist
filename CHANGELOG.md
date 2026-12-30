@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/Terrorskull/wishlist/compare/v1.4.0...v1.5.0) (2026-12-30)
+
+
+### Features
+
+* add a video games list theme ([6954d7f](https://github.com/Terrorskull/wishlist/commit/6954d7fd71ad8152bbdc627ca8032889ccae1fab))
+
 ## [1.4.0](https://github.com/Terrorskull/wishlist/compare/v1.3.0...v1.4.0) (2026-12-29)
 
 
