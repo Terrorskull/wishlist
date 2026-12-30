@@ -9,6 +9,8 @@ export const THEMES = [
   { id: 'summer', label: 'Summer' },
   { id: 'fall', label: 'Fall' },
   { id: 'pixel', label: 'Video games' },
+  { id: 'bass', label: 'Bass guitar' },
+  { id: 'photo', label: 'Photography' },
 ] as const
 
 export type Theme = (typeof THEMES)[number]['id']

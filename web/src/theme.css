@@ -187,6 +187,38 @@
   --sub: #d8e6ff;
 }
 
+[data-theme='bass'] {
+  --bg: #121116;
+  --card: #1e1c23;
+  --raised: #2a2731;
+  --border: #36323f;
+  --line-strong: #6a6478;
+  --accent: #ff9f1c;
+  --accent-hover: #ffb24a;
+  --on-accent: #1a1206;
+  --link: #ffb24a;
+  --heading: #fff;
+  --text: #ece9ef;
+  --muted: #aca6b8;
+  --sub: #ffe2b8;
+}
+
+[data-theme='photo'] {
+  --bg: #11161b;
+  --card: #1b232b;
+  --raised: #252f39;
+  --border: #303c47;
+  --line-strong: #5d7080;
+  --accent: #f26b21;
+  --accent-hover: #ff8240;
+  --on-accent: #180a02;
+  --link: #ff9157;
+  --heading: #fff;
+  --text: #e8edf1;
+  --muted: #a3b1bd;
+  --sub: #ffe6cc;
+}
+
 @media (min-width: 700px) {
   :root {
     --gutter: 32px;

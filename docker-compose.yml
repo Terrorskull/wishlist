@@ -68,6 +68,8 @@ services:
       - ./web/dist/og-summer.png:/var/www/html/og-summer.png:ro
       - ./web/dist/og-fall.png:/var/www/html/og-fall.png:ro
       - ./web/dist/og-pixel.png:/var/www/html/og-pixel.png:ro
+      - ./web/dist/og-bass.png:/var/www/html/og-bass.png:ro
+      - ./web/dist/og-photo.png:/var/www/html/og-photo.png:ro
     environment:
       DB_HOST: db-test
       ADMIN_PASSWORD: testpassword
