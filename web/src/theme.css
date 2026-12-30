@@ -171,6 +171,22 @@
   --sub: #ffe0bd;
 }
 
+[data-theme='pixel'] {
+  --bg: #14132b;
+  --card: #201f3f;
+  --raised: #2b2a52;
+  --border: #35346a;
+  --line-strong: #6664a8;
+  --accent: #ffc83d;
+  --accent-hover: #ffd666;
+  --on-accent: #14132b;
+  --link: #ffd666;
+  --heading: #fff;
+  --text: #ecebfa;
+  --muted: #b4b2da;
+  --sub: #d8e6ff;
+}
+
 @media (min-width: 700px) {
   :root {
     --gutter: 32px;

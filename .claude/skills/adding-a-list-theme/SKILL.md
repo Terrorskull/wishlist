@@ -20,6 +20,7 @@ Ask the user what the theme should feel like, and show them the banner and color
 | `web/public/og-<id>.png` | New 1200x630 link preview picture |
 | `docker-compose.yml` | Mount `og-<id>.png` under `web-test` |
 | `tests/api/PreviewTest.php` | Add the pair to `themes()` |
+| `web/src/admin/lists.test.tsx` | Add the label to the theme options test |
 | `docs/superpowers/specs/2026-12-26-wishlist-design.md` | Name it under Look and feel |
 
 ## Details that are easy to miss

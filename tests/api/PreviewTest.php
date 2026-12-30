@@ -83,7 +83,8 @@ final class PreviewTest extends ApiTestCase
     {
         return [['lights', '/og.png'], ['birthday', '/og-birthday.png'], ['wrap', '/og-wrap.png'],
             ['snow', '/og-snow.png'], ['anniversary', '/og-anniversary.png'],
-            ['spring', '/og-spring.png'], ['summer', '/og-summer.png'], ['fall', '/og-fall.png']];
+            ['spring', '/og-spring.png'], ['summer', '/og-summer.png'], ['fall', '/og-fall.png'],
+            ['pixel', '/og-pixel.png']];
     }
 
     #[DataProvider('themes')]
