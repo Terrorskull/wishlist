@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/Terrorskull/wishlist/compare/v1.5.0...v1.5.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* keep the ground and figures in view on the video games theme ([7a61216](https://github.com/Terrorskull/wishlist/commit/7a6121682e78763cf45fea597c21cb7d208aa686))
+
 ## [1.5.0](https://github.com/Terrorskull/wishlist/compare/v1.4.0...v1.5.0) (2026-12-30)
 
 
