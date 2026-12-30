@@ -66,10 +66,10 @@ function Lights() {
 
 const PARTY = ['#ff7a64', '#ffd166', '#6ee7b7', '#8ecbff', '#d6a6ff']
 
-/** The frame every picture is drawn in. The top is kept when the sides are cut off. */
-function Art({ children }: { children: ReactNode }) {
+/** The frame every picture is drawn in. A box wider than the picture cuts off the bottom, or the top if `bottom`. */
+function Art({ bottom, children }: { bottom?: boolean; children: ReactNode }) {
   return (
-    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio={`xMidY${bottom ? 'Max' : 'Min'} slice`} aria-hidden="true">
       {children}
     </svg>
   )
@@ -354,9 +354,14 @@ const COIN = ['.gg.', 'glgg', 'glgg', 'glgg', 'glgg', '.gg.']
 const HERO = ['..hhhh..', '.hhhhhh.', '.hssese.', '..ssss..', '.tttttt.', 'sttyytts', '..tttt..', '..b..b..', '.bb..bb.']
 const SLIME = ['..mmmm..', '.mmmmmm.', 'mwemmwem', 'mmmmmmmm', 'mmmmmmmm', 'm.mm.mm.']
 
-/** A night level from a video game: ledges, coins, a hero and a slime. The figures stand clear of the title. */
+/**
+ * A night level from a video game: ledges, coins, a hero and a slime. It is three pictures on
+ * top of each other, so that a wide or short box keeps both the sky and the ground. The figures
+ * stand between the ledges, never under one, and clear of the title.
+ */
 function Pixel() {
   return (
+    <>
     <Art>
       <g shapeRendering="crispEdges">
         <Sky id="pixelsky" stops={[[0, '#2d2a6e'], [1, '#14132b']]} />
@@ -371,21 +376,31 @@ function Pixel() {
             opacity={0.3 + scatter(i + 25, 0.5)}
           />
         ))}
+      </g>
+    </Art>
+    <Art bottom>
+      <g shapeRendering="crispEdges">
+        {/* Stepped hills, the far ones first. */}
+        <path d="M0 208h120v-24h80v-24h120v24h80v24h240v-16h96v-24h112v24h96v16h72v-40h88v-32h112v32h88v32h144v-24h152v104H0z" fill="#25245a" />
+        <path d="M0 232h240v-16h160v16h480v-24h80v-16h96v16h80v24h464v48H0z" fill="#1d4a52" />
+        <pattern id="ground" width="32" height="32" patternUnits="userSpaceOnUse" y="268">
+          <rect width="32" height="32" fill="#7a3f2a" />
+          <path d="M0 14h32v2H0zM0 30h32v2H0zM14 0h2v14h-2zM30 16h2v14h-2z" fill="#4a2318" />
+        </pattern>
+        <rect y="268" width={WIDTH} height="12" fill="url(#ground)" />
+        <rect y="268" width={WIDTH} height="6" fill="#63c25a" />
+        <Sprite x={1144} y={196} rows={HERO} colors={{ h: '#c9a0ff', s: '#ffd3a8', e: '#2a1f33', t: '#2ec4a6', y: '#ffc83d', b: '#e8e6ff' }} />
+        <Sprite x={1072} y={220} rows={SLIME} colors={{ m: '#7be07b', w: '#fff', e: '#14132b' }} />
+      </g>
+    </Art>
+    <Art>
+      <g shapeRendering="crispEdges">
         <g transform="translate(-1140 0)">
         <path d="M1456 24h48v8h16v16h8v48h-8v16h-16v8h-48v-8h-16V96h-8V48h8V32h16z" fill="#e8e6ff" />
         <path d="M1464 48h16v16h-16zM1488 80h16v16h-16zM1448 88h8v8h-8z" fill="#c4c1ee" />
         </g>
-        {/* Stepped hills, the far ones first. */}
-        <path d="M0 208h120v-24h80v-24h120v24h80v24h240v-16h96v-24h112v24h96v16h72v-40h88v-32h112v32h88v32h144v-24h152v104H0z" fill="#25245a" />
-        <path d="M0 232h240v-16h160v16h480v-24h80v-16h96v16h80v24h464v48H0z" fill="#1d4a52" />
-        <pattern id="ground" width="32" height="32" patternUnits="userSpaceOnUse" y="264">
-          <rect width="32" height="32" fill="#7a3f2a" />
-          <path d="M0 14h32v2H0zM0 30h32v2H0zM14 0h2v14h-2zM30 16h2v14h-2z" fill="#4a2318" />
-        </pattern>
-        <rect y="264" width={WIDTH} height="16" fill="url(#ground)" />
-        <rect y="264" width={WIDTH} height="6" fill="#63c25a" />
         {/* Brick ledges. The one in the middle is what a phone shows. */}
-        {[[640, 64, 3], [920, 112, 3], [1224, 144, 4]].map(([x, y, count]) =>
+        {[[640, 64, 3], [920, 112, 3], [1224, 136, 4]].map(([x, y, count]) =>
           range(count).map((i) => (
             <g key={`${x}-${i}`} transform={`translate(${x + i * 40} ${y})`}>
               <rect width="40" height="24" fill="#c8693a" />
@@ -394,13 +409,12 @@ function Pixel() {
             </g>
           )),
         )}
-        {[[656, 8], [696, 8], [736, 8], [936, 56], [1000, 56], [1244, 88], [1348, 88]].map(([x, y]) => (
+        {[[656, 8], [696, 8], [736, 8], [936, 56], [1000, 56], [1244, 80], [1348, 80]].map(([x, y]) => (
           <Sprite key={x} x={x} y={y} rows={COIN} colors={{ g: '#ffc83d', l: '#fff0b0' }} />
         ))}
-        <Sprite x={1112} y={192} rows={HERO} colors={{ h: '#c9a0ff', s: '#ffd3a8', e: '#2a1f33', t: '#2ec4a6', y: '#ffc83d', b: '#e8e6ff' }} />
-        <Sprite x={1304} y={216} rows={SLIME} colors={{ m: '#7be07b', w: '#fff', e: '#14132b' }} />
       </g>
     </Art>
+    </>
   )
 }
 
