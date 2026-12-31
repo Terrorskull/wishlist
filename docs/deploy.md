@@ -20,7 +20,7 @@ Uploads are automatic (below). The database, `config.php` and the server setting
 
 ## Automatic deploy
 
-`.github/workflows/deploy.yml` tests every pull request to `main`. A push to `main` runs the tests, builds, and copies the result into `DOCROOT` with `rsync --delete`: **files in `DOCROOT` that are not in the repository are removed.** These are left alone, wherever noted:
+`.github/workflows/deploy.yml` tests every pull request to `main`, except one that changes only the version and changelog files, as a release does. A push to `main` runs the tests, builds, and copies the result into `DOCROOT` with `rsync --delete`: **files in `DOCROOT` that are not in the repository are removed.** These are left alone, wherever noted:
 
 - `api/config.php` and `api/uploads/`
 - `.well-known/`, `cgi-bin/`, `error_log`, `.htaccess.ea4bak`, `.user.ini` and `php.ini` (in any folder)

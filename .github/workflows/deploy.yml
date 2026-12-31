@@ -5,6 +5,12 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    # A release pull request changes only these. GitHub holds runs on it for approval, and
+    # merging first leaves a failed one. The push to main still tests before it deploys.
+    paths-ignore:
+      - version.txt
+      - CHANGELOG.md
+      - .release-please-manifest.json
   workflow_dispatch:
     inputs:
       dry_run:
