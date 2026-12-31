@@ -6,6 +6,7 @@ import BoughtCounts from './BoughtCounts'
 import GiftFilter, { NO_FILTER, current, matches } from './GiftFilter'
 import GiftForm from './GiftForm'
 import LoadStatus from './LoadStatus'
+import PriceReport, { usePriceCheck } from './PriceCheck'
 import type { List } from './Lists'
 import { fromCents } from './money'
 import { SessionContext, saveError } from './session'
@@ -60,6 +61,8 @@ export default function Gifts() {
   /** The ids ticked for removing together, or null when not selecting. */
   const [selected, setSelected] = useState<number[] | null>(null)
 
+  const prices = usePriceCheck()
+
   /** True when the change was saved. */
   async function act(path: string, body: object = {}) {
     setBusy(true)
@@ -74,6 +77,14 @@ export default function Gifts() {
     await load()
     setBusy(false)
     return saved
+  }
+
+  async function checkPrices(all: Gift[]) {
+    setBusy(true)
+    setError('')
+    await prices.run(all.filter((gift) => !gift.removed && gift.url))
+    await load()
+    setBusy(false)
   }
 
   function remove(gift: Gift) {
@@ -153,6 +164,11 @@ export default function Gifts() {
                   Select gifts
                 </button>
               )}
+              {gifts.some((gift) => !gift.removed && gift.url) && (
+                <button type="button" className="undo" disabled={busy || failed} onClick={() => void checkPrices(gifts)}>
+                  Check prices
+                </button>
+              )}
             </div>
           )}
           <label className="check">
@@ -166,6 +182,7 @@ export default function Gifts() {
           </label>
         </div>
         {status}
+        <PriceReport report={prices.report} stop={prices.stop} close={prices.close} />
         {gifts.length === 0 ? (
           <p className="notice">No gifts yet.</p>
         ) : (

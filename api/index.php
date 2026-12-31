@@ -50,6 +50,7 @@ route('POST', '/admin/gifts/{id}', update_gift(...));
 route('POST', '/admin/gifts/{id}/remove', remove_gift(...));
 route('POST', '/admin/gifts/{id}/duplicate', duplicate_gift(...));
 route('POST', '/admin/gifts/{id}/delete', delete_gift(...));
+route('POST', '/admin/gifts/{id}/price', refresh_price(...));
 
 route('GET', '/admin/tags', list_tags(...));
 route('POST', '/admin/tags/{id}', rename_tag(...));
