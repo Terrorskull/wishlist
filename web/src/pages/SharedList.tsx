@@ -5,6 +5,7 @@ import type { Theme } from '../themes'
 import Banner from './Banner'
 import GiftCard, { type SharedGift } from './GiftCard'
 import NotFound from './NotFound'
+import useGiftView from './useGiftView'
 import usePageTheme from './usePageTheme'
 
 /** When hidden, the gifts come without what is left or what was bought here. */
@@ -120,6 +121,8 @@ function ListPage({ path }: { path: string }) {
     busy.current = false
   }
 
+  const { controls, shown } = useGiftView(list?.gifts ?? [])
+
   if (missing) return <NotFound />
 
   // Saying whose wish each gift is tells nothing when they are all one person's.
@@ -157,7 +160,8 @@ function ListPage({ path }: { path: string }) {
               </div>
             )}
             {list.gifts.length === 0 && <p className="notice">No gifts on this list yet.</p>}
-            {list.gifts.map((gift) => (
+            {controls}
+            {shown.map((gift) => (
               <GiftCard
                 key={gift.id}
                 // Hidden gifts are drawn view only, so these stand-ins show nothing.

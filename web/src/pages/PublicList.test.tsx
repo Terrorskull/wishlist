@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import Home from './Home'
@@ -67,4 +67,14 @@ test('a list that is not public is not available', async () => {
   expect(await screen.findByText('This link is not available')).toBeTruthy()
   expect(screen.getByText('Ask whoever sent it for a new one.')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'See the public lists' }).getAttribute('href')).toBe('/')
+})
+
+test('a public list can be sorted and narrowed by price', async () => {
+  show('/lists/3', { ...summary, gifts: [{ ...gift, id: 2, name: 'Telescope', priceCents: 30000 }, gift] })
+  await screen.findByRole('article', { name: 'Kite' })
+  fireEvent.change(screen.getByRole('combobox', { name: 'Sort' }), { target: { value: 'name' } })
+  const names = screen.getAllByRole('article').map((card) => card.querySelector('h2')?.textContent)
+  expect(names).toEqual(['Kite', 'Telescope'])
+  fireEvent.click(screen.getByRole('button', { name: 'Under $100' }))
+  expect(screen.queryByRole('article', { name: 'Telescope' })).toBeNull()
 })

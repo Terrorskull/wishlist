@@ -157,7 +157,7 @@ test('a removed gift shows "you bought this" and only undo', async () => {
 test('an archived list says it is closed and has no buttons', async () => {
   await showList([gift({ mine: 1 }), removedGift()], { archived: true })
   expect(screen.getByText('This list is closed')).toBeTruthy()
-  expect(screen.queryByRole('button')).toBeNull()
+  expect(screen.queryByRole('button', { name: /^(Bought|Undo)/ })).toBeNull()
 })
 
 test('buying posts the new and old counts and shows the result', async () => {
@@ -791,4 +791,84 @@ test('opening the page again hides purchases again', async () => {
 
   await screen.findByRole('button', { name: 'Show purchases' })
   expect(fetchMock.mock.calls[2][0]).toBe('/api/list/abc123')
+})
+
+const priced = () => [
+  gift({ id: 1, name: 'kit 10', priority: 5, priceCents: 10000 }),
+  gift({ id: 2, name: 'Amp', priority: 4, priceCents: 60000 }),
+  gift({ id: 3, name: 'Kit 2', priority: 3, priceCents: null }),
+  gift({ id: 4, name: 'apple', priority: 2, priceCents: 0 }),
+  gift({ id: 5, name: 'Strap', priority: 1, priceCents: 9999 }),
+]
+
+const names = () => screen.queryAllByRole('article').map((card) => within(card).getByRole('heading').textContent)
+
+const sortBy = (value: string) =>
+  fireEvent.change(screen.getByRole('combobox', { name: 'Sort' }), { target: { value } })
+
+test.each([
+  ['priority', ['kit 10', 'Amp', 'Kit 2', 'apple', 'Strap']],
+  ['name', ['Amp', 'apple', 'Kit 2', 'kit 10', 'Strap']],
+  ['cheapest', ['apple', 'Strap', 'kit 10', 'Amp', 'Kit 2']],
+  ['dearest', ['Amp', 'kit 10', 'Strap', 'apple', 'Kit 2']],
+])('sorts by %s', async (value, expected) => {
+  await showList(priced())
+  sortBy(value)
+  expect(names()).toEqual(expected)
+})
+
+test('a price limit hides dearer and unpriced gifts, and "All" brings them back', async () => {
+  await showList(priced())
+  expect(button('All').getAttribute('aria-pressed')).toBe('true')
+
+  fireEvent.click(button('Under $100'))
+  expect(names()).toEqual(['apple', 'Strap'])
+  expect(button('Under $100').getAttribute('aria-pressed')).toBe('true')
+
+  fireEvent.click(button('Under $500'))
+  expect(names()).toEqual(['kit 10', 'apple', 'Strap'])
+
+  fireEvent.click(button('All'))
+  expect(names()).toHaveLength(5)
+})
+
+test('a removed gift stays last when sorting, and a limit applies to it', async () => {
+  await showList([...priced().slice(0, 2), removedGift({ name: 'Zither', priceCents: 70000 }), priced()[4]])
+  sortBy('dearest')
+  expect(names()).toEqual(['Amp', 'kit 10', 'Strap', 'Zither'])
+  fireEvent.click(button('Under $500'))
+  expect(names()).toEqual(['kit 10', 'Strap'])
+})
+
+test('offers only the limits that hide some gifts and keep some', async () => {
+  await showList([gift({ id: 1, priceCents: 1000 }), gift({ id: 2, priceCents: 20000 })])
+  expect(button('Under $100')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Under $500' })).toBeNull()
+})
+
+test('a list with one cheap gift has no price buttons and no sort menu', async () => {
+  await showList()
+  expect(screen.queryByRole('group', { name: 'Price' })).toBeNull()
+  expect(screen.queryByRole('combobox', { name: 'Sort' })).toBeNull()
+})
+
+test('goes back to all gifts when a refresh makes the chosen limit useless', async () => {
+  await showList(priced())
+  fireEvent.click(button('Under $100'))
+  fetchMock.mockResolvedValueOnce(
+    json(list([gift({ id: 1, priceCents: 20000 }), gift({ id: 2, priceCents: 30000 })])),
+  )
+  await act(async () => {
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  expect(names()).toHaveLength(2)
+})
+
+test('the hidden view sorts and filters without saying anything about purchases', async () => {
+  const hidden = priced().map((one) => ({ ...one, left: undefined, mine: undefined }))
+  await showList(hidden, { hidden: true })
+  sortBy('cheapest')
+  fireEvent.click(button('Under $100'))
+  expect(names()).toEqual(['apple', 'Strap'])
+  expect(screen.queryByText(/left|bought/i)).toBeNull()
 })
