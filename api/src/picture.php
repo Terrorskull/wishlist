@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/stores.php';
+
 // Fetches store pages and pictures, and finds a page's picture. The server fetches an address typed by a user, so every
 // address is checked before it is requested (server-side request forgery).
 
@@ -146,7 +148,7 @@ function send_request(
         // Any compression curl can undo. The size limit applies to the unpacked page.
         CURLOPT_ENCODING => '',
         CURLOPT_USERAGENT => 'Mozilla/5.0 (compatible; WishlistPicture/1.0)',
-        CURLOPT_HTTPHEADER => ["Accept: $accept"],
+        CURLOPT_HTTPHEADER => request_headers($url, $accept),
         CURLOPT_WRITEFUNCTION => function (CurlHandle $curl, string $chunk) use (&$body, &$full, $maxBytes): int {
             $room = $maxBytes - strlen($body);
             $body .= substr($chunk, 0, $room);
