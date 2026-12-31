@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.8.0](https://github.com/Terrorskull/wishlist/compare/v1.7.1...v1.8.0) (2026-12-31)
+
+
+### Features
+
+* back up the database and pictures from a daily cron job ([539aee7](https://github.com/Terrorskull/wishlist/commit/539aee76b965be608c88c1b0f20658f9dee557c7))
+* check saved prices against the store links ([04f349a](https://github.com/Terrorskull/wishlist/commit/04f349a56f2ed18e4a43802766ed80b767dd63a0))
+* delete removed gifts, archived lists and unused people for good ([8c2d6f2](https://github.com/Terrorskull/wishlist/commit/8c2d6f2aae3eed2882ea48f1d19533eb0be66a6d))
+* fill in gift details from music stores ([eb4958b](https://github.com/Terrorskull/wishlist/commit/eb4958b765e81a0faac7b10c2d7d1a42d356ef5e))
+* fill in the price from zZounds ([16b00a0](https://github.com/Terrorskull/wishlist/commit/16b00a0c284973a150aaba29669fd0952c3f6bd3))
+* give a gift a second store link ([fcd8688](https://github.com/Terrorskull/wishlist/commit/fcd86883747534d1d16f608c113462534cc3b589))
+* give a list an occasion date with a countdown ([aae1889](https://github.com/Terrorskull/wishlist/commit/aae1889b36418e9134fbbf93b43e781111890f5d))
+* keep our own copies of store pictures ([545e92c](https://github.com/Terrorskull/wishlist/commit/545e92ccc4c492f802513155bcd52f9897dd131a))
+* offer an Under $50 price limit ([9b7c64f](https://github.com/Terrorskull/wishlist/commit/9b7c64f180a02b2a92a8bb96bdd1a85daa4fecc9))
+* select several gifts and remove them at once ([92eb2ca](https://github.com/Terrorskull/wishlist/commit/92eb2cabc52f87e3f96453e9bdc34c6f1c5892fe))
+
 ## [1.7.1](https://github.com/Terrorskull/wishlist/compare/v1.7.0...v1.7.1) (2026-12-31)
 
 
