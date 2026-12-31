@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Keeps our own copy of a pasted picture. The bytes are untrusted: they are never stored as
+// Keeps our own copy of a pasted or store picture. The bytes are untrusted: they are never stored as
 // sent, only what GD draws from them, and the name and extension are chosen here.
 
 const UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
@@ -50,27 +50,96 @@ function uploads_dir(array $config): string
     return ($config['uploads_dir'] ?? '') ?: dirname(__DIR__) . '/uploads';
 }
 
+/** Why a picture was not saved, in words for the admin. */
+final class PictureRefused extends RuntimeException
+{
+}
+
 /** Saves a shrunk JPEG copy of the picture and returns its file name, or ends the request with 422. */
 function save_picture(string $bytes, string $folder): string
 {
+    try {
+        return keep_picture($bytes, $folder);
+    } catch (PictureRefused $refused) {
+        fail(422, $refused->getMessage());
+    }
+}
+
+/**
+ * The address a gift should hold: our own copy of an outside picture, or the address as it
+ * was if no copy can be made, as when a store refuses the request.
+ */
+function own_picture(?string $url, string $folder, callable $fetch = fetch_picture(...)): ?string
+{
+    if ($url === null || str_starts_with($url, UPLOAD_URL)) {
+        return $url;
+    }
+
+    try {
+        $bytes = $fetch($url);
+        if ($bytes === null) {
+            return $url;
+        }
+        raise_memory_limit(UPLOAD_MEMORY_LIMIT);
+
+        return UPLOAD_URL . keep_picture($bytes, $folder);
+    } catch (PictureRefused) {
+        return $url;
+    } catch (Exception $e) {
+        // A fault of ours, such as a folder that cannot be written. The gift is still saved.
+        error_log((string) $e);
+
+        return $url;
+    }
+}
+
+/**
+ * Makes own copies of the outside pictures gifts already have, removed gifts included.
+ *
+ * @return array{copied: int, kept: list<string>} kept holds the names of gifts left as they were
+ */
+function copy_outside_pictures(PDO $db, string $folder, callable $fetch = fetch_picture(...)): array
+{
+    $select = $db->prepare('SELECT id, name, image_url FROM gifts WHERE image_url IS NOT NULL AND image_url NOT LIKE ? ORDER BY id');
+    $select->execute([UPLOAD_URL . '%']);
+    // Changes nothing if the gift was given another picture meanwhile.
+    $update = $db->prepare('UPDATE gifts SET image_url = ? WHERE id = ? AND image_url = ?');
+
+    $result = ['copied' => 0, 'kept' => []];
+    foreach ($select->fetchAll() as $gift) {
+        $url = own_picture($gift['image_url'], $folder, $fetch);
+        if ($url === $gift['image_url']) {
+            $result['kept'][] = $gift['name'];
+            continue;
+        }
+        $update->execute([$url, $gift['id'], $gift['image_url']]);
+        $result['copied']++;
+    }
+
+    return $result;
+}
+
+/** Saves a shrunk JPEG copy of the picture and returns its file name, or throws PictureRefused. */
+function keep_picture(string $bytes, string $folder): string
+{
     if (strlen($bytes) > UPLOAD_MAX_BYTES) {
-        fail(422, 'The picture must be 5 MB or smaller');
+        throw new PictureRefused('The picture must be 5 MB or smaller');
     }
 
     // Reads only the header. A small file can declare a picture too big to decode.
     $size = @getimagesizefromstring($bytes);
     if ($size === false || !in_array($size[2], UPLOAD_TYPES, true)) {
-        fail(422, 'The picture must be a JPEG, PNG, WebP or GIF');
+        throw new PictureRefused('The picture must be a JPEG, PNG, WebP or GIF');
     }
     [$width, $height] = $size;
     if ($width * $height > UPLOAD_MAX_PIXELS) {
-        fail(422, 'The picture must be 40 megapixels or smaller');
+        throw new PictureRefused('The picture must be 40 megapixels or smaller');
     }
 
     // Silenced, as GD warns about broken files and the error handler would turn that into a 500.
     $source = @imagecreatefromstring($bytes);
     if ($source === false) {
-        fail(422, 'The picture could not be read');
+        throw new PictureRefused('The picture could not be read');
     }
     // A GIF frame can be bigger than the size in the header.
     $width = imagesx($source);

@@ -283,6 +283,16 @@ CREATE TABLE gift_tags (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
 
+## Copying existing store pictures
+
+The site keeps its own copy of a gift's picture when the gift is saved. For gifts saved before it did, run this once over SSH, after the code is deployed:
+
+```
+/opt/cpanel/ea-php85/root/usr/bin/php DOCROOT/api/pictures.php
+```
+
+It prints how many it copied, and names the gifts whose pictures it could not fetch. Those keep their old address. Running it again is safe and retries them.
+
 ## Backups
 
 `api/backup.php` saves the database and the pasted pictures into a dated folder, such as `wishlist-20270101-040000` (the time is UTC), and keeps the newest 14. It runs from the command line only, and refuses a folder inside `public_html` or `DOCROOT`.

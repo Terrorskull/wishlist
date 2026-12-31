@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Fetches store pages and finds their pictures. The server fetches an address typed by a user, so every
+// Fetches store pages and pictures, and finds a page's picture. The server fetches an address typed by a user, so every
 // address is checked before it is requested (server-side request forgery).
 
 const PICTURE_TIMEOUT_MS = 8000;
@@ -121,10 +121,15 @@ function picture_target(string $url, callable $resolve): ?array
  * One request, without following redirects or sending cookies. Reads at most $maxBytes.
  *
  * @param list<string> $pin
- * @return array{status: int, location: ?string, body: string}|null null when the request fails
+ * @return array{status: int, location: ?string, body: string, cut: bool}|null null when the request fails
  */
-function send_request(string $url, array $pin, int $milliseconds, int $maxBytes = PICTURE_MAX_BYTES): ?array
-{
+function send_request(
+    string $url,
+    array $pin,
+    int $milliseconds,
+    int $maxBytes = PICTURE_MAX_BYTES,
+    string $accept = 'text/html',
+): ?array {
     $body = '';
     $full = false;
 
@@ -141,7 +146,7 @@ function send_request(string $url, array $pin, int $milliseconds, int $maxBytes 
         // Any compression curl can undo. The size limit applies to the unpacked page.
         CURLOPT_ENCODING => '',
         CURLOPT_USERAGENT => 'Mozilla/5.0 (compatible; WishlistPicture/1.0)',
-        CURLOPT_HTTPHEADER => ['Accept: text/html'],
+        CURLOPT_HTTPHEADER => ["Accept: $accept"],
         CURLOPT_WRITEFUNCTION => function (CurlHandle $curl, string $chunk) use (&$body, &$full, $maxBytes): int {
             $room = $maxBytes - strlen($body);
             $body .= substr($chunk, 0, $room);
@@ -160,11 +165,32 @@ function send_request(string $url, array $pin, int $milliseconds, int $maxBytes 
         'status' => curl_getinfo($curl, CURLINFO_RESPONSE_CODE),
         'location' => curl_getinfo($curl, CURLINFO_REDIRECT_URL) ?: null,
         'body' => $body,
+        'cut' => $full,
     ];
 }
 
-/** The page at an address, or null if it is refused or cannot be fetched. */
+/** The page at an address, or null if it is refused or cannot be fetched. A long page is cut short. */
 function fetch_page(string $url, callable $resolve = resolve_host(...), callable $send = send_request(...)): ?string
+{
+    return fetch_response($url, $resolve, $send)['body'] ?? null;
+}
+
+/** As send_request(), for a picture of up to the size that can be saved, in a format that can be read. */
+function send_picture_request(string $url, array $pin, int $milliseconds): ?array
+{
+    return send_request($url, $pin, $milliseconds, UPLOAD_MAX_BYTES, 'image/jpeg,image/png,image/webp,image/gif');
+}
+
+/** The bytes of the picture at an address, or null if it cannot be fetched whole. */
+function fetch_picture(string $url, callable $resolve = resolve_host(...), callable $send = send_picture_request(...)): ?string
+{
+    $response = fetch_response($url, $resolve, $send);
+
+    return $response === null || ($response['cut'] ?? false) ? null : $response['body'];
+}
+
+/** The successful reply at the end of any redirects, checking every address on the way. */
+function fetch_response(string $url, callable $resolve, callable $send): ?array
 {
     // One time limit for the whole chain of redirects.
     $deadline = hrtime(true) + PICTURE_TIMEOUT_MS * 1_000_000;
@@ -184,7 +210,7 @@ function fetch_page(string $url, callable $resolve = resolve_host(...), callable
 
         $status = $response['status'];
         if ($status >= 200 && $status < 300) {
-            return $response['body'];
+            return $response;
         }
         if ($status < 300 || $status >= 400 || $response['location'] === null) {
             return null;
