@@ -5,6 +5,8 @@ declare(strict_types=1);
 // Reads a gift's name, price and picture from its store link, as far as the store allows.
 // Every request goes through fetch_page() in picture.php, which checks the address.
 
+require_once __DIR__ . '/stores.php';
+
 const PRICE_MAX_CENTS = 10_000_000;
 
 function details_from_link(): never
@@ -17,7 +19,7 @@ function details_from_link(): never
 /** @return array{name: ?string, priceCents: ?int, imageUrl: ?string} */
 function link_details(string $url, callable $fetch = fetch_page(...)): array
 {
-    $details = steam_details($url, $fetch);
+    $details = steam_details($url, $fetch) ?? reverb_details($url, $fetch);
     if ($details === null) {
         $page = $fetch($url) ?? '';
         $details = [
@@ -25,6 +27,7 @@ function link_details(string $url, callable $fetch = fetch_page(...)): array
             'priceCents' => find_price($page),
             'imageUrl' => find_picture($page),
         ];
+        $details = array_replace($details, store_page_details($url, $page, $details));
     }
     $details['name'] ??= name_from_link($url);
 
@@ -155,6 +158,10 @@ function name_from_link(string $url): ?string
 {
     foreach (array_reverse(explode('/', (string) parse_url($url, PHP_URL_PATH))) as $part) {
         $part = preg_replace('/\.(html?|php|aspx?)$/i', '', rawurldecode($part));
+        // Sweetwater puts its item code first.
+        if (on_site($url, 'sweetwater.com')) {
+            $part = preg_replace('/^[A-Za-z0-9]+--/', '', $part);
+        }
         // Skip tracking codes such as "ref=sr_1" and languages such as "en-us".
         if (str_contains($part, '=') || preg_match('/^[a-z]{2}[-_][a-z]{2}$/i', $part)) {
             continue;
@@ -165,7 +172,10 @@ function name_from_link(string $url): ?string
         }
         $name = implode(' ', $words);
 
-        return clean_name($name === mb_strtolower($name) ? mb_convert_case($name, MB_CASE_TITLE) : $name);
+        $name = $name === mb_strtolower($name) ? mb_convert_case($name, MB_CASE_TITLE) : $name;
+
+        // Model names such as "Player II".
+        return clean_name(preg_replace('/\bIi\b/', 'II', $name));
     }
 
     return null;
