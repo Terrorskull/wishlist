@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/Terrorskull/wishlist/compare/v1.5.1...v1.6.0) (2026-12-30)
+
+
+### Features
+
+* add bass guitar and photography list themes ([a58f55b](https://github.com/Terrorskull/wishlist/commit/a58f55ba0e6d331a34e0fa6208bd7dd99c16ecff))
+
 ## [1.5.1](https://github.com/Terrorskull/wishlist/compare/v1.5.0...v1.5.1) (2026-12-30)
 
 
