@@ -416,6 +416,21 @@ a:focus-visible {
   border: 0;
 }
 
+/* Stays in reach while ticking gifts far down the list. */
+.selection {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-s);
+  padding: var(--space-s);
+  background: var(--raised);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+}
+
+.tools .actions {
+  margin-top: 0;
+}
+
 .item {
   display: flex;
   gap: var(--space-s);
@@ -819,6 +834,7 @@ button.thumb {
 
 /* The usual button border is too faint on a card. */
 .gift button.undo,
+.selection button.undo,
 .list-row button.undo {
   border-color: var(--line-strong);
 }

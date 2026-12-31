@@ -895,3 +895,80 @@ test('a person who can be deleted is, after asking', async () => {
   await waitFor(() => expect(screen.queryByText('Dad')).toBeNull())
   expect(posts('/admin/people/3/delete')[0].body).toEqual({})
 })
+
+const tick = (name: string) => fireEvent.click(field(`Select ${name}`))
+
+test('selecting hides the other actions, and Cancel brings them back', async () => {
+  await showGifts()
+  fireEvent.click(button('Select gifts'))
+
+  expect(screen.queryByRole('button', { name: /^(Edit|Duplicate|Remove Headphones|Add a gift)/ })).toBeNull()
+  expect(button('Remove gifts').disabled).toBe(true)
+  tick('Headphones')
+  expect(button('Remove 1 gift').disabled).toBe(false)
+
+  fireEvent.click(button('Cancel'))
+  expect(screen.queryByLabelText('Select Headphones')).toBeNull()
+  expect(button('Edit Headphones')).toBeTruthy()
+  fireEvent.click(button('Select gifts'))
+  expect(field('Select Headphones').checked).toBe(false)
+})
+
+test('the ticked gifts are removed together after one question', async () => {
+  const confirm = vi.fn(() => false)
+  vi.stubGlobal('confirm', confirm)
+  on('GET /admin/gifts', json([ownerGift(), otherGift()]), json([]))
+  on('POST /admin/gifts/remove', json({ removed: true }))
+  await showGifts()
+  fireEvent.click(button('Select gifts'))
+  tick('Headphones')
+  tick('Wool socks')
+
+  fireEvent.click(button('Remove 2 gifts'))
+  expect(confirm.mock.calls).toEqual([['Remove 2 gifts? They will no longer appear on lists.']])
+  expect(posts('/admin/gifts/remove')).toHaveLength(0)
+
+  confirm.mockReturnValue(true)
+  fireEvent.click(button('Remove 2 gifts'))
+  await screen.findByText('No gifts yet.')
+  expect(posts('/admin/gifts/remove')[0].body).toEqual({ giftIds: [10, 11] })
+  expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+})
+
+test('a filter unticks what it hides', async () => {
+  await showGifts()
+  fireEvent.click(button('Select gifts'))
+  tick('Headphones')
+  tick('Wool socks')
+
+  type('Search gifts', 'wool')
+  expect(button('Remove 1 gift')).toBeTruthy()
+  type('Search gifts', '')
+
+  expect(field('Select Headphones').checked).toBe(false)
+  expect(field('Select Wool socks').checked).toBe(true)
+})
+
+test('a removed gift cannot be ticked', async () => {
+  on('GET /admin/gifts?removed=1', json([ownerGift(), otherGift({ removed: true })]))
+  await showGifts()
+  fireEvent.click(field('Show removed'))
+  await screen.findByRole('article', { name: 'Wool socks' })
+  fireEvent.click(button('Select gifts'))
+
+  expect(screen.queryByLabelText('Select Wool socks')).toBeNull()
+  expect(field('Select Headphones')).toBeTruthy()
+})
+
+test('a removal that fails is reported and the ticks stay', async () => {
+  vi.stubGlobal('confirm', () => true)
+  await showGifts()
+  fireEvent.click(button('Select gifts'))
+  tick('Headphones')
+
+  fireEvent.click(button('Remove 1 gift'))
+
+  expect((await screen.findByRole('alert')).textContent).toBe('That may not have saved. Check the list before trying again.')
+  await waitFor(() => expect(button('Remove 1 gift').disabled).toBe(false))
+  expect(field('Select Headphones').checked).toBe(true)
+})
