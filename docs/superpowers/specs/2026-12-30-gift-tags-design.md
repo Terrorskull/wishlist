@@ -9,13 +9,19 @@ Visitors want to shop by interest as well as by budget. The admin labels gifts (
 **Tags on a gift**
 - A gift has any number of tags up to 10, each up to 30 characters. A bass theory book can be "Book" and "Bass".
 - Tags that differ only in capitals are the same tag. The first spelling is kept.
-- A tag that no gift has any more is deleted, so a mistake is fixed by taking it off the gifts that have it.
+- A tag stays until it is removed on purpose, even if no gift has it.
 - Duplicating a gift and copying a list keep the tags. "Fill in from link" does not set them.
 
 **Admin**
 - The gift form shows the existing tags as tap-to-toggle buttons, with a box to add a new one. A name typed but not yet added is saved too.
 - Gift cards show their tags.
 - The gift filter (Gifts page and "Add gifts") gets a "Tag" menu.
+
+**Editing tags**
+- An "Edit tags" button next to the tags on the gift form opens a pop-up listing every tag, with how many gifts have it.
+- Rename changes the tag on every gift. Renaming to another tag's name merges the two, after asking.
+- Remove takes the tag off every gift and deletes it, after asking. The gifts themselves stay.
+- Changes are saved at once, even if the gift is then cancelled. What is typed in the gift form is kept.
 
 **List pages** (private, public and the hidden admin view)
 
@@ -35,7 +41,8 @@ Visitors want to shop by interest as well as by budget. The admin labels gifts (
 - New tables `tags` (`id`, `name`, unique name) and `gift_tags` (`gift_id`, `tag_id`).
 - Gift replies (admin, private and public) include `tags`, a list of names.
 - Creating or editing a gift accepts `tags`. Left out, the gift keeps what it has.
-- Tags say nothing about purchases.
+- The admin can list, rename and remove tags.
+- Tags, and their gift counts, say nothing about purchases.
 
 ## Release
 
@@ -45,9 +52,9 @@ The two `CREATE TABLE` statements go in `docs/deploy.md` and must be run in phpM
 
 | Approach | Trade-off |
 |---|---|
-| **Separate tag tables (chosen)** | The standard model. Renaming a tag everywhere is easy to add later. |
+| **Separate tag tables (chosen)** | The standard model. Renaming a tag everywhere is one change. |
 | One text column on each gift | Less code, but tags are repeated and picked apart as text. |
 
 ## Not in this change
 
-A screen to rename or merge tags, and choosing several tags at once.
+Choosing several tags at once.
