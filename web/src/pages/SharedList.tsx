@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { ApiError, NOT_SAVED, api } from '../api'
 import type { Theme } from '../themes'
 import Banner from './Banner'
@@ -180,6 +180,11 @@ function ListPage({ path }: { path: string }) {
               {saveFailed && <p role="alert">{NOT_SAVED}</p>}
               {loadError}
             </div>
+            <p className="back">
+              <Link className="store" to="/">
+                All lists
+              </Link>
+            </p>
           </>
         )}
       </main>

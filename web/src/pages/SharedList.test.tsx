@@ -119,7 +119,7 @@ test('store links open in a new tab and images send no referrer', async () => {
 
 test('a gift without a link or picture shows neither', async () => {
   const { container } = await showList([gift({ url: null, priceCents: null })])
-  expect(screen.queryByRole('link')).toBeNull()
+  expect(screen.queryByRole('link', { name: /^View at/ })).toBeNull()
   expect(container.querySelector('img')).toBeNull()
 })
 
@@ -481,7 +481,7 @@ test('the store link names the site it goes to', async () => {
     gift({ id: 8, url: 'https://store.steampowered.com/app/1' }),
     gift({ id: 9, url: 'not an address' }),
   ])
-  expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+  expect(screen.getAllByRole('link', { name: /^View at/ }).map((link) => link.textContent)).toEqual([
     'View at amazon.com',
     'View at store.steampowered.com',
     'View at store',
@@ -871,4 +871,9 @@ test('the hidden view sorts and filters without saying anything about purchases'
   fireEvent.click(button('Under $100'))
   expect(names()).toEqual(['apple', 'Strap'])
   expect(screen.queryByText(/left|bought/i)).toBeNull()
+})
+
+test('a loaded list links to all lists', async () => {
+  await showList()
+  expect(screen.getByRole('link', { name: 'All lists' }).getAttribute('href')).toBe('/')
 })
