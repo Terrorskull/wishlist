@@ -167,6 +167,38 @@ function remove_gift(string $id): never
     respond(present_admin_gift(find_gift($id)));
 }
 
+/** Removes every gift asked for, or none when an id is wrong. */
+function remove_gifts(): never
+{
+    require_admin();
+    $message = 'giftIds must be different gift ids';
+    $giftIds = body()['giftIds'] ?? null;
+    if (!is_array($giftIds) || !array_is_list($giftIds) || $giftIds === []) {
+        fail(422, $message);
+    }
+    $exists = db()->prepare('SELECT 1 FROM gifts WHERE id = ?');
+    $seen = [];
+    foreach ($giftIds as $giftId) {
+        if (!is_int($giftId) || isset($seen[$giftId])) {
+            fail(422, $message);
+        }
+        $seen[$giftId] = true;
+        $exists->execute([$giftId]);
+        if ($exists->fetchColumn() === false) {
+            fail(422, $message);
+        }
+    }
+
+    db()->beginTransaction();
+    $remove = db()->prepare('UPDATE gifts SET removed_at = COALESCE(removed_at, UTC_TIMESTAMP()) WHERE id = ?');
+    foreach ($giftIds as $giftId) {
+        $remove->execute([$giftId]);
+    }
+    db()->commit();
+
+    respond(['removed' => true]);
+}
+
 /**
  * Deletes a removed gift for good, with what was bought of it. The reply and the refusal
  * are the same whether or not anything was.

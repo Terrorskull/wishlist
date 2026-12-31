@@ -44,6 +44,8 @@ route('POST', '/admin/people/{id}/delete', delete_person(...));
 
 route('GET', '/admin/gifts', list_gifts(...));
 route('POST', '/admin/gifts', create_gift(...));
+// Before the route for one gift, which would take "remove" for an id.
+route('POST', '/admin/gifts/remove', remove_gifts(...));
 route('POST', '/admin/gifts/{id}', update_gift(...));
 route('POST', '/admin/gifts/{id}/remove', remove_gift(...));
 route('POST', '/admin/gifts/{id}/duplicate', duplicate_gift(...));

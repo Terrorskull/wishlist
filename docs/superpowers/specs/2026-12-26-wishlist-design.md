@@ -118,6 +118,7 @@ The owner's browser is one they are logged in on, or have logged in on within a 
 
 - A fully bought gift stays on its lists, marked "all bought". Nothing is removed automatically.
 - The owner can prune gifts manually whenever they choose, using a single "remove" action.
+- Several gifts can be removed at once with "Select gifts" on the Gifts page (see `2026-12-31-remove-several-gifts-design.md`).
 - Removing a gift archives it. It disappears for people who did not buy it. Someone who did still sees it, noted only as "you bought this".
 - Lowering a quantity below the number bought shows 0 left.
 - To reuse a gift another year, duplicate it so the copy starts with a fresh count.
