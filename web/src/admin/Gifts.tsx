@@ -1,8 +1,9 @@
 import { useCallback, useContext, useState } from 'react'
 import { api } from '../api'
 import { priorityLabel } from '../priority'
+import { tagsOf } from '../tags'
 import BoughtCounts from './BoughtCounts'
-import GiftFilter, { NO_FILTER, matches } from './GiftFilter'
+import GiftFilter, { NO_FILTER, current, matches } from './GiftFilter'
 import GiftForm from './GiftForm'
 import LoadStatus from './LoadStatus'
 import type { List } from './Lists'
@@ -26,6 +27,7 @@ export type Gift = {
   imageUrl: string | null
   notes: string | null
   removed: boolean
+  tags: string[]
   /** Not sent for the owner's own wishes. */
   bought?: number
   boughtByList?: { listId: number; title: string; quantity: number }[]
@@ -73,7 +75,9 @@ export default function Gifts() {
 
   if (!data) return status
   const [gifts, people, lists] = data
-  const found = gifts.filter((gift) => matches(gift, filter))
+  const tags = tagsOf(gifts)
+  const applied = current(filter, tags)
+  const found = gifts.filter((gift) => matches(gift, applied))
 
   if (editing) {
     return (
@@ -81,7 +85,11 @@ export default function Gifts() {
         gift={editing === 'new' ? null : editing}
         people={people}
         lists={lists}
-        onCancel={() => setEditing(null)}
+        onCancel={() => {
+          setEditing(null)
+          // Tags may have been renamed or removed meanwhile.
+          void load()
+        }}
         onSaved={() => {
           // So that a new gift is not hidden by what was searched for before.
           if (editing === 'new') setFilter(NO_FILTER)
@@ -120,7 +128,7 @@ export default function Gifts() {
         <p className="notice">No gifts yet.</p>
       ) : (
         <>
-          <GiftFilter people={people} value={filter} onChange={setFilter} />
+          <GiftFilter people={people} tags={tags} value={applied} onChange={setFilter} />
           {found.length === 0 && <p className="notice">No gifts match.</p>}
         </>
       )}
@@ -135,6 +143,7 @@ export default function Gifts() {
                 Wants {gift.quantity}
                 {gift.priceCents !== null && `, $${fromCents(gift.priceCents)}`}
               </p>
+              {gift.tags.length > 0 && <p className="meta">Tags: {gift.tags.join(', ')}</p>}
               {gift.removed && <p className="mine">Removed</p>}
             </div>
             <BoughtCounts gift={gift} />

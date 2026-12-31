@@ -2,10 +2,11 @@ import { type FormEvent, useCallback, useContext, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api'
 import { priorityLabel } from '../priority'
+import { tagsOf } from '../tags'
 import { THEMES, type Theme } from '../themes'
 import BoughtCounts from './BoughtCounts'
 import CopyLink from './CopyLink'
-import GiftFilter, { NO_FILTER, matches } from './GiftFilter'
+import GiftFilter, { NO_FILTER, current, matches } from './GiftFilter'
 import type { Gift, Person } from './Gifts'
 import type { List } from './Lists'
 import LoadStatus from './LoadStatus'
@@ -99,7 +100,9 @@ function ListPage({ id }: { id: string }) {
   const chosen = byPriority(list.gifts)
   const ids = chosen.map((gift) => gift.id)
   const others = allGifts.filter((gift) => !ids.includes(gift.id))
-  const found = others.filter((gift) => matches(gift, filter))
+  const tags = tagsOf(others)
+  const applied = current(filter, tags)
+  const found = others.filter((gift) => matches(gift, applied))
 
   function move(index: number, by: -1 | 1) {
     const next = [...ids]
@@ -223,6 +226,7 @@ function ListPage({ id }: { id: string }) {
               <div className="facts">
                 <p className="meta">Wished by {gift.personName}</p>
                 <p className="priority">{priorityLabel(gift.priority)}</p>
+                {gift.tags.length > 0 && <p className="meta">Tags: {gift.tags.join(', ')}</p>}
               </div>
               <BoughtCounts gift={gift} />
             </div>
@@ -265,7 +269,7 @@ function ListPage({ id }: { id: string }) {
           <p className="notice">No other gifts to add.</p>
         ) : (
           <>
-            <GiftFilter people={people} value={filter} onChange={setFilter} />
+            <GiftFilter people={people} tags={tags} value={applied} onChange={setFilter} />
             {found.length === 0 && <p className="notice">No gifts match.</p>}
           </>
         )}
@@ -276,6 +280,7 @@ function ListPage({ id }: { id: string }) {
               <div className="facts">
                 <p className="meta">Wished by {gift.personName}</p>
                 <p className="priority">{priorityLabel(gift.priority)}</p>
+                {gift.tags.length > 0 && <p className="meta">Tags: {gift.tags.join(', ')}</p>}
               </div>
             </div>
             <button

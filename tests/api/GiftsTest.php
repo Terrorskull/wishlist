@@ -51,6 +51,7 @@ final class GiftsTest extends ApiTestCase
             'priority' => 3,
             ...array_slice($fields, 2),
             'removed' => false,
+            'tags' => [],
             'bought' => 0,
             'boughtByList' => [],
         ], $gift);

@@ -44,7 +44,7 @@ final class PublicTest extends ApiTestCase
         self::assertSame($before, $after['body']);
         self::assertSame(['id', 'title', 'theme', 'wishers', 'gifts'], array_keys($after['body']));
         self::assertSame(
-            ['id', 'name', 'wishedBy', 'url', 'priceCents', 'imageUrl', 'notes', 'priority', 'wanted'],
+            ['id', 'name', 'wishedBy', 'url', 'priceCents', 'imageUrl', 'notes', 'priority', 'wanted', 'tags'],
             array_keys($after['body']['gifts'][0]),
         );
         self::assertStringNotContainsString($list['token'], json_encode([$after, $this->request('GET', '/public/lists')]));

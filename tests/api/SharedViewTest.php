@@ -38,6 +38,7 @@ final class SharedViewTest extends ApiTestCase
                     'notes' => 'Wool',
                     'priority' => 3,
                     'removed' => false,
+                    'tags' => [],
                     'wanted' => 3,
                     'left' => 3,
                     'mine' => 0,
@@ -52,6 +53,7 @@ final class SharedViewTest extends ApiTestCase
                     'notes' => null,
                     'priority' => 3,
                     'removed' => false,
+                    'tags' => [],
                     'wanted' => 1,
                     'left' => 1,
                     'mine' => 0,
@@ -118,6 +120,7 @@ final class SharedViewTest extends ApiTestCase
             'notes' => null,
             'priority' => 3,
             'removed' => true,
+            'tags' => [],
             'mine' => 1,
         ]], $this->sharedGifts($buyer));
         self::assertSame([], $this->sharedGifts($other));

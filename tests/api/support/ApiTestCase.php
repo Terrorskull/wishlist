@@ -27,7 +27,7 @@ abstract class ApiTestCase extends TestCase
 
         $this->curl = curl_init();
 
-        foreach (['purchases', 'list_gifts', 'lists', 'gifts', 'people', 'login_attempts'] as $table) {
+        foreach (['purchases', 'list_gifts', 'lists', 'gift_tags', 'tags', 'gifts', 'people', 'login_attempts'] as $table) {
             $this->db()->exec("DELETE FROM $table");
         }
         $this->db()->exec("INSERT INTO people (name, is_owner) VALUES ('Me', 1)");

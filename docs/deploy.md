@@ -264,6 +264,25 @@ If it was imported before the front page existed, run this **before** that code 
 ALTER TABLE lists ADD COLUMN is_public TINYINT(1) NOT NULL DEFAULT 0 AFTER theme;
 ```
 
+For gift tags, run this **before** that code is deployed, or gifts and lists stop loading:
+
+```sql
+CREATE TABLE tags (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(30) NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE gift_tags (
+    gift_id INT UNSIGNED NOT NULL,
+    tag_id INT UNSIGNED NOT NULL,
+    PRIMARY KEY (gift_id, tag_id),
+    FOREIGN KEY (gift_id) REFERENCES gifts (id),
+    FOREIGN KEY (tag_id) REFERENCES tags (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
+
 ## Backups
 
 Back up these together, from time to time and before a new version:

@@ -1,23 +1,30 @@
 import type { Gift, Person } from './Gifts'
 
-export type Filter = { search: string; personId: number | null }
+export type Filter = { search: string; personId: number | null; tag: string | null }
 
-export const NO_FILTER: Filter = { search: '', personId: null }
+export const NO_FILTER: Filter = { search: '', personId: null, tag: null }
 
-/** By name and whose wish it is only, so it can give nothing away about purchases. */
+/** The filter without a tag that no gift here has, as happens after renaming one. */
+export const current = (filter: Filter, tags: string[]): Filter =>
+  filter.tag === null || tags.includes(filter.tag) ? filter : { ...filter, tag: null }
+
+/** By name, tag and whose wish it is only, so it can give nothing away about purchases. */
 export function matches(gift: Gift, filter: Filter) {
   return (
     gift.name.toLowerCase().includes(filter.search.trim().toLowerCase()) &&
-    (filter.personId === null || gift.personId === filter.personId)
+    (filter.personId === null || gift.personId === filter.personId) &&
+    (filter.tag === null || (gift.tags?.includes(filter.tag) ?? false))
   )
 }
 
 export default function GiftFilter({
   people,
+  tags,
   value,
   onChange,
 }: {
   people: Person[]
+  tags: string[]
   value: Filter
   onChange: (filter: Filter) => void
 }) {
@@ -44,6 +51,19 @@ export default function GiftFilter({
           ))}
         </select>
       </label>
+      {tags.length > 0 && (
+        <label>
+          Tag
+          <select value={value.tag ?? ''} onChange={(event) => onChange({ ...value, tag: event.target.value || null })}>
+            <option value="">Any</option>
+            {tags.map((tag) => (
+              <option key={tag} value={tag}>
+                {tag}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
     </form>
   )
 }
