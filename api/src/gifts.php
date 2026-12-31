@@ -121,6 +121,8 @@ function create_gift(): never
     $columns = ['person_id' => require_person_id($input)] + gift_columns($input);
     $listIds = new_gift_list_ids($input);
     $tags = tag_names($input) ?? [];
+    // Before the transaction, as fetching can take seconds.
+    $columns['image_url'] = own_picture($columns['image_url'], uploads_dir(config()));
 
     db()->beginTransaction();
     $id = insert_gift($columns);
@@ -144,6 +146,7 @@ function update_gift(string $id): never
     $input = body();
     $columns = gift_columns($input);
     $tags = tag_names($input);
+    $columns['image_url'] = own_picture($columns['image_url'], uploads_dir(config()));
 
     $set = implode(', ', array_map(fn (string $name): string => "$name = ?", array_keys($columns)));
     db()->beginTransaction();
