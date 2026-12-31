@@ -37,6 +37,7 @@ const ownerGift = (over: object = {}) => ({
   imageUrl: null,
   notes: null,
   removed: false,
+  tags: [] as string[],
   ...over,
 })
 
@@ -53,6 +54,7 @@ const otherGift = (over: object = {}) => ({
   imageUrl: null,
   notes: null,
   removed: false,
+  tags: [] as string[],
   bought: 2,
   boughtByList: [{ listId: 5, title: 'For Dad', quantity: 2 }],
   ...over,
@@ -77,6 +79,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock)
   on('GET /admin/session', json({ admin: true }))
   on('GET /admin/people', json(people))
+  on('GET /admin/tags', json([]))
   on('GET /admin/gifts', json([ownerGift(), otherGift()]))
   on(
     'GET /admin/lists',
@@ -230,6 +233,7 @@ test('adding sends the price in cents and null for empty fields', async () => {
     personId: 2,
     name: 'Kite',
     quantity: 2,
+    tags: [],
     priority: 3,
     url: '',
     priceCents: 1999,

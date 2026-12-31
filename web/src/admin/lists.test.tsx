@@ -24,7 +24,7 @@ const people = [
   { id: 2, name: 'Grandma', isOwner: false },
 ]
 
-const base = { quantity: 1, priority: 3, url: null, priceCents: null, imageUrl: null, notes: null, removed: false }
+const base = { quantity: 1, priority: 3, url: null, priceCents: null, imageUrl: null, notes: null, removed: false, tags: [] as string[] }
 
 /** The owner's wish: the server sends no purchase fields. */
 const headphones = { ...base, id: 10, personId: 1, personName: 'Sam', isOwnerWish: true, name: 'Headphones' }
@@ -74,6 +74,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock)
   on('GET /admin/session', json({ admin: true }))
   on('GET /admin/people', json(people))
+  on('GET /admin/tags', json([]))
   on('GET /admin/gifts', json([headphones, socks, kite]))
   on('GET /admin/lists', json([list()]))
   on('GET /admin/lists/5', json(detail()))

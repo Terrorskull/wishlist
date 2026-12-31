@@ -5,6 +5,7 @@ import type { Gift, Person } from './Gifts'
 import type { List } from './Lists'
 import { fromCents, toCents } from './money'
 import PictureField from './PictureField'
+import TagField, { withTag } from './TagField'
 import { SessionContext, saveError } from './session'
 
 const NO_DETAILS = 'Could not read the link. Fill in the boxes yourself.'
@@ -26,6 +27,8 @@ export default function GiftForm({ gift, people, lists, onSaved, onCancel }: Pro
   const [notes, setNotes] = useState(gift?.notes ?? '')
   const [imageUrl, setImageUrl] = useState(gift?.imageUrl ?? '')
   const [pictureBusy, setPictureBusy] = useState(false)
+  const [tags, setTags] = useState(gift?.tags ?? [])
+  const [newTag, setNewTag] = useState('')
   /** The lists ticked for a new gift. */
   const [ticked, setTicked] = useState<number[]>([])
   const [saving, setSaving] = useState(false)
@@ -85,6 +88,8 @@ export default function GiftForm({ gift, people, lists, onSaved, onCancel }: Pro
       priceCents,
       imageUrl,
       notes,
+      // A tag typed and not yet added is meant too.
+      tags: withTag(tags, newTag),
     }
     try {
       if (gift) await api(`/admin/gifts/${gift.id}`, fields)
@@ -157,6 +162,7 @@ export default function GiftForm({ gift, people, lists, onSaved, onCancel }: Pro
         Notes
         <textarea rows={3} maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} />
       </label>
+      <TagField value={tags} onChange={setTags} draft={newTag} onDraft={setNewTag} />
       <PictureField storeLink={url} value={imageUrl} onChange={setImageUrl} busy={pictureBusy} onBusy={setPictureBusy} />
       {!gift && active.length > 0 && (
         <fieldset>

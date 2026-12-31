@@ -38,7 +38,7 @@ A gift has a name, whose wish it is (the owner or another person), a quantity wa
 
 Whose wish a gift is cannot be changed after it is created, as moving it from the owner to someone else would reveal purchases. Remove it and create it again instead.
 
-The admin area's Gifts page, and "Add gifts" on a list's page, can be narrowed by part of a name (ignoring case) and by whose wish it is. What is on a list is always shown in full. The choice is kept while editing a gift, and starts empty when the page is opened again. Adding a gift from the Gifts page empties it too, so that the new gift is not hidden.
+The admin area's Gifts page, and "Add gifts" on a list's page, can be narrowed by part of a name (ignoring case), by whose wish it is and by tag. What is on a list is always shown in full. The choice is kept while editing a gift, and starts empty when the page is opened again. Adding a gift from the Gifts page empties it too, so that the new gift is not hidden.
 
 The form for a new gift can also put it on any lists that are not archived. It goes last on each, though highest priority still comes first. If one of the chosen lists cannot take it (it has been archived since, for example), no gift is added and what was typed is kept. Editing a gift does not change which lists it is on.
 
@@ -54,9 +54,13 @@ Wherever gifts are listed, higher priority comes first unless the visitor picks 
 
 Private and public list pages let the visitor sort and narrow a list. The choice is not saved, so a reload starts again at "All" and "Priority". The admin area has neither.
 
-"Under $100" and "Under $500" show gifts that cost less than that for one item, and hide gifts with no price. A button is offered only if it would hide at least one gift and keep at least one, and with none the whole row, "All" included, is left out. If the list changes so that the chosen button is no longer offered, everything is shown.
+"Any price", "Under $100" and "Under $500": the limits show gifts that cost less than that for one item, and hide gifts with no price. A button is offered only if it would hide at least one gift and keep at least one, and with none the whole row, "Any price" included, is left out. If the list changes so that the chosen button is no longer offered, everything is shown.
 
 On a list with two or more gifts, "Sort" offers Priority (the default, the order described above), Name, "Price: low to high" and "Price: high to low". Gifts with no price go last in both price orders, and ties keep the priority order. Gifts no longer offered stay at the end.
+
+### Tags
+
+A gift can have up to 10 tags, managed from the gift form, and list pages can be narrowed to one tag at a time. The details are in `2026-12-30-gift-tags-design.md`.
 
 ### Pictures
 

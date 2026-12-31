@@ -666,6 +666,45 @@ button.thumb {
   width: auto;
 }
 
+/* The tags on the gift form, and the pop-up that renames and removes them. */
+.form .new-tag {
+  display: flex;
+  gap: var(--space-s);
+  margin-block: var(--space-s);
+}
+
+.tag-editor {
+  width: min(480px, 100% - 2 * var(--space-s));
+  margin: auto;
+  padding: var(--space-m);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.tag-editor::backdrop {
+  background: #000000b3;
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s);
+  padding-block: var(--space-s);
+  border-bottom: 1px solid var(--border);
+}
+
+.tag-row p,
+.tag-row input {
+  flex: 1 1 8rem;
+}
+
+.tag-editor .close {
+  margin-top: var(--space-m);
+}
+
 /* A gift is a card, edged and labelled in its priority color. The written label
    stays, so the color is never the only signal. */
 .gift {
