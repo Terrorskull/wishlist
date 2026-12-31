@@ -11,7 +11,6 @@ type GiftDetails = {
   priceCents: number | null
   imageUrl: string | null
   notes: string | null
-  /** Used to filter the list, not shown on the card. */
   tags?: string[]
   mine: number
 }
@@ -74,6 +73,13 @@ export default function GiftCard(props: Props) {
 
       <div className="body">
         <h2 id={nameId}>{gift.name}</h2>
+        {gift.tags && gift.tags.length > 0 && (
+          <ul className="tags" aria-label="Tags">
+            {gift.tags.map((tag) => (
+              <li key={tag}>{tag}</li>
+            ))}
+          </ul>
+        )}
         {showWishedBy && <p className="meta">Wished by {gift.wishedBy}</p>}
         {gift.notes && <p className="meta notes">{gift.notes}</p>}
         {gift.url && (
