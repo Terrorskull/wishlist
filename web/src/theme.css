@@ -673,6 +673,15 @@ button.thumb {
   margin-block: var(--space-s);
 }
 
+.new-tag input {
+  flex: 1;
+  min-width: 0;
+}
+
+.new-tag button {
+  flex: none;
+}
+
 .tag-editor {
   width: min(480px, 100% - 2 * var(--space-s));
   margin: auto;
@@ -696,9 +705,18 @@ button.thumb {
   border-bottom: 1px solid var(--border);
 }
 
-.tag-row p,
+.tag-row p {
+  flex: 1;
+  min-width: 0;
+}
+
+.tag-row button {
+  padding-inline: var(--space-s);
+}
+
+/* The box gets a line of its own, above its buttons. */
 .tag-row input {
-  flex: 1 1 8rem;
+  flex-basis: 100%;
 }
 
 .tag-editor .close {
