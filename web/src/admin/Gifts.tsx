@@ -11,7 +11,8 @@ import { fromCents } from './money'
 import { SessionContext, saveError } from './session'
 import { useLoad } from './useLoad'
 
-export type Person = { id: number; name: string; isOwner: boolean }
+/** Deletable means not the owner, with no gifts and no lists. */
+export type Person = { id: number; name: string; isOwner: boolean; deletable: boolean }
 
 export type Gift = {
   id: number
@@ -35,6 +36,7 @@ export type Gift = {
 
 /** The same for every gift, so it can give nothing away. */
 const CONFIRM_REMOVE = 'Remove this gift? It will no longer appear on lists.'
+const CONFIRM_DELETE = 'Delete this gift forever? This cannot be undone. Anyone who bought it will no longer see it.'
 
 export default function Gifts() {
   const { loggedOut } = useContext(SessionContext)
@@ -69,6 +71,10 @@ export default function Gifts() {
 
   function remove(gift: Gift) {
     if (window.confirm(CONFIRM_REMOVE)) void act(`/admin/gifts/${gift.id}/remove`)
+  }
+
+  function deleteForever(gift: Gift) {
+    if (window.confirm(CONFIRM_DELETE)) void act(`/admin/gifts/${gift.id}/delete`)
   }
 
   const status = <LoadStatus hasData={data !== null} failed={failed} loading={loading} retry={() => void load()} />
@@ -170,7 +176,17 @@ export default function Gifts() {
             >
               Duplicate
             </button>
-            {!gift.removed && (
+            {gift.removed ? (
+              <button
+                type="button"
+                className="undo"
+                aria-label={`Delete ${gift.name} forever`}
+                disabled={busy}
+                onClick={() => deleteForever(gift)}
+              >
+                Delete forever
+              </button>
+            ) : (
               <button
                 type="button"
                 className="undo"

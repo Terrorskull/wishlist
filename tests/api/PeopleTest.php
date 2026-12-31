@@ -30,16 +30,16 @@ final class PeopleTest extends ApiTestCase
     public function testCreateRenameAndList(): void
     {
         $this->login();
-        $owner = ['id' => $this->ownerId(), 'name' => 'Me', 'isOwner' => true];
+        $owner = ['id' => $this->ownerId(), 'name' => 'Me', 'isOwner' => true, 'deletable' => false];
 
         $created = $this->request('POST', '/admin/people', ['name' => '  Grandma  ']);
         self::assertSame(201, $created['status']);
         $id = $created['body']['id'];
-        self::assertSame(['id' => $id, 'name' => 'Grandma', 'isOwner' => false], $created['body']);
+        self::assertSame(['id' => $id, 'name' => 'Grandma', 'isOwner' => false, 'deletable' => true], $created['body']);
 
         $renamed = $this->request('POST', "/admin/people/$id", ['name' => 'Nana 🎄']);
         self::assertSame(200, $renamed['status']);
-        self::assertSame(['id' => $id, 'name' => 'Nana 🎄', 'isOwner' => false], $renamed['body']);
+        self::assertSame(['id' => $id, 'name' => 'Nana 🎄', 'isOwner' => false, 'deletable' => true], $renamed['body']);
 
         $list = $this->request('GET', '/admin/people');
         self::assertSame(200, $list['status']);

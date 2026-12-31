@@ -843,3 +843,55 @@ test('adding a gift clears the filter', async () => {
   await screen.findByRole('button', { name: 'Add a gift' })
   expect(field('Search gifts').value).toBe('')
 })
+
+test('only a removed gift can be deleted forever, after the same question for every gift', async () => {
+  const confirm = vi.fn(() => false)
+  vi.stubGlobal('confirm', confirm)
+  on('GET /admin/gifts?removed=1', json([ownerGift({ removed: true }), otherGift({ removed: true }), ownerGift({ id: 12, name: 'Kite' })]))
+  await showGifts()
+  expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull()
+  fireEvent.click(field('Show removed'))
+  await screen.findByRole('article', { name: 'Kite' })
+  expect(screen.queryByRole('button', { name: 'Delete Kite forever' })).toBeNull()
+
+  fireEvent.click(button('Delete Headphones forever'))
+  fireEvent.click(button('Delete Wool socks forever'))
+
+  const question = 'Delete this gift forever? This cannot be undone. Anyone who bought it will no longer see it.'
+  expect(confirm.mock.calls).toEqual([[question], [question]])
+  expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0)
+})
+
+test('confirming deletes the removed gift and reloads', async () => {
+  vi.stubGlobal('confirm', () => true)
+  on('GET /admin/gifts?removed=1', json([ownerGift({ removed: true }), otherGift()]), json([otherGift()]))
+  on('POST /admin/gifts/10/delete', json({ deleted: true }))
+  await showGifts()
+  fireEvent.click(field('Show removed'))
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete Headphones forever' }))
+
+  await waitFor(() => expect(screen.queryByRole('article', { name: 'Headphones' })).toBeNull())
+  expect(posts('/admin/gifts/10/delete')[0].body).toEqual({})
+})
+
+test('a person who can be deleted is, after asking', async () => {
+  const confirm = vi.fn(() => false)
+  vi.stubGlobal('confirm', confirm)
+  const dad = { id: 3, name: 'Dad', isOwner: false, deletable: true }
+  on('GET /admin/people', json([...people, dad]), json(people))
+  on('POST /admin/people/3/delete', json({ deleted: true }))
+  show('/admin/people')
+  await screen.findByText('Dad')
+  expect(screen.queryByRole('button', { name: 'Delete Sam forever' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Delete Grandma forever' })).toBeNull()
+
+  fireEvent.click(button('Delete Dad forever'))
+  expect(confirm).toHaveBeenCalledWith('Delete this person forever? This cannot be undone.')
+  expect(posts('/admin/people/3/delete')).toHaveLength(0)
+
+  confirm.mockReturnValue(true)
+  fireEvent.click(button('Delete Dad forever'))
+  await waitFor(() => expect(screen.queryByText('Dad')).toBeNull())
+  expect(posts('/admin/people/3/delete')[0].body).toEqual({})
+})

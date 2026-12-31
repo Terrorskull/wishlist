@@ -6,7 +6,26 @@ declare(strict_types=1);
 
 function present_person(array $person): array
 {
-    return ['id' => $person['id'], 'name' => $person['name'], 'isOwner' => (bool) $person['is_owner']];
+    return [
+        'id' => $person['id'],
+        'name' => $person['name'],
+        'isOwner' => (bool) $person['is_owner'],
+        'deletable' => is_deletable($person),
+    ];
+}
+
+/** Not the owner, and with no gifts (removed ones included) and no lists. */
+function is_deletable(array $person): bool
+{
+    if ($person['is_owner']) {
+        return false;
+    }
+    $used = db()->prepare(
+        'SELECT EXISTS (SELECT 1 FROM gifts WHERE person_id = ?) OR EXISTS (SELECT 1 FROM lists WHERE person_id = ?)',
+    );
+    $used->execute([$person['id'], $person['id']]);
+
+    return !$used->fetchColumn();
 }
 
 function find_person(int $id): ?array
@@ -50,4 +69,15 @@ function rename_person(string $id): never
     $person['name'] = require_text(body(), 'name', 100);
     db()->prepare('UPDATE people SET name = ? WHERE id = ?')->execute([$person['name'], $person['id']]);
     respond(present_person($person));
+}
+
+function delete_person(string $id): never
+{
+    require_admin();
+    $person = find_person(path_id($id)) ?? fail(404, 'Not found');
+    if (!is_deletable($person)) {
+        fail(409, 'This person cannot be deleted');
+    }
+    db()->prepare('DELETE FROM people WHERE id = ?')->execute([$person['id']]);
+    respond(['deleted' => true]);
 }

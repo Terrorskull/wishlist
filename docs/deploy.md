@@ -221,7 +221,7 @@ If something fails (for example a `500`, or `Server error` in a reply), read `DO
 2. In **People**, rename **Me** to your name. Recipients see it as "whose wish" on your gifts when a list has wishes from more than one person.
 3. **Test pasting a picture now.** Add a gift, copy any picture and paste it into the paste box, save, and check that the picture shows. If it fails, try a small picture. The host's firewall (ModSecurity) may block large request bodies: look in cPanel's error log or ask Bluehost to allow it for `/api/admin/picture/upload`.
 4. Try **Get picture** with a Steam store link.
-5. Do one full purchase. People, gifts and lists cannot be deleted, so make the test list for a real recipient, not a made-up person. Add a test gift to it, **Copy link**, open it in a private window, mark the gift bought and undo it. Then **Remove** the test gift and **Archive** the list.
+5. Do one full purchase. Add a test person and a list for them, add a test gift to it, **Copy link**, open it in a private window, mark the gift bought and undo it. Then **Remove** the test gift and **Archive** the list, and use **Delete forever** on the gift, the list and then the person.
 
 ## Fallback: uploading by hand
 

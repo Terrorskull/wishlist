@@ -164,6 +164,31 @@ function remove_gift(string $id): never
     respond(present_admin_gift(find_gift($id)));
 }
 
+/**
+ * Deletes a removed gift for good, with what was bought of it. The reply and the refusal
+ * are the same whether or not anything was.
+ */
+function delete_gift(string $id): never
+{
+    require_admin();
+    $giftId = find_gift($id)['id'];
+
+    db()->beginTransaction();
+    // Must stay the first statement: it takes turns with buyers of this gift, as buy_gift() does.
+    $lock = db()->prepare('SELECT removed_at FROM gifts WHERE id = ? FOR UPDATE');
+    $lock->execute([$giftId]);
+    if ($lock->fetchColumn() === null) {
+        fail(409, 'Remove the gift first');
+    }
+    foreach (['purchases', 'list_gifts', 'gift_tags'] as $table) {
+        db()->prepare("DELETE FROM $table WHERE gift_id = ?")->execute([$giftId]);
+    }
+    db()->prepare('DELETE FROM gifts WHERE id = ?')->execute([$giftId]);
+    db()->commit();
+
+    respond(['deleted' => true]);
+}
+
 /** Inserts a new, active gift with the same details as this gifts row and returns its id. */
 function copy_gift(array $gift): string
 {

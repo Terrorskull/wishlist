@@ -1154,6 +1154,12 @@ textarea:focus-visible,
   flex-basis: 100%;
 }
 
+/* A person's buttons sit beside the name. */
+.person .actions {
+  justify-content: flex-end;
+  margin-top: 0;
+}
+
 /* The form's own gap is already above its buttons. */
 .form .actions {
   margin-top: 0;

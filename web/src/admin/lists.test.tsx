@@ -573,3 +573,42 @@ test('"Add gifts" can be searched', async () => {
   expect(within(region('Add gifts')).getByText('No gifts match.')).toBeTruthy()
   expect(chosen()).toEqual(['Headphones', 'Wool socks'])
 })
+
+const CONFIRM_DELETE =
+  'Delete this list forever? This cannot be undone. Its link stops working, and anything marked bought through it counts as not bought, so a gift that is also on another list could be bought twice.'
+
+test('a list that is not archived cannot be deleted', async () => {
+  await showList()
+  expect(queryButton('Delete forever')).toBeNull()
+})
+
+test('deleting an archived list asks first, then goes back to the lists', async () => {
+  const confirm = vi.fn(() => false)
+  vi.stubGlobal('confirm', confirm)
+  on('GET /admin/lists/5', json(detail({ archived: true })))
+  on('GET /admin/lists', json([]))
+  on('POST /admin/lists/5/delete', json({ deleted: true }))
+  await showList()
+
+  fireEvent.click(button('Delete forever'))
+  expect(confirm).toHaveBeenCalledWith(CONFIRM_DELETE)
+  expect(allPosts()).toHaveLength(0)
+
+  confirm.mockReturnValue(true)
+  fireEvent.click(button('Delete forever'))
+  expect(await screen.findByText('No lists yet.')).toBeTruthy()
+  expect(posts('/admin/lists/5/delete')[0].body).toEqual({})
+  // The deleted list is not asked for again.
+  expect(calls.filter((c) => c.path === '/admin/lists/5')).toHaveLength(1)
+})
+
+test('a delete that fails is reported and the list stays', async () => {
+  vi.stubGlobal('confirm', () => true)
+  on('GET /admin/lists/5', json(detail({ archived: true })))
+  await showList()
+
+  fireEvent.click(button('Delete forever'))
+
+  expect((await screen.findByRole('alert')).textContent).toBe('That may not have saved. Check the list before trying again.')
+  expect(button('Delete forever').disabled).toBe(false)
+})

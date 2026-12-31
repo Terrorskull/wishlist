@@ -5,7 +5,9 @@ import LoadStatus from './LoadStatus'
 import { SessionContext, saveError } from './session'
 import { useLoad } from './useLoad'
 
-const fetchPeople = () => api<Person[]>('/admin/people')
+const CONFIRM_DELETE = 'Delete this person forever? This cannot be undone.'
+
+const fetchPeople =() => api<Person[]>('/admin/people')
 
 export default function People() {
   const { loggedOut } = useContext(SessionContext)
@@ -23,6 +25,19 @@ export default function People() {
     try {
       await api(path, { name })
       done()
+    } catch (failure) {
+      if (!loggedOut(failure)) setError(saveError(failure))
+    }
+    await load()
+    setBusy(false)
+  }
+
+  async function deleteForever(person: Person) {
+    if (!window.confirm(CONFIRM_DELETE)) return
+    setBusy(true)
+    setError('')
+    try {
+      await api(`/admin/people/${person.id}/delete`, {})
     } catch (failure) {
       if (!loggedOut(failure)) setError(saveError(failure))
     }
@@ -66,15 +81,28 @@ export default function People() {
               <h2>{person.name}</h2>
               {person.isOwner && <p className="meta">You</p>}
             </div>
-            <button
-              type="button"
-              className="undo"
-              aria-label={`Rename ${person.name}`}
-              disabled={busy}
-              onClick={() => setRenaming({ id: person.id, name: person.name })}
-            >
-              Rename
-            </button>
+            <div className="actions">
+              <button
+                type="button"
+                className="undo"
+                aria-label={`Rename ${person.name}`}
+                disabled={busy}
+                onClick={() => setRenaming({ id: person.id, name: person.name })}
+              >
+                Rename
+              </button>
+              {person.deletable && (
+                <button
+                  type="button"
+                  className="undo"
+                  aria-label={`Delete ${person.name} forever`}
+                  disabled={busy}
+                  onClick={() => void deleteForever(person)}
+                >
+                  Delete forever
+                </button>
+              )}
+            </div>
           </div>
         ),
       )}
