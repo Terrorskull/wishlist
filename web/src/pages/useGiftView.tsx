@@ -4,7 +4,7 @@ import { tagsOf } from '../tags'
 type Gift = { name: string; priceCents: number | null; removed?: boolean; tags?: string[] }
 
 /** The budgets offered, in cents. A gift is under one only if it costs less. */
-const LIMITS = [10000, 50000]
+const LIMITS = [5000, 10000, 50000]
 
 const under = (gift: Gift, limit: number) => gift.priceCents !== null && gift.priceCents < limit
 

@@ -832,6 +832,15 @@ test('a price limit hides dearer and unpriced gifts, and "All" brings them back'
   expect(names()).toHaveLength(5)
 })
 
+test('"Under $50" keeps only gifts that cost less than that', async () => {
+  await showList([
+    gift({ id: 1, name: 'Below', priceCents: 4999 }),
+    gift({ id: 2, name: 'Exactly', priceCents: 5000 }),
+  ])
+  fireEvent.click(button('Under $50'))
+  expect(names()).toEqual(['Below'])
+})
+
 test('a removed gift stays last when sorting, and a limit applies to it', async () => {
   await showList([...priced().slice(0, 2), removedGift({ name: 'Zither', priceCents: 70000 }), priced()[4]])
   sortBy('dearest')

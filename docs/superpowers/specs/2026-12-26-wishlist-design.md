@@ -54,7 +54,7 @@ Wherever gifts are listed, higher priority comes first unless the visitor picks 
 
 Private and public list pages let the visitor sort and narrow a list. The choice is not saved, so a reload starts again at "All" and "Priority". The admin area has neither.
 
-"Any price", "Under $100" and "Under $500": the limits show gifts that cost less than that for one item, and hide gifts with no price. A button is offered only if it would hide at least one gift and keep at least one, and with none the whole row, "Any price" included, is left out. If the list changes so that the chosen button is no longer offered, everything is shown.
+"Any price", "Under $50", "Under $100" and "Under $500": the limits show gifts that cost less than that for one item, and hide gifts with no price. A button is offered only if it would hide at least one gift and keep at least one, and with none the whole row, "Any price" included, is left out. If the list changes so that the chosen button is no longer offered, everything is shown.
 
 On a list with two or more gifts, "Sort" offers Priority (the default, the order described above), Name, "Price: low to high" and "Price: high to low". Gifts with no price go last in both price orders, and ties keep the priority order. Gifts no longer offered stay at the end.
 
