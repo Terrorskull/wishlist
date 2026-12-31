@@ -819,7 +819,7 @@ test.each([
 
 test('a price limit hides dearer and unpriced gifts, and "All" brings them back', async () => {
   await showList(priced())
-  expect(button('All').getAttribute('aria-pressed')).toBe('true')
+  expect(button('Any price').getAttribute('aria-pressed')).toBe('true')
 
   fireEvent.click(button('Under $100'))
   expect(names()).toEqual(['apple', 'Strap'])
@@ -828,7 +828,7 @@ test('a price limit hides dearer and unpriced gifts, and "All" brings them back'
   fireEvent.click(button('Under $500'))
   expect(names()).toEqual(['kit 10', 'apple', 'Strap'])
 
-  fireEvent.click(button('All'))
+  fireEvent.click(button('Any price'))
   expect(names()).toHaveLength(5)
 })
 
@@ -876,4 +876,54 @@ test('the hidden view sorts and filters without saying anything about purchases'
 test('a loaded list links to all lists', async () => {
   await showList()
   expect(screen.getByRole('link', { name: 'All lists' }).getAttribute('href')).toBe('/')
+})
+
+const tagged = () => [
+  gift({ id: 1, name: 'Theory', priceCents: 3000, tags: ['Bass', 'Book'] }),
+  gift({ id: 2, name: 'Amp', priceCents: 60000, tags: ['Bass'] }),
+  gift({ id: 3, name: 'Novel', priceCents: 2000, tags: ['Book'] }),
+]
+
+test('one tag at a time narrows the list, and "All tags" brings it back', async () => {
+  await showList(tagged())
+  fireEvent.click(button('Bass'))
+  expect(names()).toEqual(['Theory', 'Amp'])
+  fireEvent.click(button('Book'))
+  expect(names()).toEqual(['Theory', 'Novel'])
+  expect(button('Bass').getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(button('All tags'))
+  expect(names()).toHaveLength(3)
+})
+
+test('a tag combines with a price limit and the sort', async () => {
+  await showList(tagged())
+  fireEvent.click(button('Bass'))
+  fireEvent.click(button('Under $100'))
+  expect(names()).toEqual(['Theory'])
+  fireEvent.click(button('Any price'))
+  sortBy('dearest')
+  expect(names()).toEqual(['Amp', 'Theory'])
+})
+
+test('says when a tag and a price limit match nothing', async () => {
+  await showList([gift({ id: 1, priceCents: 60000, tags: ['Amps'] }), gift({ id: 2, priceCents: 1000 })])
+  fireEvent.click(button('Amps'))
+  fireEvent.click(button('Under $100'))
+  expect(names()).toEqual([])
+  expect(screen.getByText('No gifts match.')).toBeTruthy()
+})
+
+test('leaves out a tag that every gift has, and then the whole row', async () => {
+  await showList([gift({ id: 1, tags: ['Bass'] }), gift({ id: 2, tags: ['Bass'] })])
+  expect(screen.queryByRole('group', { name: 'Tag' })).toBeNull()
+})
+
+test('goes back to all tags when a refresh takes the chosen one away', async () => {
+  await showList(tagged())
+  fireEvent.click(button('Bass'))
+  fetchMock.mockResolvedValueOnce(json(list([gift({ id: 1 }), gift({ id: 2 })])))
+  await act(async () => {
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  expect(names()).toHaveLength(2)
 })

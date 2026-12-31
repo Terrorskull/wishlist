@@ -11,6 +11,8 @@ type GiftDetails = {
   priceCents: number | null
   imageUrl: string | null
   notes: string | null
+  /** Used to filter the list, not shown on the card. */
+  tags?: string[]
   mine: number
 }
 
