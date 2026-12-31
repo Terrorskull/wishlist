@@ -78,3 +78,9 @@ test('a public list can be sorted and narrowed by price', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Under $100' }))
   expect(screen.queryByRole('article', { name: 'Telescope' })).toBeNull()
 })
+
+test('a public card shows its tags', async () => {
+  show('/lists/3', { ...summary, gifts: [{ ...gift, tags: ['Bass'] }] })
+  const card = await screen.findByRole('article', { name: 'Kite' })
+  expect(card.querySelector('[aria-label="Tags"]')?.textContent).toBe('Bass')
+})

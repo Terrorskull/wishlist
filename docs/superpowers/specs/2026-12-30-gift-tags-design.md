@@ -34,7 +34,7 @@ Visitors want to shop by interest as well as by budget. The admin labels gifts (
 - "All" on the price row becomes "Any price", so the two rows read apart.
 - If a tag and a price limit together match nothing, the page says "No gifts match."
 - If a refresh removes the chosen tag, the page falls back to "All tags".
-- Cards on list pages do not show tags.
+- Each card shows its gift's tags as small labels under the name, in name order. They are not tappable, and a gift without tags shows nothing.
 
 ## Data and API
 

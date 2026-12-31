@@ -927,3 +927,15 @@ test('goes back to all tags when a refresh takes the chosen one away', async () 
   })
   expect(names()).toHaveLength(2)
 })
+
+test('each card shows its tags, and one without any has no tag row', async () => {
+  await showList([
+    gift({ id: 1, name: 'Theory', tags: ['Bass', 'Book'] }),
+    gift({ id: 2, name: 'Mug', tags: [] }),
+    removedGift({ name: 'Zither', tags: ['Music'] }),
+  ])
+  const tags = (name: string) => within(screen.getByRole('article', { name })).queryByRole('list', { name: 'Tags' })
+  expect(within(tags('Theory')!).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Bass', 'Book'])
+  expect(tags('Mug')).toBeNull()
+  expect(tags('Zither')!.textContent).toBe('Music')
+})
