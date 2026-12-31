@@ -21,7 +21,7 @@ The site is live and its security basics are sound (CSP, HTTPS, SSRF checks, row
 
 ## Stage 3: safety net
 
-- **Backups.** A command-line-only `api/backup.php`, run daily by cPanel cron: database dump plus pasted pictures into a folder outside every web root, keeping the last 14. Nothing in the admin area can download it, as it contains purchases. It sits on the same server, so `docs/deploy.md` will say to copy one off now and then. Confirm `mysqldump` works with the SELECT-only database user on Bluehost.
+- **Backups.** A command-line-only `api/backup.php`, run daily by cPanel cron: database dump plus pasted pictures into a folder outside every web root, keeping the last 14. Nothing in the admin area can download it, as it contains purchases. It sits on the same server, so `docs/deploy.md` will say to copy one off now and then. (Changed when built: the dump is written by PHP, not `mysqldump`, so it needs no other program and the tests can restore it.)
 - **Own copies of store pictures.** Saving a gift with an outside picture address fetches it through `fetch_page()` and `save_picture()`. If that fails, the address is kept. A cut-off download must be rejected, and the size limit matched to uploads (5 MB). A one-off command converts existing gifts. The CSP stays as it is, since the gift form previews outside addresses.
 - **Pinned server key.** `deploy.yml` uses a new `SSH_KNOWN_HOSTS` secret with strict checking. **You add the secret before this merges**, or the deploy fails.
 - **Dependabot** for npm, Composer and GitHub Actions.
