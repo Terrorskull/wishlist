@@ -237,4 +237,22 @@ final class DetailsTest extends ApiTestCase
             \name_from_link('https://www.sweetwater.com/store/detail/PBassP2MBK--fender-player-ii-precision-bass-black'),
         );
     }
+
+    public static function zzoundsPrices(): array
+    {
+        return [['USD', 75649], ['EUR', null]];
+    }
+
+    #[DataProvider('zzoundsPrices')]
+    public function testReadsZzounds(string $currency, ?int $cents): void
+    {
+        $page = '<meta property="og:title" content="Player Bass">'
+            . "<meta itemprop=\"priceCurrency\" content=\"$currency\">"
+            . '<span itemprop="price" content="756.49">$756.49</span>'
+            . '<span itemprop="price" content="9.99">A strap</span>';
+
+        $details = \link_details('https://www.zzounds.com/item--FEN1', $this->store(['https://' => $page]));
+
+        self::assertSame(['name' => 'Player Bass', 'priceCents' => $cents, 'imageUrl' => null], $details);
+    }
 }

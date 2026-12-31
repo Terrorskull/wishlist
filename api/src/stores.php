@@ -68,6 +68,11 @@ function store_page_details(string $url, string $html, array $general): array
                 $match,
             ) ? "$match[1].jpg" : null,
         ];
+    } elseif (on_site($url, 'zzounds.com')) {
+        // The price is marked up in the page itself, the one for the color shown first.
+        $page = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $marked = fn (string $name): ?string => $page->querySelector("[itemprop=$name]")?->getAttribute('content');
+        $found = ['priceCents' => $marked('priceCurrency') === 'USD' ? usual_price($marked('price')) : null];
     }
 
     return array_filter($found, fn (mixed $value): bool => $value !== null);
