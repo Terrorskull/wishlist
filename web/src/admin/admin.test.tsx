@@ -988,3 +988,67 @@ test('the second store link is shown when editing and sent when saved', async ()
   await screen.findByRole('button', { name: 'Add a gift' })
   expect(posts('/admin/gifts/10')[0].body.secondUrl).toBe('https://target.example/b')
 })
+
+const checked = (status: string, oldCents: number | null, priceCents: number | null) =>
+  json({ status, oldCents, priceCents })
+
+test('checking prices goes through the gifts with links and lists what changed', async () => {
+  on(
+    'GET /admin/gifts',
+    json([
+      ownerGift(),
+      otherGift({ url: 'https://example.com/socks' }),
+      otherGift({ id: 12, name: 'Kite', url: 'https://example.com/kite' }),
+      otherGift({ id: 13, name: 'Mug', url: 'https://example.com/mug' }),
+      otherGift({ id: 14, name: 'No link' }),
+      otherGift({ id: 15, name: 'Gone', url: 'https://example.com/gone', removed: true }),
+    ]),
+  )
+  on('POST /admin/gifts/10/price', checked('changed', 1999, 2499))
+  on('POST /admin/gifts/11/price', checked('changed', null, 800))
+  on('POST /admin/gifts/12/price', checked('same', 500, 500))
+  on('POST /admin/gifts/13/price', json({ error: 'No' }, 500))
+  show('/admin/gifts')
+  fireEvent.click(await screen.findByRole('button', { name: 'Check prices' }))
+
+  const report = within(await screen.findByRole('region', { name: 'Price check' }))
+  await report.findByRole('button', { name: 'Close' })
+  expect(report.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    'Headphones: $19.99 → $24.99',
+    'Wool socks: no price → $8.00',
+  ])
+  expect(report.getByText('1 price is the same.')).toBeTruthy()
+  expect(report.getByText('Could not check: Mug')).toBeTruthy()
+  expect(calls.filter((call) => call.method === 'POST').map((call) => call.path)).toEqual(
+    [10, 11, 12, 13].map((id) => `/admin/gifts/${id}/price`),
+  )
+
+  fireEvent.click(report.getByRole('button', { name: 'Close' }))
+  expect(screen.queryByRole('region', { name: 'Price check' })).toBeNull()
+})
+
+test('a price check shows progress, holds other changes and can be stopped', async () => {
+  let answer = (_: Response) => {}
+  on('GET /admin/gifts', json([ownerGift(), otherGift({ url: 'https://example.com/socks' })]))
+  on('POST /admin/gifts/10/price', new Promise<Response>((resolve) => (answer = resolve)))
+  show('/admin/gifts')
+  fireEvent.click(await screen.findByRole('button', { name: 'Check prices' }))
+
+  expect(await screen.findByText('Checking price 1 of 2...')).toBeTruthy()
+  expect(button('Edit Headphones').disabled).toBe(true)
+  expect(button('Check prices').disabled).toBe(true)
+
+  fireEvent.click(button('Stop'))
+  answer(checked('same', 1999, 1999))
+
+  expect(await screen.findByText('Stopped after 1 of 2.')).toBeTruthy()
+  expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1)
+  expect(button('Edit Headphones').disabled).toBe(false)
+})
+
+test('there is no price check without a link to read', async () => {
+  on('GET /admin/gifts', json([otherGift()]))
+  show('/admin/gifts')
+  await screen.findByRole('button', { name: 'Add a gift' })
+  expect(screen.queryByRole('button', { name: 'Check prices' })).toBeNull()
+})

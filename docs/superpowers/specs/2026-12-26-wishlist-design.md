@@ -50,6 +50,8 @@ Changing a gift's priority later does not change a list's saved order, so on a l
 
 Wherever gifts are listed, higher priority comes first unless the visitor picks another sort. Buying never changes the order. Recipients see each gift's priority, except on a gift that is no longer offered, which stays after the others.
 
+"Check prices" on the Gifts page reads the price at the first store link of every gift that is not removed, one at a time, the same way "Fill in from link" does. A different price is saved at once, including over one the owner typed, and the page lists each change with the old price. It also says how many are the same and names those it could not check, which keep their price. The check can be stopped, and leaving the page stops it.
+
 ### Sorting and price
 
 Private and public list pages let the visitor sort and narrow a list. The choice is not saved, so a reload starts again at "All" and "Priority". The admin area has neither.

@@ -16,6 +16,40 @@ function details_from_link(): never
     respond(link_details($url));
 }
 
+/**
+ * Reads the price at a gift's store link and saves it when it differs. A price that cannot be
+ * read, or one for a link that has since been changed, leaves the gift as it was.
+ *
+ * @return array{status: 'changed'|'same'|'unchecked', oldCents: ?int, priceCents: ?int}
+ */
+function check_price(PDO $db, array $gift, callable $fetch = fetch_page(...)): array
+{
+    $old = $gift['price_cents'];
+    $found = link_details($gift['url'], $fetch)['priceCents'];
+    $status = match ($found) {
+        null => 'unchecked',
+        $old => 'same',
+        default => 'changed',
+    };
+    if ($status === 'changed') {
+        $update = $db->prepare('UPDATE gifts SET price_cents = ? WHERE id = ? AND url = ? AND removed_at IS NULL');
+        $update->execute([$found, $gift['id'], $gift['url']]);
+        $status = $update->rowCount() === 1 ? 'changed' : 'unchecked';
+    }
+
+    return ['status' => $status, 'oldCents' => $old, 'priceCents' => $status === 'changed' ? $found : $old];
+}
+
+function refresh_price(string $id): never
+{
+    require_admin();
+    $gift = find_gift($id);
+    if ($gift['removed_at'] !== null || $gift['url'] === null) {
+        fail(409, 'This gift has no price to check');
+    }
+    respond(check_price(db(), $gift));
+}
+
 /** @return array{name: ?string, priceCents: ?int, imageUrl: ?string} */
 function link_details(string $url, callable $fetch = fetch_page(...)): array
 {

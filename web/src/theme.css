@@ -390,6 +390,16 @@ a:focus-visible {
   margin-top: var(--space-s);
 }
 
+.price-report ul {
+  margin: var(--space-s) 0;
+  padding-left: var(--space-m);
+  overflow-wrap: anywhere;
+}
+
+.price-report p + p {
+  margin-top: var(--space-s);
+}
+
 .toast {
   position: sticky;
   bottom: var(--space-m);
