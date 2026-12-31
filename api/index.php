@@ -40,12 +40,14 @@ route('GET', '/admin/session', function (): void {
 route('GET', '/admin/people', list_people(...));
 route('POST', '/admin/people', create_person(...));
 route('POST', '/admin/people/{id}', rename_person(...));
+route('POST', '/admin/people/{id}/delete', delete_person(...));
 
 route('GET', '/admin/gifts', list_gifts(...));
 route('POST', '/admin/gifts', create_gift(...));
 route('POST', '/admin/gifts/{id}', update_gift(...));
 route('POST', '/admin/gifts/{id}/remove', remove_gift(...));
 route('POST', '/admin/gifts/{id}/duplicate', duplicate_gift(...));
+route('POST', '/admin/gifts/{id}/delete', delete_gift(...));
 
 route('GET', '/admin/tags', list_tags(...));
 route('POST', '/admin/tags/{id}', rename_tag(...));
@@ -59,6 +61,7 @@ route('POST', '/admin/lists/{id}/gifts', set_list_gifts(...));
 route('POST', '/admin/lists/{id}/archive', archive_list(...));
 route('POST', '/admin/lists/{id}/link', change_list_link(...));
 route('POST', '/admin/lists/{id}/copy', copy_list(...));
+route('POST', '/admin/lists/{id}/delete', delete_list(...));
 
 route('POST', '/admin/details', details_from_link(...));
 route('POST', '/admin/picture/upload', picture_upload(...));

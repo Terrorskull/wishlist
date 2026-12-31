@@ -187,6 +187,30 @@ function copy_list(string $id): never
     respond(present_list(find_list($copyId)), 201);
 }
 
+/**
+ * Deletes an archived list for good, with what was bought through it, so those count as
+ * unbought again. The reply and the refusal are the same whether or not anything was.
+ */
+function delete_list(string $id): never
+{
+    require_admin();
+    $listId = find_list($id)['id'];
+
+    db()->beginTransaction();
+    $lock = db()->prepare('SELECT archived_at FROM lists WHERE id = ? FOR UPDATE');
+    $lock->execute([$listId]);
+    if ($lock->fetchColumn() === null) {
+        fail(409, 'Archive the list first');
+    }
+    foreach (['purchases', 'list_gifts'] as $table) {
+        db()->prepare("DELETE FROM $table WHERE list_id = ?")->execute([$listId]);
+    }
+    db()->prepare('DELETE FROM lists WHERE id = ?')->execute([$listId]);
+    db()->commit();
+
+    respond(['deleted' => true]);
+}
+
 /** "replace" gives the list a new private link and "off" leaves it with none. */
 function change_list_link(string $id): never
 {

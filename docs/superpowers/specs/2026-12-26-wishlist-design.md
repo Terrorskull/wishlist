@@ -121,6 +121,10 @@ The owner's browser is one they are logged in on, or have logged in on within a 
 - Removing a gift archives it. It disappears for people who did not buy it. Someone who did still sees it, noted only as "you bought this".
 - Lowering a quantity below the number bought shows 0 left.
 - To reuse a gift another year, duplicate it so the copy starts with a fresh count.
+- "Delete forever" is offered on removed gifts and archived lists only, and cannot be undone. It deletes the record with what was bought of it or through it, and its place on lists. A deleted list's link stops working.
+- What was bought through a deleted list counts as not bought, so a gift that is also on another list could be bought twice. Deleting a gift also takes away the buyer's "You bought this". Tags and saved pictures are kept.
+- A person can be deleted once they have no gifts (removed ones included) and no lists. The owner cannot be.
+- Each delete asks first, with the same words every time, and neither the question nor the reply depends on what was bought.
 
 ### Security
 

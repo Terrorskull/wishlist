@@ -18,6 +18,8 @@ type Detail = List & { gifts: Gift[] }
 const CONFIRM_REPLACE = 'Replace the link? The old link will stop working.'
 const CONFIRM_OFF = 'Turn off the link? It will stop working.'
 const CONFIRM_COPY = 'Copy this list? Its gifts are copied too, with nothing marked as bought.'
+const CONFIRM_DELETE =
+  'Delete this list forever? This cannot be undone. Its link stops working, and anything marked bought through it counts as not bought, so a gift that is also on another list could be bought twice.'
 
 export default function ListDetail() {
   const { id = '' } = useParams()
@@ -53,6 +55,20 @@ function ListPage({ id }: { id: string }) {
       void navigate(`/admin/lists/${copy.id}`)
     } catch (failure) {
       if (!loggedOut(failure)) setError(saveError(failure))
+      setBusy(false)
+    }
+  }
+
+  async function deleteList() {
+    if (!window.confirm(CONFIRM_DELETE)) return
+    setBusy(true)
+    setError('')
+    try {
+      await api(`/admin/lists/${id}/delete`, {})
+      void navigate('/admin/lists')
+    } catch (failure) {
+      if (!loggedOut(failure)) setError(saveError(failure))
+      await load()
       setBusy(false)
     }
   }
@@ -158,6 +174,11 @@ function ListPage({ id }: { id: string }) {
           >
             {list.archived ? 'Bring back from archive' : 'Archive list'}
           </button>
+          {list.archived && (
+            <button type="button" className="undo" disabled={busy} onClick={() => void deleteList()}>
+              Delete forever
+            </button>
+          )}
         </div>
       </div>
 
