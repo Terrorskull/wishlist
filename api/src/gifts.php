@@ -23,6 +23,7 @@ function present_admin_gift(array $gift): array
         'quantity' => $gift['quantity'],
         'priority' => $gift['priority'],
         'url' => $gift['url'],
+        'secondUrl' => $gift['second_url'],
         'priceCents' => $gift['price_cents'],
         'imageUrl' => $gift['image_url'],
         'notes' => $gift['notes'],
@@ -64,6 +65,7 @@ function gift_columns(array $input): array
         'name' => require_text($input, 'name', 200),
         'quantity' => require_int($input, 'quantity', 1, 99),
         'url' => optional_url($input, 'url', ['http', 'https']),
+        'second_url' => optional_url($input, 'secondUrl', ['http', 'https']),
         'price_cents' => optional_int($input, 'priceCents', 0, 10_000_000),
         'image_url' => optional_image_url($input, 'imageUrl'),
         'notes' => optional_text($input, 'notes', 2000),
@@ -227,7 +229,7 @@ function delete_gift(string $id): never
 /** Inserts a new, active gift with the same details as this gifts row and returns its id. */
 function copy_gift(array $gift): string
 {
-    $copied = ['person_id', 'name', 'quantity', 'priority', 'url', 'price_cents', 'image_url', 'notes'];
+    $copied = ['person_id', 'name', 'quantity', 'priority', 'url', 'second_url', 'price_cents', 'image_url', 'notes'];
 
     $id = insert_gift(array_intersect_key($gift, array_flip($copied)));
     db()->prepare('INSERT INTO gift_tags (gift_id, tag_id) SELECT ?, tag_id FROM gift_tags WHERE gift_id = ?')

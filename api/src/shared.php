@@ -29,7 +29,7 @@ function hides_purchases(): bool
 function shared_list(array $list, bool $hide): array
 {
     $select = db()->prepare(
-        'SELECT g.id, g.name, p.name AS wished_by, g.url, g.price_cents, g.image_url, g.notes, g.quantity, g.priority,
+        'SELECT g.id, g.name, p.name AS wished_by, g.url, g.second_url, g.price_cents, g.image_url, g.notes, g.quantity, g.priority,
              g.removed_at IS NULL AND lg.gift_id IS NOT NULL AS active,
              COALESCE(mine.quantity, 0) AS mine,
              (SELECT COALESCE(SUM(quantity), 0) FROM purchases WHERE gift_id = g.id) AS bought
@@ -55,6 +55,7 @@ function shared_list(array $list, bool $hide): array
             'name' => $row['name'],
             'wishedBy' => $row['wished_by'],
             'url' => $row['url'],
+            'secondUrl' => $row['second_url'],
             'priceCents' => $row['price_cents'],
             'imageUrl' => $row['image_url'],
             'notes' => $row['notes'],

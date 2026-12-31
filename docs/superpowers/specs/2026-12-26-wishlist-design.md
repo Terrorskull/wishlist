@@ -34,7 +34,7 @@ The site has failed if any of these happen:
 
 ### Gifts
 
-A gift has a name, whose wish it is (the owner or another person), a quantity wanted, a priority, and optionally a store link, price, image link and notes.
+A gift has a name, whose wish it is (the owner or another person), a quantity wanted, a priority, and optionally a store link, a second store link, price, image link and notes.
 
 Whose wish a gift is cannot be changed after it is created, as moving it from the owner to someone else would reveal purchases. Remove it and create it again instead.
 
@@ -64,7 +64,7 @@ A gift can have up to 10 tags, managed from the gift form, and list pages can be
 
 ### Pictures
 
-The gift form has a "Fill in from link" button that reads the name, price and picture from the store link. It fills only empty boxes, and the owner checks them before saving. Steam links use Steam's data feed, with the usual price rather than a sale price. Other pages are read for the product details they publish for search engines and chat apps, and a price is taken only when the page states it as data in US dollars. Many stores refuse automated requests (Amazon among them): then only the name is filled, from the wording of the link, if it has any. There is one store link per gift.
+The gift form has a "Fill in from link" button that reads the name, price and picture from the store link. It fills only empty boxes, and the owner checks them before saving. Steam links use Steam's data feed, with the usual price rather than a sale price. Other pages are read for the product details they publish for search engines and chat apps, and a price is taken only when the page states it as data in US dollars. Many stores refuse automated requests (Amazon among them): then only the name is filled, from the wording of the link, if it has any. A gift can have a second store link, so a buyer has another choice. The list page and the front page view show each as "View at" and the store's domain, the first one first. There is one price per gift, used for display, sorting and the price limits. "Fill in from link" and the picture tools read the first link only.
 
 A direct picture address is the normal route. When a gift with an outside address is saved, the site fetches the picture and keeps its own copy (re-encoded and shrunk, under a hard-to-guess name), so it stays if the store removes it. An animated picture becomes still. If it cannot be fetched whole, is over 5 MB or is not a picture, the gift keeps the outside address. As a fallback, for when a store blocks this and direct linking, the owner can copy the picture itself and paste it into the gift form, which keeps a copy the same way. The browser turns a pasted picture upright and shrinks it before sending it. There is no file upload button. Saved copies are not deleted automatically.
 

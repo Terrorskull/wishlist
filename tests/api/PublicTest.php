@@ -44,7 +44,7 @@ final class PublicTest extends ApiTestCase
         self::assertSame($before, $after['body']);
         self::assertSame(['id', 'title', 'theme', 'wishers', 'date', 'gifts'], array_keys($after['body']));
         self::assertSame(
-            ['id', 'name', 'wishedBy', 'url', 'priceCents', 'imageUrl', 'notes', 'priority', 'wanted', 'tags'],
+            ['id', 'name', 'wishedBy', 'url', 'secondUrl', 'priceCents', 'imageUrl', 'notes', 'priority', 'wanted', 'tags'],
             array_keys($after['body']['gifts'][0]),
         );
         self::assertStringNotContainsString($list['token'], json_encode([$after, $this->request('GET', '/public/lists')]));
@@ -88,5 +88,16 @@ final class PublicTest extends ApiTestCase
         $this->db()->exec("UPDATE lists SET is_public = 1, occasion_date = '2027-12-25'");
 
         self::assertSame('2027-12-25', $this->request('GET', "/public/lists/{$list['id']}")['body']['date']);
+    }
+
+    public function testSendsBothStoreLinksOfAPublicGift(): void
+    {
+        $list = $this->addList([$this->addGift()]);
+        $this->db()->exec('UPDATE lists SET is_public = 1');
+        $this->db()->exec("UPDATE gifts SET second_url = 'https://other.example/mug'");
+
+        $gift = $this->request('GET', "/public/lists/{$list['id']}")['body']['gifts'][0];
+
+        self::assertSame('https://other.example/mug', $gift['secondUrl']);
     }
 }

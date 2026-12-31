@@ -13,7 +13,7 @@ const PUBLIC_WHERE = 'is_public = 1 AND archived_at IS NULL';
 function public_gifts(int $listId): array
 {
     $select = db()->prepare(
-        'SELECT g.id, g.name, p.name AS wished_by, g.url, g.price_cents, g.image_url, g.notes, g.quantity, g.priority
+        'SELECT g.id, g.name, p.name AS wished_by, g.url, g.second_url, g.price_cents, g.image_url, g.notes, g.quantity, g.priority
          FROM list_gifts lg
          JOIN gifts g ON g.id = lg.gift_id
          JOIN people p ON p.id = g.person_id
@@ -27,6 +27,7 @@ function public_gifts(int $listId): array
         'name' => $row['name'],
         'wishedBy' => $row['wished_by'],
         'url' => $row['url'],
+        'secondUrl' => $row['second_url'],
         'priceCents' => $row['price_cents'],
         'imageUrl' => $row['image_url'],
         'notes' => $row['notes'],

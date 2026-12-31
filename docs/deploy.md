@@ -246,7 +246,13 @@ Changes to `db/schema.sql` are never applied by an upload, automatic or by hand.
 
 ## Updating an existing database
 
-Deploys never change the database. If `db/schema.sql` was imported before lists had occasion dates, run this **before** that code is deployed, or saving a list fails:
+Deploys never change the database. If `db/schema.sql` was imported before gifts had a second store link, run this **before** that code is deployed, or gifts and lists stop loading:
+
+```sql
+ALTER TABLE gifts ADD COLUMN second_url VARCHAR(2000) NULL AFTER url;
+```
+
+If it was imported before lists had occasion dates, run this **before** that code is deployed, or saving a list fails:
 
 ```sql
 ALTER TABLE lists ADD COLUMN occasion_date DATE NULL AFTER is_public;

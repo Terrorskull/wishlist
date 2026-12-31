@@ -35,6 +35,7 @@ final class GiftsTest extends ApiTestCase
             'name' => 'Teapot',
             'quantity' => 2,
             'url' => 'https://shop.example/teapot?colour=red&size=2',
+            'secondUrl' => 'http://other.example/teapot',
             'priceCents' => 1999,
             'imageUrl' => 'https://shop.example/teapot.png',
             'notes' => "The red one.\nNot the blue one.",
@@ -62,9 +63,9 @@ final class GiftsTest extends ApiTestCase
     {
         $this->login();
 
-        $gift = $this->createGift($this->ownerId(), ['url' => '', 'imageUrl' => '  ', 'notes' => '']);
+        $gift = $this->createGift($this->ownerId(), ['url' => '', 'secondUrl' => ' ', 'imageUrl' => '  ', 'notes' => '']);
 
-        foreach (['url', 'priceCents', 'imageUrl', 'notes'] as $field) {
+        foreach (['url', 'secondUrl', 'priceCents', 'imageUrl', 'notes'] as $field) {
             self::assertNull($gift[$field], $field);
         }
     }
@@ -105,6 +106,8 @@ final class GiftsTest extends ApiTestCase
             'url with a space' => [['url' => 'https://shop.example/a b']],
             'long url' => [['url' => 'https://shop.example/' . str_repeat('a', 1980)]],
             'url not a string' => [['url' => ['https://shop.example']]],
+            'javascript second url' => [['secondUrl' => 'javascript:alert(1)']],
+            'long second url' => [['secondUrl' => 'https://shop.example/' . str_repeat('a', 1980)]],
             'http image' => [['imageUrl' => 'http://x/y.png']],
             'negative price' => [['priceCents' => -1]],
             'huge price' => [['priceCents' => 10_000_001]],
@@ -203,7 +206,11 @@ final class GiftsTest extends ApiTestCase
     public function testDuplicateStartsFresh(): void
     {
         $this->login();
-        $gift = $this->createGift($this->addPerson(), ['url' => 'https://shop.example/mug', 'priceCents' => 500]);
+        $gift = $this->createGift($this->addPerson(), [
+            'url' => 'https://shop.example/mug',
+            'secondUrl' => 'https://other.example/mug',
+            'priceCents' => 500,
+        ]);
         $this->buy($gift['id'], 2);
         $this->request('POST', "/admin/gifts/{$gift['id']}/remove");
 

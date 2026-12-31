@@ -23,6 +23,7 @@ export default function GiftForm({ gift, people, lists, onSaved, onCancel }: Pro
   const [quantity, setQuantity] = useState(String(gift?.quantity ?? 1))
   const [priority, setPriority] = useState(gift?.priority ?? DEFAULT_PRIORITY)
   const [url, setUrl] = useState(gift?.url ?? '')
+  const [secondUrl, setSecondUrl] = useState(gift?.secondUrl ?? '')
   const [price, setPrice] = useState(fromCents(gift?.priceCents ?? null))
   const [notes, setNotes] = useState(gift?.notes ?? '')
   const [imageUrl, setImageUrl] = useState(gift?.imageUrl ?? '')
@@ -85,6 +86,7 @@ export default function GiftForm({ gift, people, lists, onSaved, onCancel }: Pro
       quantity: /^\d+$/.test(quantity) ? Number(quantity) : quantity,
       priority,
       url,
+      secondUrl,
       priceCents,
       imageUrl,
       notes,
@@ -136,6 +138,10 @@ export default function GiftForm({ gift, people, lists, onSaved, onCancel }: Pro
           {empty.length ? `Still empty: ${empty.join(', ')}. Check the rest before saving.` : 'Check these before saving.'}
         </p>
       )}
+      <label>
+        Second store link
+        <input inputMode="url" maxLength={2000} value={secondUrl} onChange={(event) => setSecondUrl(event.target.value)} />
+      </label>
       <label>
         Name
         <input maxLength={200} value={name} onChange={(event) => setName(event.target.value)} />

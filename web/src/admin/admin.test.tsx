@@ -236,6 +236,7 @@ test('adding sends the price in cents and null for empty fields', async () => {
     tags: [],
     priority: 3,
     url: '',
+    secondUrl: '',
     priceCents: 1999,
     imageUrl: '',
     notes: '',
@@ -971,4 +972,19 @@ test('a removal that fails is reported and the ticks stay', async () => {
   expect((await screen.findByRole('alert')).textContent).toBe('That may not have saved. Check the list before trying again.')
   await waitFor(() => expect(button('Remove 1 gift').disabled).toBe(false))
   expect(field('Select Headphones').checked).toBe(true)
+})
+
+test('the second store link is shown when editing and sent when saved', async () => {
+  on('GET /admin/gifts', json([ownerGift({ secondUrl: 'https://target.example/a' })]))
+  on('POST /admin/gifts/10', json(ownerGift()))
+  show('/admin/gifts')
+  fireEvent.click(await screen.findByRole('button', { name: /^Edit/ }))
+  expect(field('Second store link').value).toBe('https://target.example/a')
+  expect(field('Second store link').maxLength).toBe(2000)
+
+  type('Second store link', 'https://target.example/b')
+  fireEvent.click(button('Save'))
+
+  await screen.findByRole('button', { name: 'Add a gift' })
+  expect(posts('/admin/gifts/10')[0].body.secondUrl).toBe('https://target.example/b')
 })
