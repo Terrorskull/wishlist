@@ -8,6 +8,7 @@ type GiftDetails = {
   wishedBy: string
   priority: number
   url: string | null
+  secondUrl?: string | null
   priceCents: number | null
   imageUrl: string | null
   notes: string | null
@@ -82,10 +83,17 @@ export default function GiftCard(props: Props) {
         )}
         {showWishedBy && <p className="meta">Wished by {gift.wishedBy}</p>}
         {gift.notes && <p className="meta notes">{gift.notes}</p>}
-        {gift.url && (
-          <a className="store" href={gift.url} target="_blank" rel="noopener noreferrer">
-            View at {storeName(gift.url)}
-          </a>
+        {(gift.url || gift.secondUrl) && (
+          <div className="stores">
+            {[gift.url, gift.secondUrl].map(
+              (url, i) =>
+                url && (
+                  <a key={i} className="store" href={url} target="_blank" rel="noopener noreferrer">
+                    View at {storeName(url)}
+                  </a>
+                ),
+            )}
+          </div>
         )}
         {!gift.removed && (
           <div className="count">

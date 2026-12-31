@@ -974,3 +974,17 @@ test.each([
   expect(screen.queryByText(/to go|^Today$|passed/)).toBeNull()
   vi.useRealTimers()
 })
+
+test('a second store link is offered under the first, named by its store', async () => {
+  await showList([gift({ secondUrl: 'https://www.target.example/socks' })])
+  const links = screen.getAllByRole('link', { name: /^View at/ })
+  expect(links.map((link) => link.textContent)).toEqual(['View at example.com', 'View at target.example'])
+  expect(links[1].getAttribute('href')).toBe('https://www.target.example/socks')
+  expect(links[1].getAttribute('target')).toBe('_blank')
+  expect(links[1].getAttribute('rel')).toBe('noopener noreferrer')
+})
+
+test('a second link is shown when it is the only one', async () => {
+  await showList([gift({ url: null, secondUrl: 'https://target.example/socks' })])
+  expect(screen.getByRole('link', { name: /^View at/ }).textContent).toBe('View at target.example')
+})

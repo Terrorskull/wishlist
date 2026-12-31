@@ -15,8 +15,8 @@ final class SharedViewTest extends ApiTestCase
         $book = $this->addGift(1, 'Book');
         $socks = $this->addGift(3, 'Socks', $grandma);
         $this->db()->prepare(
-            'UPDATE gifts SET url = ?, price_cents = ?, image_url = ?, notes = ? WHERE id = ?',
-        )->execute(['https://shop.test/socks', 1250, 'https://shop.test/socks.jpg', 'Wool', $socks]);
+            'UPDATE gifts SET url = ?, second_url = ?, price_cents = ?, image_url = ?, notes = ? WHERE id = ?',
+        )->execute(['https://shop.test/socks', 'https://other.test/socks', 1250, 'https://shop.test/socks.jpg', 'Wool', $socks]);
         $list = $this->addList([$socks, $book], 'For Sam');
 
         $response = $this->request('GET', "/list/{$list['token']}");
@@ -34,6 +34,7 @@ final class SharedViewTest extends ApiTestCase
                     'name' => 'Socks',
                     'wishedBy' => 'Grandma',
                     'url' => 'https://shop.test/socks',
+                    'secondUrl' => 'https://other.test/socks',
                     'priceCents' => 1250,
                     'imageUrl' => 'https://shop.test/socks.jpg',
                     'notes' => 'Wool',
@@ -49,6 +50,7 @@ final class SharedViewTest extends ApiTestCase
                     'name' => 'Book',
                     'wishedBy' => 'Me',
                     'url' => null,
+                    'secondUrl' => null,
                     'priceCents' => null,
                     'imageUrl' => null,
                     'notes' => null,
@@ -116,6 +118,7 @@ final class SharedViewTest extends ApiTestCase
             'name' => 'Mug',
             'wishedBy' => 'Me',
             'url' => null,
+            'secondUrl' => null,
             'priceCents' => null,
             'imageUrl' => null,
             'notes' => null,

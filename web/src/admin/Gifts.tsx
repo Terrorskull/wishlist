@@ -24,6 +24,7 @@ export type Gift = {
   /** 5 is highest, 1 is lowest. */
   priority: number
   url: string | null
+  secondUrl: string | null
   priceCents: number | null
   imageUrl: string | null
   notes: string | null

@@ -15,6 +15,7 @@ CREATE TABLE gifts (
     quantity SMALLINT UNSIGNED NOT NULL DEFAULT 1,
     priority TINYINT NOT NULL DEFAULT 3, -- 5 is highest, 1 is lowest
     url VARCHAR(2000) NULL,
+    second_url VARCHAR(2000) NULL,
     price_cents INT UNSIGNED NULL,
     image_url VARCHAR(2000) NULL,
     notes TEXT NULL,
