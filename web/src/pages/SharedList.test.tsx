@@ -939,3 +939,29 @@ test('each card shows its tags, and one without any has no tag row', async () =>
   expect(tags('Mug')).toBeNull()
   expect(tags('Zither')!.textContent).toBe('Music')
 })
+
+test.each([
+  ['2027-12-25', '12 days to go'],
+  ['2027-12-14', '1 day to go'],
+  ['2027-12-13', 'Today'],
+  ['2028-12-13', '366 days to go'],
+])('counts down to %s', async (date, text) => {
+  // Late at night, so counting hours instead of days would be one short.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2027, 11, 13, 23, 30))
+  await showList(undefined, { date })
+  expect(screen.getByText(text)).toBeTruthy()
+  vi.useRealTimers()
+})
+
+test.each([
+  ['the date has passed', { date: '2027-12-12' }],
+  ['there is no date', { date: null }],
+  ['the list is archived', { date: '2027-12-25', archived: true }],
+])('shows no countdown when %s', async (_, over) => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2027, 11, 13, 12))
+  await showList(undefined, over)
+  expect(screen.queryByText(/to go|^Today$|passed/)).toBeNull()
+  vi.useRealTimers()
+})

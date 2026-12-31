@@ -50,6 +50,7 @@ const list = (over: object = {}) => ({
   public: false,
   token: 'abc123',
   archived: false,
+  date: null,
   ...over,
 })
 
@@ -202,7 +203,7 @@ test('the title and person can be changed', async () => {
   fireEvent.click(button('Save details'))
 
   await screen.findByRole('heading', { name: 'New' })
-  expect(posts('/admin/lists/5')[0].body).toEqual({ title: 'New', personId: 1, theme: 'lights', public: false })
+  expect(posts('/admin/lists/5')[0].body).toEqual({ title: 'New', personId: 1, theme: 'lights', public: false, date: null })
 })
 
 test('each gift change is saved at once, in the shown order', async () => {
@@ -519,7 +520,7 @@ test('a theme is chosen on the list page and saved with its details', async () =
   fireEvent.click(button('Save details'))
 
   await waitFor(() => expect(screen.queryByText('Details are not saved.')).toBeNull())
-  expect(posts('/admin/lists/5')[0].body).toEqual({ title: 'For Dad', personId: 2, theme: 'birthday', public: false })
+  expect(posts('/admin/lists/5')[0].body).toEqual({ title: 'For Dad', personId: 2, theme: 'birthday', public: false, date: null })
 })
 
 test('a list is put on the front page from its own page', async () => {
@@ -611,4 +612,41 @@ test('a delete that fails is reported and the list stays', async () => {
 
   expect((await screen.findByRole('alert')).textContent).toBe('That may not have saved. Check the list before trying again.')
   expect(button('Delete forever').disabled).toBe(false)
+})
+
+test('lists whose date has passed are marked, unless archived', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2027, 11, 26, 0, 30))
+  on(
+    'GET /admin/lists',
+    json([
+      list({ id: 1, title: 'Over', date: '2027-12-25' }),
+      list({ id: 2, title: 'On the day', date: '2027-12-26' }),
+      list({ id: 3, title: 'Undated' }),
+      list({ id: 4, title: 'Put away', date: '2027-12-25', archived: true }),
+    ]),
+  )
+  show('/admin/lists')
+  await screen.findByRole('article', { name: 'Over' })
+  expect(card('Over').getByText('Date passed')).toBeTruthy()
+  for (const name of ['On the day', 'Undated', 'Put away']) expect(card(name).queryByText('Date passed')).toBeNull()
+  vi.useRealTimers()
+})
+
+test.each([
+  [null, '2027-12-25', '2027-12-25'],
+  ['2027-12-25', '', null],
+])('the occasion date %s can be changed to "%s"', async (before, typed, sent) => {
+  on('GET /admin/lists/5', json(detail({ date: before })), json(detail({ date: sent })))
+  on('POST /admin/lists/5', json(list({ date: sent })))
+  await showList()
+  expect(field('Occasion date').value).toBe(before ?? '')
+  expect(field('Occasion date').type).toBe('date')
+
+  type('Occasion date', typed)
+  expect(screen.getByText('Details are not saved.')).toBeTruthy()
+  fireEvent.click(button('Save details'))
+
+  await waitFor(() => expect(screen.queryByText('Details are not saved.')).toBeNull())
+  expect(posts('/admin/lists/5')[0].body.date).toBe(sent)
 })

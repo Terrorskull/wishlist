@@ -40,7 +40,7 @@ function ListPage({ id }: { id: string }) {
   )
   const { data, failed, loading, load } = useLoad(fetcher)
   /** What was changed here and not yet saved. Null means: as the server has it. */
-  const [details, setDetails] = useState<{ title: string; personId: number; theme: Theme; public: boolean } | null>(null)
+  const [details, setDetails] = useState<Pick<List, 'title' | 'personId' | 'theme' | 'public' | 'date'> | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState(NO_FILTER)
@@ -102,9 +102,9 @@ function ListPage({ id }: { id: string }) {
   if (!data) return top
   const [list, allGifts, people] = data
 
-  const form = details ?? { title: list.title, personId: list.personId, theme: list.theme, public: list.public }
+  const form = details ?? { title: list.title, personId: list.personId, theme: list.theme, public: list.public, date: list.date }
   const { title, personId, theme } = form
-  const detailsUnsaved = title !== list.title || personId !== list.personId || theme !== list.theme || form.public !== list.public
+  const detailsUnsaved = title !== list.title || personId !== list.personId || theme !== list.theme || form.public !== list.public || form.date !== list.date
 
   async function saveDetails(event: FormEvent) {
     event.preventDefault()
@@ -219,6 +219,15 @@ function ListPage({ id }: { id: string }) {
               </option>
             ))}
           </select>
+        </label>
+        <label>
+          Occasion date
+          <input
+            type="date"
+            value={form.date ?? ''}
+            disabled={busy}
+            onChange={(event) => setDetails({ ...form, date: event.target.value || null })}
+          />
         </label>
         <label className="check">
           <input

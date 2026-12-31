@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError, NOT_SAVED, api } from '../api'
+import { countdown } from '../occasion'
 import type { Theme } from '../themes'
 import Banner from './Banner'
 import GiftCard, { type SharedGift } from './GiftCard'
@@ -9,7 +10,7 @@ import useGiftView from './useGiftView'
 import usePageTheme from './usePageTheme'
 
 /** When hidden, the gifts come without what is left or what was bought here. */
-type List = { title: string; theme?: Theme; archived: boolean; hidden?: boolean; gifts: SharedGift[] }
+type List = { title: string; theme?: Theme; date?: string | null; archived: boolean; hidden?: boolean; gifts: SharedGift[] }
 
 const STALE = 'Someone else just updated this. Here is the latest.'
 
@@ -144,7 +145,9 @@ function ListPage({ path }: { path: string }) {
 
   return (
     <>
-      <Banner title={list?.title ?? 'Wishlist'} theme={theme}>{summary}</Banner>
+      <Banner title={list?.title ?? 'Wishlist'} theme={theme} countdown={list?.archived ? null : countdown(list?.date)}>
+        {summary}
+      </Banner>
       <main className="page">
         {!list && loadError}
         {!list && !loadFailed && <p className="notice">Loading...</p>}

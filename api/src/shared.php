@@ -9,7 +9,7 @@ declare(strict_types=1);
 /** The list behind a private link, or 404. */
 function find_shared_list(string $token): array
 {
-    $select = db()->prepare('SELECT id, title, theme, archived_at FROM lists WHERE token = ?');
+    $select = db()->prepare('SELECT id, title, theme, archived_at, occasion_date FROM lists WHERE token = ?');
     $select->execute([$token]);
 
     return $select->fetch() ?: fail(404, 'Not found');
@@ -74,7 +74,13 @@ function shared_list(array $list, bool $hide): array
         $gifts[] = $gift;
     }
 
-    $shared = ['title' => $list['title'], 'theme' => $list['theme'], 'archived' => $list['archived_at'] !== null, 'gifts' => $gifts];
+    $shared = [
+        'title' => $list['title'],
+        'theme' => $list['theme'],
+        'archived' => $list['archived_at'] !== null,
+        'date' => $list['occasion_date'],
+        'gifts' => $gifts,
+    ];
 
     return $hide ? $shared + ['hidden' => true] : $shared;
 }
@@ -111,7 +117,7 @@ function buy_gift(string $token, string $giftId): never
 
     // The list may have been archived or its link changed during the wait. A locking read
     // sees the latest row and leaves the snapshot for the counts below unset.
-    $again = db()->prepare('SELECT id, title, theme, archived_at FROM lists WHERE id = ? AND token = ? LOCK IN SHARE MODE');
+    $again = db()->prepare('SELECT id, title, theme, archived_at, occasion_date FROM lists WHERE id = ? AND token = ? LOCK IN SHARE MODE');
     $again->execute([$list['id'], $token]);
     $list = $again->fetch() ?: fail(404, 'Not found');
     if ($list['archived_at'] !== null) {

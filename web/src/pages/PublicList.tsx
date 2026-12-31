@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError, api } from '../api'
+import { countdown } from '../occasion'
 import { useLoad } from '../admin/useLoad'
 import Banner from './Banner'
 import GiftCard, { type SharedGift } from './GiftCard'
@@ -10,7 +11,7 @@ import useGiftView from './useGiftView'
 import usePageTheme from './usePageTheme'
 
 type PublicGift = Omit<SharedGift, 'mine' | 'removed'> & { wanted: number }
-type List = PublicSummary & { gifts: PublicGift[] }
+type List = PublicSummary & { date?: string | null; gifts: PublicGift[] }
 
 export default function PublicList() {
   const { id = '' } = useParams()
@@ -38,7 +39,7 @@ function ListPage({ id }: { id: string }) {
 
   return (
     <>
-      <Banner title={list?.title ?? 'Wishlist'} theme={list?.theme}>
+      <Banner title={list?.title ?? 'Wishlist'} theme={list?.theme} countdown={countdown(list?.date)}>
         {list && wishesOf(list.wishers)}
       </Banner>
       <main className="page">

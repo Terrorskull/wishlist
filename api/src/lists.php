@@ -19,6 +19,7 @@ function present_list(array $list): array
         'personName' => $list['person_name'],
         'token' => $list['token'],
         'archived' => $list['archived_at'] !== null,
+        'date' => $list['occasion_date'],
     ];
 }
 
@@ -31,6 +32,24 @@ function list_theme(array $input, string $otherwise): string
     }
 
     return $theme;
+}
+
+/** A date as YYYY-MM-DD or null, or the given one when the request has none. */
+function list_date(array $input, ?string $otherwise): ?string
+{
+    if (!array_key_exists('date', $input)) {
+        return $otherwise;
+    }
+    $date = $input['date'];
+    if (
+        $date !== null && (!is_string($date)
+            || !preg_match('/^([1-9]\d{3})-(\d\d)-(\d\d)$/D', $date, $parts)
+            || !checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]))
+    ) {
+        fail(422, 'date must be a date like 2027-12-25, or null');
+    }
+
+    return $date;
 }
 
 /** The list with the id from the path, or 404. */
@@ -101,9 +120,10 @@ function update_list(string $id): never
     if (!is_bool($public)) {
         fail(422, 'public must be true or false');
     }
+    $date = list_date($input, $list['occasion_date']);
 
-    db()->prepare('UPDATE lists SET title = ?, theme = ?, is_public = ?, person_id = ? WHERE id = ?')
-        ->execute([$title, $theme, (int) $public, $personId, $list['id']]);
+    db()->prepare('UPDATE lists SET title = ?, theme = ?, is_public = ?, person_id = ?, occasion_date = ? WHERE id = ?')
+        ->execute([$title, $theme, (int) $public, $personId, $date, $list['id']]);
     respond(present_list(find_list($id)));
 }
 
@@ -160,7 +180,7 @@ function archive_list(string $id): never
 
 /**
  * A new list for the same person, with fresh copies of the gifts that are not removed.
- * It has its own link, is off the front page and is not archived.
+ * It has its own link and no occasion date, is off the front page and is not archived.
  */
 function copy_list(string $id): never
 {

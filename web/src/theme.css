@@ -304,6 +304,10 @@ button {
   font-size: 1rem;
 }
 
+.banner .countdown {
+  font-weight: 700;
+}
+
 .banner + .page {
   padding-top: var(--space-m);
 }
@@ -1265,6 +1269,8 @@ textarea:focus-visible,
 
   .in-line label {
     flex: 1;
+    /* Wraps to a second row before a field is too narrow to read. */
+    min-width: 11rem;
   }
 
   .in-line > p {

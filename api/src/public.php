@@ -55,10 +55,10 @@ function public_lists(): never
 
 function public_list(string $id): never
 {
-    $select = db()->prepare('SELECT id, title, theme FROM lists WHERE id = ? AND ' . PUBLIC_WHERE);
+    $select = db()->prepare('SELECT id, title, theme, occasion_date FROM lists WHERE id = ? AND ' . PUBLIC_WHERE);
     $select->execute([path_id($id)]);
     $list = $select->fetch() ?: fail(404, 'Not found');
     $gifts = public_gifts($list['id']);
 
-    respond(public_summary($list, $gifts) + ['gifts' => $gifts]);
+    respond(public_summary($list, $gifts) + ['date' => $list['occasion_date'], 'gifts' => $gifts]);
 }
