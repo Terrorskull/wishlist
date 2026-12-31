@@ -6,6 +6,7 @@ require __DIR__ . '/src/bootstrap.php';
 require __DIR__ . '/src/auth.php';
 require __DIR__ . '/src/validate.php';
 require __DIR__ . '/src/people.php';
+require __DIR__ . '/src/tags.php';
 require __DIR__ . '/src/gifts.php';
 require __DIR__ . '/src/lists.php';
 require __DIR__ . '/src/picture.php';
@@ -45,6 +46,10 @@ route('POST', '/admin/gifts', create_gift(...));
 route('POST', '/admin/gifts/{id}', update_gift(...));
 route('POST', '/admin/gifts/{id}/remove', remove_gift(...));
 route('POST', '/admin/gifts/{id}/duplicate', duplicate_gift(...));
+
+route('GET', '/admin/tags', list_tags(...));
+route('POST', '/admin/tags/{id}', rename_tag(...));
+route('POST', '/admin/tags/{id}/remove', remove_tag(...));
 
 route('GET', '/admin/lists', list_lists(...));
 route('POST', '/admin/lists', create_list(...));

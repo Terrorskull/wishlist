@@ -32,6 +32,7 @@ function public_gifts(int $listId): array
         'notes' => $row['notes'],
         'priority' => $row['priority'],
         'wanted' => $row['quantity'],
+        'tags' => gift_tags($row['id']),
     ], $select->fetchAll());
 }
 

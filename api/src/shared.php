@@ -60,6 +60,7 @@ function shared_list(array $list, bool $hide): array
             'notes' => $row['notes'],
             'priority' => $row['priority'],
             'removed' => !$row['active'],
+            'tags' => gift_tags($row['id']),
         ];
         if ($row['active']) {
             $gift['wanted'] = $row['quantity'];

@@ -27,6 +27,7 @@ function present_admin_gift(array $gift): array
         'imageUrl' => $gift['image_url'],
         'notes' => $gift['notes'],
         'removed' => $gift['removed_at'] !== null,
+        'tags' => gift_tags($gift['id']),
     ];
     if ($json['isOwnerWish']) {
         return $json;
@@ -119,9 +120,11 @@ function create_gift(): never
     $input = body();
     $columns = ['person_id' => require_person_id($input)] + gift_columns($input);
     $listIds = new_gift_list_ids($input);
+    $tags = tag_names($input) ?? [];
 
     db()->beginTransaction();
     $id = insert_gift($columns);
+    set_gift_tags((int) $id, $tags);
     $append = db()->prepare(
         'INSERT INTO list_gifts (list_id, gift_id, position)
          SELECT ?, ?, COALESCE(MAX(position), -1) + 1 FROM list_gifts WHERE list_id = ?',
@@ -138,10 +141,17 @@ function update_gift(string $id): never
 {
     require_admin();
     $giftId = find_gift($id)['id'];
-    $columns = gift_columns(body());
+    $input = body();
+    $columns = gift_columns($input);
+    $tags = tag_names($input);
 
     $set = implode(', ', array_map(fn (string $name): string => "$name = ?", array_keys($columns)));
+    db()->beginTransaction();
     db()->prepare("UPDATE gifts SET $set WHERE id = ?")->execute([...array_values($columns), $giftId]);
+    if ($tags !== null) {
+        set_gift_tags($giftId, $tags);
+    }
+    db()->commit();
     respond(present_admin_gift(find_gift($id)));
 }
 
@@ -159,7 +169,11 @@ function copy_gift(array $gift): string
 {
     $copied = ['person_id', 'name', 'quantity', 'priority', 'url', 'price_cents', 'image_url', 'notes'];
 
-    return insert_gift(array_intersect_key($gift, array_flip($copied)));
+    $id = insert_gift(array_intersect_key($gift, array_flip($copied)));
+    db()->prepare('INSERT INTO gift_tags (gift_id, tag_id) SELECT ?, tag_id FROM gift_tags WHERE gift_id = ?')
+        ->execute([$id, $gift['id']]);
+
+    return $id;
 }
 
 /** A new, active gift with the same details, on no list and with nothing bought. */
