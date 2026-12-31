@@ -42,7 +42,7 @@ final class PublicTest extends ApiTestCase
         $after = $this->request('GET', "/public/lists/{$list['id']}");
 
         self::assertSame($before, $after['body']);
-        self::assertSame(['id', 'title', 'theme', 'wishers', 'gifts'], array_keys($after['body']));
+        self::assertSame(['id', 'title', 'theme', 'wishers', 'date', 'gifts'], array_keys($after['body']));
         self::assertSame(
             ['id', 'name', 'wishedBy', 'url', 'priceCents', 'imageUrl', 'notes', 'priority', 'wanted', 'tags'],
             array_keys($after['body']['gifts'][0]),
@@ -80,5 +80,13 @@ final class PublicTest extends ApiTestCase
             self::assertSame(422, $this->request('POST', $path, $details + ['public' => $wrong])['status']);
         }
         self::assertFalse($this->request('POST', $path, $details + ['public' => false])['body']['public']);
+    }
+
+    public function testSendsTheOccasionDateOfAPublicList(): void
+    {
+        $list = $this->addList([$this->addGift()]);
+        $this->db()->exec("UPDATE lists SET is_public = 1, occasion_date = '2027-12-25'");
+
+        self::assertSame('2027-12-25', $this->request('GET', "/public/lists/{$list['id']}")['body']['date']);
     }
 }

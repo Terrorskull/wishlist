@@ -1,6 +1,7 @@
 import { type FormEvent, useContext, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api'
+import { datePassed } from '../occasion'
 import type { Theme } from '../themes'
 import CopyLink from './CopyLink'
 import type { Person } from './Gifts'
@@ -19,6 +20,8 @@ export type List = {
   /** Null when the link is off. */
   token: string | null
   archived: boolean
+  /** The occasion, as YYYY-MM-DD. */
+  date: string | null
 }
 
 const fetchLists = () => Promise.all([api<List[]>('/admin/lists'), api<Person[]>('/admin/people')])
@@ -33,6 +36,7 @@ function ListRow({ list, stale }: { list: List; stale: boolean }) {
           </Link>
         </h2>
         <p className="meta">For {list.personName}</p>
+        {!list.archived && datePassed(list.date) && <p className="mine">Date passed</p>}
       </div>
       {list.token === null ? (
         <p className="meta">Link is off</p>

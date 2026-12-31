@@ -36,7 +36,8 @@ final class ListsTest extends ApiTestCase
 
         $list = $this->createList($person, '  Christmas  ');
 
-        self::assertSame(['id', 'title', 'theme', 'public', 'personId', 'personName', 'token', 'archived'], array_keys($list));
+        self::assertSame(['id', 'title', 'theme', 'public', 'personId', 'personName', 'token', 'archived', 'date'], array_keys($list));
+        self::assertNull($list['date']);
         self::assertSame(['Christmas', $person, 'Grandma', false], [
             $list['title'], $list['personId'], $list['personName'], $list['archived'],
         ]);
@@ -212,6 +213,42 @@ final class ListsTest extends ApiTestCase
         self::assertSame([$list], $this->request('GET', '/admin/lists')['body']);
     }
 
+    public function testSetsKeepsAndClearsTheOccasionDate(): void
+    {
+        $this->login();
+        $list = $this->createList($this->ownerId());
+        $path = "/admin/lists/{$list['id']}";
+        $details = ['title' => $list['title'], 'personId' => $list['personId']];
+
+        $set = $this->request('POST', $path, $details + ['date' => '2028-02-29']);
+        self::assertSame(200, $set['status']);
+        self::assertSame(array_replace($list, ['date' => '2028-02-29']), $set['body']);
+        // A save that says nothing about the date keeps it.
+        self::assertSame('2028-02-29', $this->request('POST', $path, $details)['body']['date']);
+        self::assertSame($list, $this->request('POST', $path, $details + ['date' => null])['body']);
+    }
+
+    public static function badDates(): array
+    {
+        return [[''], ['2027-02-29'], ['2027-13-01'], ['25/12/2027'], ["2027-12-25\n"], ['0999-12-25'], [20271225], [false]];
+    }
+
+    #[DataProvider('badDates')]
+    public function testRefusesABadOccasionDate(mixed $date): void
+    {
+        $this->login();
+        $list = $this->createList($this->ownerId());
+
+        $response = $this->request('POST', "/admin/lists/{$list['id']}", [
+            'title' => 'Changed',
+            'personId' => $list['personId'],
+            'date' => $date,
+        ]);
+
+        self::assertSame(422, $response['status']);
+        self::assertSame([$list], $this->request('GET', '/admin/lists')['body']);
+    }
+
     public function testArchiveToggles(): void
     {
         $this->login();
@@ -249,7 +286,7 @@ final class ListsTest extends ApiTestCase
         $source = $this->addList($gifts, 'Christmas');
         $this->setMine($source, $gifts[0], 2);
         $this->request('POST', "/admin/gifts/{$gifts[2]}/remove");
-        $this->db()->exec("UPDATE lists SET theme = 'snow', is_public = 1, archived_at = UTC_TIMESTAMP()");
+        $this->db()->exec("UPDATE lists SET theme = 'snow', is_public = 1, occasion_date = '2027-12-25', archived_at = UTC_TIMESTAMP()");
 
         $response = $this->request('POST', "/admin/lists/{$source['id']}/copy");
 
@@ -257,6 +294,7 @@ final class ListsTest extends ApiTestCase
         $copy = $response['body'];
         self::assertSame(['Copy of Christmas', 'snow', false, false], [$copy['title'], $copy['theme'], $copy['public'], $copy['archived']]);
         self::assertNotSame($source['token'], $copy['token']);
+        self::assertNull($copy['date']);
         $copied = $this->request('GET', "/admin/lists/{$copy['id']}")['body']['gifts'];
         self::assertSame(['Mug', 'Kite'], array_column($copied, 'name'));
         self::assertSame([], array_intersect($gifts, array_column($copied, 'id')));

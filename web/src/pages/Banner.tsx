@@ -630,15 +630,16 @@ export function ThemeArt({ theme }: { theme?: Theme }) {
   return <Picture />
 }
 
-type Props = { title: string; theme?: Theme; children?: ReactNode }
+type Props = { title: string; theme?: Theme; countdown?: string | null; children?: ReactNode }
 
 /** The top of a recipient's page: the art, with the list's title over it. */
-export default function Banner({ title, theme, children }: Props) {
+export default function Banner({ title, theme, countdown, children }: Props) {
   return (
     <header className="banner">
       <ThemeArt theme={theme} />
       <div className="banner-text">
         <h1>{title}</h1>
+        {countdown && <p className="countdown">{countdown}</p>}
         {children && <p>{children}</p>}
       </div>
     </header>

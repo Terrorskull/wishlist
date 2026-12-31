@@ -84,3 +84,11 @@ test('a public card shows its tags', async () => {
   const card = await screen.findByRole('article', { name: 'Kite' })
   expect(card.querySelector('[aria-label="Tags"]')?.textContent).toBe('Bass')
 })
+
+test('a public list counts down to its date', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2027, 11, 13, 12))
+  show('/lists/3', { ...summary, date: '2027-12-25', gifts: [gift] })
+  expect(await screen.findByText('12 days to go')).toBeTruthy()
+  vi.useRealTimers()
+})

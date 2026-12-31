@@ -27,6 +27,7 @@ final class SharedViewTest extends ApiTestCase
             'title' => 'For Sam',
             'theme' => 'lights',
             'archived' => false,
+            'date' => null,
             'gifts' => [
                 [
                     'id' => $socks,
@@ -206,5 +207,13 @@ final class SharedViewTest extends ApiTestCase
             ? 'UPDATE gifts SET removed_at = UTC_TIMESTAMP() WHERE id = ?'
             : 'DELETE FROM list_gifts WHERE gift_id = ?';
         $this->db()->prepare($sql)->execute([$gift]);
+    }
+
+    public function testSendsTheOccasionDate(): void
+    {
+        $list = $this->addList([$this->addGift()]);
+        $this->db()->exec("UPDATE lists SET occasion_date = '2027-12-25'");
+
+        self::assertSame('2027-12-25', $this->request('GET', "/list/{$list['token']}")['body']['date']);
     }
 }
