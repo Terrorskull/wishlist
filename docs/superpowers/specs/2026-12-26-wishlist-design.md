@@ -48,7 +48,15 @@ A gift's priority is Highest, High, Medium (the default), Low or Lowest, as on a
 
 Changing a gift's priority later does not change a list's saved order, so on a list saved before the change a raised gift moves to the bottom of its new group and a lowered one to the top.
 
-Wherever gifts are listed, higher priority comes first. Buying never changes the order. Recipients see each gift's priority, except on a gift that is no longer offered, which stays after the others.
+Wherever gifts are listed, higher priority comes first unless the visitor picks another sort. Buying never changes the order. Recipients see each gift's priority, except on a gift that is no longer offered, which stays after the others.
+
+### Sorting and price
+
+Private and public list pages let the visitor sort and narrow a list. The choice is not saved, so a reload starts again at "All" and "Priority". The admin area has neither.
+
+"Under $100" and "Under $500" show gifts that cost less than that for one item, and hide gifts with no price. A button is offered only if it would hide at least one gift and keep at least one, and with none the whole row, "All" included, is left out. If the list changes so that the chosen button is no longer offered, everything is shown.
+
+On a list with two or more gifts, "Sort" offers Priority (the default, the order described above), Name, "Price: low to high" and "Price: high to low". Gifts with no price go last in both price orders, and ties keep the priority order. Gifts no longer offered stay at the end.
 
 ### Pictures
 
@@ -71,6 +79,8 @@ The owner can mark a list "Show on front page" (off by default). The front page 
 ### Link previews
 
 A shared private link shows a card in chat apps: the list's title, "Open to see the gift ideas" and the picture for its theme. Anyone who sees the message sees the title, and the chat service may keep a copy. The card never names a gift or says anything about purchases. A dead link and every other page get the same generic card, titled "Wishlist". Renaming a list may not change cards already sent.
+
+A private list page ends with an "All lists" link to the front page.
 
 ### Dead links
 

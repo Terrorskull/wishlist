@@ -6,6 +6,7 @@ import Banner from './Banner'
 import GiftCard, { type SharedGift } from './GiftCard'
 import { type PublicSummary, wishesOf } from './Home'
 import NotFound from './NotFound'
+import useGiftView from './useGiftView'
 import usePageTheme from './usePageTheme'
 
 type PublicGift = Omit<SharedGift, 'mine' | 'removed'> & { wanted: number }
@@ -29,6 +30,7 @@ function ListPage({ id }: { id: string }) {
   const list = data === 'missing' ? null : data
 
   usePageTheme(list?.theme)
+  const { controls, shown } = useGiftView(list?.gifts ?? [])
 
   if (data === 'missing') return <NotFound />
 
@@ -56,7 +58,8 @@ function ListPage({ id }: { id: string }) {
         )}
         {list && <p className="notice">Buying something? Ask for the private link first, so nobody doubles up.</p>}
         {list?.gifts.length === 0 && <p className="notice">No gifts on this list yet.</p>}
-        {list?.gifts.map((gift) => (
+        {controls}
+        {shown.map((gift) => (
           // The card is shaped for a private list. These stand-ins show nothing when view only.
           <GiftCard key={gift.id} gift={{ ...gift, removed: false, left: gift.wanted, mine: 0 }} showWishedBy={mixed} viewOnly />
         ))}

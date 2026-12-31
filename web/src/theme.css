@@ -625,6 +625,47 @@ button.thumb {
   font-weight: 600;
 }
 
+/* The price buttons and the sort menu above a list. */
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-s);
+  margin: 0 var(--space-s) var(--space-s);
+}
+
+@media (min-width: 700px) {
+  .controls {
+    margin-inline: var(--gutter);
+  }
+}
+
+.limits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.limits button[aria-pressed='false'] {
+  background: var(--card);
+  border-color: var(--line-strong);
+  color: var(--heading);
+}
+
+.limits button[aria-pressed='false']:hover {
+  background: var(--raised);
+}
+
+.sort {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+.sort select {
+  width: auto;
+}
+
 /* A gift is a card, edged and labelled in its priority color. The written label
    stays, so the color is never the only signal. */
 .gift {
