@@ -285,8 +285,27 @@ CREATE TABLE gift_tags (
 
 ## Backups
 
-Back up these together, from time to time and before a new version:
+`api/backup.php` saves the database and the pasted pictures into a dated folder, such as `wishlist-20270101-040000` (the time is UTC), and keeps the newest 14. It runs from the command line only, and refuses a folder inside `public_html` or `DOCROOT`.
 
-- The database: **phpMyAdmin > Export**.
-- `DOCROOT/api/uploads/`: the only copy of pasted pictures.
-- `DOCROOT/api/config.php`, kept somewhere private.
+**A backup records what has been bought, your own gifts included.** Do not open `database.sql` if you want to stay surprised.
+
+### Daily cron job
+
+Set this up once, after the code is deployed. In cPanel, open **Cron Jobs**, choose **Once Per Day**, and enter this command with your own paths (one line):
+
+```
+/opt/cpanel/ea-php85/root/usr/bin/php DOCROOT/api/backup.php /home3/CPANELUSER/wishlist_backups
+```
+
+`DOCROOT` is the full path, as for `DEPLOY_PATH`. The job prints nothing when it works, so a **Cron Email** from it means it failed. Set that address at the top of the Cron Jobs page.
+
+**Check the first run.** Cron does not say when a job succeeds, so look in File Manager for `wishlist_backups` the next day (or set the job a few minutes ahead, then change it back). It should hold a dated folder with `database.sql` and `uploads`. If there is none and the email says the PHP program was not found, ask Bluehost for the path to the PHP 8.5 command line program.
+
+### Copies elsewhere
+
+The backups are on the same server as the site, so download one now and then: in File Manager, select a dated folder, **Compress**, then **Download**. Also keep a copy of `DOCROOT/api/config.php` somewhere private, as it is not in the backups.
+
+### Restoring
+
+1. In **phpMyAdmin**, select the database, open **Import** and import `database.sql`. This replaces everything in it with what the backup holds.
+2. Copy the files in the backup's `uploads` folder into `DOCROOT/api/uploads/`.

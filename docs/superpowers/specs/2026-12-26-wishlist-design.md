@@ -126,6 +126,10 @@ The owner's browser is one they are logged in on, or have logged in on within a 
 - A person can be deleted once they have no gifts (removed ones included) and no lists. The owner cannot be.
 - Each delete asks first, with the same words every time, and neither the question nor the reply depends on what was bought.
 
+### Backups
+
+A daily cron job saves the database and pasted pictures on the server, outside every folder the web serves, and keeps the newest 14. Nothing in the admin area or on the web can make or download one, as it holds purchases. Setting up and restoring are in `docs/deploy.md`.
+
 ### Security
 
 - The admin area is protected by one password, stored hashed.
