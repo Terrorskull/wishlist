@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.7.0](https://github.com/Terrorskull/wishlist/compare/v1.6.0...v1.7.0) (2026-12-31)
+
+
+### Features
+
+* add and manage gift tags in the admin area ([9cd0387](https://github.com/Terrorskull/wishlist/commit/9cd03875565cbbd96b7b0355631cf380ef9b7f6e))
+* filter lists by tag ([726e9d9](https://github.com/Terrorskull/wishlist/commit/726e9d918308700ba77a61e4fe955e6f4153426a))
+* link from a private list to all lists ([28b8a94](https://github.com/Terrorskull/wishlist/commit/28b8a947312a20d0ea7116472702616483c23e8f))
+* sort lists and filter them by price ([b3863a1](https://github.com/Terrorskull/wishlist/commit/b3863a1dd8cc514fb2a8a76e7680c84a9d5b835f))
+* tag gifts in the API ([c3fc5e1](https://github.com/Terrorskull/wishlist/commit/c3fc5e1de4e714de5e7f73db12ed94a85cf875b7))
+
+
+### Bug Fixes
+
+* make text on list pages easier to read ([971b085](https://github.com/Terrorskull/wishlist/commit/971b08520edafd2420261688ef5db4b16ef74308))
+
 ## [1.6.0](https://github.com/Terrorskull/wishlist/compare/v1.5.1...v1.6.0) (2026-12-30)
 
 
