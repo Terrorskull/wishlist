@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.1](https://github.com/Terrorskull/wishlist/compare/v1.7.0...v1.7.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* show each gift's tags on list pages ([8f1e702](https://github.com/Terrorskull/wishlist/commit/8f1e70272c1f80182a1c6c00a67bfe21cc8ece1e))
+
 ## [1.7.0](https://github.com/Terrorskull/wishlist/compare/v1.6.0...v1.7.0) (2026-12-31)
 
 
